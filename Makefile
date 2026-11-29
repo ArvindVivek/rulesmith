@@ -53,7 +53,7 @@ qnx:
 	@command -v $(QCC) >/dev/null 2>&1 || { echo "qcc not found: load the QNX SDP 8.0 environment first (docs/windows-runbook.md)"; exit 1; }
 	@test -f target/qnx/rs_resmgr.c || { echo "target/qnx/rs_resmgr.c is not written yet (docs/build-plan.md)"; exit 1; }
 	mkdir -p $(BUILD)/qnx
-	$(QCC) $(QNX_TARGET_FLAGS) target/core/rs_runtime.c target/qnx/*.c -lm -o $(BUILD)/qnx/rulesmithd
+	$(QCC) $(QNX_TARGET_FLAGS) target/core/rs_runtime.c target/qnx/*.c $(wildcard $(BUILD)/gen/*.c) -lm -lslog2 -o $(BUILD)/qnx/rulesmithd
 
 clean:
 	rm -rf build
