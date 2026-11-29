@@ -75,9 +75,11 @@ compared, zero disagreements. Then the mutation output: "19 of 20 small
 changes to the formula are caught by the timelines", with the survivor line
 highlighted.
 
-**Narration.** Is the monitor right? We compare it against RTAMT, an
-independent reference tool, on ten thousand random traces per rule:
-[instants] instants, no disagreements. Then we make twenty small changes to
+**Narration.** Is the monitor right? We check it in two links. Our own
+evaluators are compared against RTAMT, an independent reference tool, on ten
+thousand random traces per rule: [instants] instants, no disagreements. Then
+the generated C is compared with our streaming monitor at every tick. Then we
+make twenty small changes to
 the rule and check that the timelines notice. They catch nineteen. The one
 they miss starts the alarm window a tick later, which barely matters because
 the alarm stays on. We show it anyway.
@@ -87,8 +89,9 @@ the alarm stays on. We show it anyway.
 **Shot.** Three ssh panes into the QNX 8.0 guest. Pane A: `rulesmithd -p 30`
 and `cat /dev/rulesmith/occlusion_alarm`. Pane C: `pumpsim --fault
 alarm-missing`. Pane B: `rswatch` printing `SAT -> VIOL`. Then
-`slog2info | grep "broken at tick"` with the full line. Overlay: measured
-jitter `[p99] µs` from `evidence/timer-jitter.txt`.
+`slog2info | grep "broken at tick"` with the full line. Overlay:
+"`[overruns]` late steps in 60,000 ticks (late = missed the next 1 ms tick)",
+from `evidence/timer-jitter.txt`, with "QNX 8.0 in a VMware guest" under it.
 
 **Narration.** On QNX, the monitor is a resource manager. Each rule is a file
 under slash dev slash rulesmith. A timer steps it every millisecond, at a

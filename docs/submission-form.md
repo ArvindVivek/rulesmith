@@ -48,8 +48,10 @@ device's own real-time OS.
 3. **A deterministic C monitor.** A plain generator, with no AI, writes C99:
    one fixed block of state (1,024 bytes for the occlusion rule), no memory
    allocation, a known verdict delay (1,000 ticks).
-4. **Checks.** The monitor is compared against RTAMT on 10,000 random traces
-   per rule ([instants] instants, no disagreements), and twenty small
+4. **Checks.** Our TypeScript evaluators are compared against RTAMT on 10,000
+   random traces per rule ([instants] instants, no disagreements); the
+   generated C is compared with our streaming monitor at every tick (772,020
+   ticks, no disagreements); and twenty small
    changes to the rule are run against the timelines to see whether they
    would notice (19 of 20 caught; the one survivor is shown, not hidden).
 5. **On QNX 8.0.** `rulesmithd` is a resource manager: each rule is a file at
@@ -100,11 +102,15 @@ No AI runs on the device.
 
 - A monitor whose memory and delay are known before it runs, and printed:
   "looks ahead 1000 ticks (1000 ms), monitor state 1024 bytes".
-- Agreement with RTAMT at every compared instant on 10,000 traces per rule.
+- Agreement with RTAMT at every compared instant on 10,000 traces per rule,
+  and generated C that matches our streaming monitor at every tick.
 - Showing the honest mutation result, 19 of 20, and explaining the
   survivor.
-- 1 kHz timer jitter on QNX of `[p99] µs` at the 99th percentile
-  (`evidence/timer-jitter.txt`).
+- 1 kHz ticks that stay inside our own bound: a step is late only if it misses
+  the next 1 ms tick, and the status line counts those as overruns
+  (`[overruns]` in `evidence/timer-jitter.txt`; 99% of intervals within
+  `[p99]` µs of 1 ms). All QNX numbers come from a QNX 8.0 VMware guest on
+  a desktop PC, not from device hardware.
 - The translation check on 20 real pump sentences from two public
   requirement sets: `[n] of 20` usable with at most one edit.
 

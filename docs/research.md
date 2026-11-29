@@ -6,8 +6,9 @@ could not be loaded, or rest only on a search snippet; do not repeat them in
 the submission without checking them again.
 
 One wording rule for everything we publish: we never claim a proof of
-correctness. We say what we did: "checked against a reference STL library
-(RTAMT) on 10,000 random traces per rule, plus mutation testing of the
+correctness. We say what we did: "our evaluators checked against a reference
+STL library (RTAMT) on 10,000 random traces per rule, the generated C checked
+against our streaming monitor at every tick, plus mutation testing of the
 approved examples".
 
 ## 1. The problem
@@ -181,8 +182,9 @@ front and state the difference.
    monitors. Our edge is not bounded memory itself; it is a deterministic
    generator fed by the confirmed-timelines pipeline, with the memory bound
    printed per rule before any code exists.
-4. **Checking.** We found no prior work that checks its generated monitors
-   against RTAMT differentially, or runs mutation testing against approved
+4. **Checking.** We found no prior work that checks its monitors against
+   RTAMT differentially (ours: the evaluators against RTAMT, then the
+   generated C against the evaluators), or runs mutation testing against approved
    examples. Absence from this search only.
 5. **QNX output.** No QNX-native tool found. Linux RV is the closest analogue.
    This is the clearest gap.
@@ -221,7 +223,7 @@ We measure the tool on requirement sentences we did not write.
   a granted license.
 - The safer alternative, if the owner prefers it: commit only section numbers
   and have a fetch script pull the sentences from the public PDFs at run time
-  (`host/eval/fetch_corpora.ts`, build-plan task M-13, not written yet).
+  (`host/eval/fetch_corpora.ts`, build-plan task M-13, now written).
 
 ## 5. Crowding check (2026-11-28)
 
