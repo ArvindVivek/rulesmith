@@ -1,0 +1,39 @@
+{
+  "about": "Twenty real infusion-pump requirements used for the day-1 translation check. Each is a short quotation from a public requirements document, kept with its source so it can be traced. These quotations are NOT covered by this repository's Apache-2.0 license; they remain the work of their authors. Spacing broken by PDF text extraction was cleaned up; the words are unchanged.",
+  "sources": {
+    "GIP": {
+      "title": "Generic Infusion Pump Hazard Analysis and Safety Requirements, Version 1.0",
+      "authors": "University of Pennsylvania, Technical Report MS-CIS-08-31, February 2009",
+      "url": "https://repository.upenn.edu/cis_reports/893",
+      "license": "No license stated. Quoted briefly for evaluation; the full document is fetched by host/eval/fetch_corpora.ts and not committed."
+    },
+    "OpenPCA": {
+      "title": "Open PCA Pump Requirements, Version 1.0.0",
+      "authors": "SAnToS Laboratory, Kansas State University, 2020",
+      "url": "https://ovasicek.github.io/pca-pump-ec-artifacts/Open-PCA-Pump-Requirements.pdf",
+      "license": "CC BY-SA 3.0"
+    }
+  },
+  "sentences": [
+    { "id": "s01", "corpus": "GIP", "ref": "1.2.2", "difficulty": "medium", "text": "If the pump is equipped with a flow rate sensor and the flow rate exceeds the programmed rate setting by more than 10% over a period of more than 15 minutes, or if the pump goes into free flow, the pump shall issue an alarm to indicate overinfusion of the patient." },
+    { "id": "s02", "corpus": "GIP", "ref": "1.2.3", "difficulty": "medium", "text": "If the pump is equipped with a flow rate sensor and the flow rate is less than 90% of the programmed rate setting over a period of 15 minutes, the pump shall issue an alarm to indicate underinfusion of the patient." },
+    { "id": "s03", "corpus": "GIP", "ref": "1.6.1", "difficulty": "hard", "text": "When the option to suspend the pump is selected, the current pump stroke shall be completed prior to suspending the pump." },
+    { "id": "s04", "corpus": "GIP", "ref": "1.10.5", "difficulty": "medium", "text": "When an occlusion occurs, the pump shall stop flow and alarm as quickly as possible (within a maximum delay time of x seconds)." },
+    { "id": "s05", "corpus": "GIP", "ref": "2.2.1", "difficulty": "medium", "text": "If the pump is in a state where user input is required, the pump shall issue periodic alerts/indications every 15 minutes till the required input is provided." },
+    { "id": "s06", "corpus": "GIP", "ref": "2.2.5", "difficulty": "easy", "text": "If the pump is idle for more than 10 minutes while programming a dose setting, the pump shall issue an alarm and clear the dose parameters defined." },
+    { "id": "s07", "corpus": "GIP", "ref": "3.2.1", "difficulty": "medium", "text": "It shall be possible to temporarily disable audible alarm signals; however, after silencing, the alarm should automatically reactivate after 2 minutes or less." },
+    { "id": "s08", "corpus": "GIP", "ref": "3.4.3", "difficulty": "easy", "text": "The POST shall take no longer than 1 minute 10 seconds." },
+    { "id": "s09", "corpus": "GIP", "ref": "3.5.4", "difficulty": "easy", "text": "If any task does not respond to a watchdog test for more than 3 minutes, a Watchdog alarm shall be raised." },
+    { "id": "s10", "corpus": "GIP", "ref": "5.1.1", "difficulty": "medium", "text": "An active battery voltage shall be measured for the pump throughout its operation at a frequency no less than once every 3 minutes." },
+    { "id": "s11", "corpus": "GIP", "ref": "5.1.8", "difficulty": "hard", "text": "If the pump voltage does not increase to >1V within 30 minutes (15 minutes when pump is idle), the pump shall issue a defective battery alarm to indicate that the battery could not be charged." },
+    { "id": "s13", "corpus": "OpenPCA", "ref": "R5.1.0(5)", "difficulty": "hard", "text": "The pump shall maintain a minimum KVO flow rate of FKVO = 1 ml/hr at all times during infusion, even during alarms, unless the alarm also stops flow, or the stop button is pressed." },
+    { "id": "s14", "corpus": "OpenPCA", "ref": "R5.2.0(3)", "difficulty": "medium", "text": "Patient-requested bolus shall not be delivered more often than a prescribed minimum time between patient-requested bolus, ∆prb." },
+    { "id": "s16", "corpus": "OpenPCA", "ref": "R5.3.0(5)", "difficulty": "easy", "text": "The maximum clinician-chosen duration for a clinician-requested bolus shall be ∆ccb max = 6 hours." },
+    { "id": "s17", "corpus": "OpenPCA", "ref": "R6.4.0(2)", "difficulty": "medium", "text": "If delivered basal flow rate exceeds the prescribed basal rate setting by more than its allowed tolerance over a period of more than 5 minutes, or immediately if the pump goes into free flow, the pump shall issue an basal over-infusion alarm." },
+    { "id": "s18", "corpus": "OpenPCA", "ref": "R6.4.0(4)", "difficulty": "medium", "text": "If delivered patient-requested bolus flow rate exceeds the prescribed patient-requested bolus rate setting by more than its allowed tolerance over a period of more than 1 minutes, or immediately if the pump goes into free flow, the pump shall issue a bolus over-infusion alarm." },
+    { "id": "s19", "corpus": "OpenPCA", "ref": "R6.4.3(5)", "difficulty": "easy", "text": "Temporarily paused alarms shall reactivate alarm pause duration ∆ap = 10 minutes after inactivation." },
+    { "id": "s20", "corpus": "OpenPCA", "ref": "R6.5.0(18)", "difficulty": "medium", "text": "If the same alert-stop-start sequence occurs 3 or more times in ten minutes, infusion will be stopped, and an audible alarm sounded." },
+    { "id": "s21", "corpus": "OpenPCA", "ref": "R7.2.0(6)", "difficulty": "easy", "text": "When an occlusion alarm occurs, the pump shall be stopped immediately without completing the current pump stroke." },
+    { "id": "s23", "corpus": "OpenPCA", "ref": "R7.4.0(1)", "difficulty": "medium", "text": "The PCA pump shall perform a power-on self-test (POST) to assure system integrity after being turned on, yet before any infusion begins." }
+  ]
+}
