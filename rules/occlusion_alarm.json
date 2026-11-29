@@ -1,0 +1,76 @@
+{
+  "name": "occlusion_alarm",
+  "period": "1ms",
+  "signals": [
+    { "name": "pressure", "type": "real", "unit": "psi", "description": "Downstream line pressure from the pump's pressure sensor" },
+    { "name": "alarm", "type": "bool", "unit": "", "description": "1 while the occlusion alarm is sounding" }
+  ],
+  "params": [
+    { "name": "p_occl", "value": "15", "source": "assumed", "note": "Pressure above which the line counts as blocked" },
+    { "name": "occl_hold", "value": "2s", "source": "assumed", "note": "How long the pressure must stay high before it counts as a blockage" },
+    { "name": "alarm_deadline", "value": "1s", "source": "assumed", "note": "Longest allowed wait for the alarm once a blockage is confirmed" }
+  ],
+  "formula": "always ((historically[0s, occl_hold] (pressure > p_occl)) implies eventually[0s, alarm_deadline] alarm)",
+  "assumptions": [
+    "A blockage is confirmed once the pressure has been above the limit for the whole hold time, including both ends.",
+    "The alarm deadline is inclusive: an alarm exactly 1 s after confirmation is on time.",
+    "Once sounding, the alarm stays on; the rule does not cover silencing it."
+  ],
+  "timelines": [
+    {
+      "id": "p1", "expect": "pass", "boundary": false,
+      "note": "Pressure sits exactly at the limit, which is not above it, so no alarm is needed.",
+      "length": "4s",
+      "steps": [{ "at": "0ms", "set": [{ "signal": "pressure", "value": 15 }, { "signal": "alarm", "value": 0 }] }]
+    },
+    {
+      "id": "p2", "expect": "pass", "boundary": true,
+      "note": "Pressure goes high at 1 s, the blockage is confirmed at 3 s, and the alarm sounds exactly at the 1 s deadline.",
+      "length": "6s",
+      "steps": [
+        { "at": "0ms", "set": [{ "signal": "pressure", "value": 5 }, { "signal": "alarm", "value": 0 }] },
+        { "at": "1s", "set": [{ "signal": "pressure", "value": 20 }] },
+        { "at": "4s", "set": [{ "signal": "alarm", "value": 1 }] }
+      ]
+    },
+    {
+      "id": "p3", "expect": "pass", "boundary": true,
+      "note": "Pressure is high for one sample less than the hold time, so it never counts as a blockage.",
+      "length": "5s",
+      "steps": [
+        { "at": "0ms", "set": [{ "signal": "pressure", "value": 5 }, { "signal": "alarm", "value": 0 }] },
+        { "at": "1s", "set": [{ "signal": "pressure", "value": 20 }] },
+        { "at": "3s", "set": [{ "signal": "pressure", "value": 5 }] }
+      ]
+    },
+    {
+      "id": "f1", "expect": "fail", "boundary": false,
+      "note": "Pressure goes just over the limit at 1 s and stays there, and the alarm never sounds.",
+      "length": "6s",
+      "steps": [
+        { "at": "0ms", "set": [{ "signal": "pressure", "value": 5 }, { "signal": "alarm", "value": 0 }] },
+        { "at": "1s", "set": [{ "signal": "pressure", "value": 16 }] }
+      ]
+    },
+    {
+      "id": "f2", "expect": "fail", "boundary": true,
+      "note": "The blockage is confirmed at 3 s and the alarm sounds 1 ms after the deadline.",
+      "length": "6s",
+      "steps": [
+        { "at": "0ms", "set": [{ "signal": "pressure", "value": 5 }, { "signal": "alarm", "value": 0 }] },
+        { "at": "1s", "set": [{ "signal": "pressure", "value": 20 }] },
+        { "at": "4001ms", "set": [{ "signal": "alarm", "value": 1 }] }
+      ]
+    },
+    {
+      "id": "f3", "expect": "fail", "boundary": true,
+      "note": "Pressure is high for exactly the hold time, which confirms a blockage, and no alarm follows.",
+      "length": "5s",
+      "steps": [
+        { "at": "0ms", "set": [{ "signal": "pressure", "value": 5 }, { "signal": "alarm", "value": 0 }] },
+        { "at": "1s", "set": [{ "signal": "pressure", "value": 20 }] },
+        { "at": "3001ms", "set": [{ "signal": "pressure", "value": 5 }] }
+      ]
+    }
+  ]
+}
