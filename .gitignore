@@ -1,0 +1,25 @@
+# Local toolchains
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+
+# Build output (Mac and QNX)
+build/
+*.o
+*.a
+
+# Source documents fetched by host/eval/fetch_corpora.ts (no license to redistribute)
+corpora/
+
+# Live AI runs write review sheets here; copy the ones worth keeping into evidence/
+host/eval/translation_check/out/
+
+# Never commit QNX SDK files, images, or license keys
+qnx800/
+*.qnxlicense
+*.vmdk
+*.ifs
+
+.DS_Store
+.env

@@ -1,0 +1,25 @@
+{
+  "name": "rulesmith",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turn a plain-English timing rule into a small, deterministic C monitor for QNX, checked against a reference on 10,000 traces.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "bin": {
+    "rulesmith": "host/rulesmith/src/cli.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:ts": "node --test --test-reporter=spec \"tests/ts/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "5.9.3"
+  }
+}
