@@ -1,6 +1,8 @@
 # Rulesmith build.
 #   make test   every Mac-side check: TypeScript types, TS tests (including the
-#               comparison against RTAMT), Python oracle tests, C runtime tests.
+#               comparison against RTAMT and the generated C against the
+#               streaming monitor), Python oracle tests, C runtime and pump
+#               simulator tests.
 #   make gen    write the C monitors for rules/*.json into build/gen.
 #   make qnx    cross-build the QNX target (Windows host with the QNX SDP 8.0
 #               environment loaded; see docs/windows-runbook.md).
@@ -45,8 +47,13 @@ $(BUILD)/test_runtime: target/core/rs_runtime.c target/core/rs_runtime.h target/
 	mkdir -p $(BUILD)
 	$(CC) $(CFLAGS_MAC) target/core/rs_runtime.c tests/c/test_runtime.c -lm -o $(BUILD)/test_runtime
 
-test-c: $(BUILD)/test_runtime
+# The pump simulator drives the generated occlusion_alarm monitor in-process.
+$(BUILD)/test_pumpsim: gen target/core/pumpsim/pumpsim.c target/core/pumpsim/pumpsim.h tests/c/test_pumpsim.c
+	$(CC) $(CFLAGS_MAC) target/core/pumpsim/pumpsim.c tests/c/test_pumpsim.c $(BUILD)/gen/rs_occlusion_alarm.c -lm -o $(BUILD)/test_pumpsim
+
+test-c: $(BUILD)/test_runtime $(BUILD)/test_pumpsim
 	./$(BUILD)/test_runtime
+	./$(BUILD)/test_pumpsim
 
 # The generated monitors, one per rule file, plus the rule table.
 RULE_FILES := $(wildcard rules/*.json)
