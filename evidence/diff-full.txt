@@ -1,0 +1,50 @@
+Rulesmith differential check against RTAMT, started 2026-11-29T07:36:16.992Z
+10000 cases per check, chunks of 1000; limits: 900 s per oracle call, 60 min per chunk, 360 min in all
+node v23.6.1, python 3.12.8, rtamt 0.4.10, commit 62a90bc
+
+random formulas 0..999: 35935 instants agree, 4065 ties skipped (5.4 s)
+random formulas 1000..1999: 35829 instants agree, 4171 ties skipped (3.4 s)
+random formulas 2000..2999: 36076 instants agree, 3924 ties skipped (2.1 s)
+random formulas 3000..3999: 35848 instants agree, 4152 ties skipped (2.0 s)
+random formulas 4000..4999: 35734 instants agree, 4266 ties skipped (2.4 s)
+random formulas 5000..5999: 35950 instants agree, 4050 ties skipped (2.9 s)
+random formulas 6000..6999: 35872 instants agree, 4128 ties skipped (2.2 s)
+random formulas 7000..7999: 35838 instants agree, 4162 ties skipped (4.2 s)
+random formulas 8000..8999: 35742 instants agree, 4258 ties skipped (2.1 s)
+random formulas 9000..9999: 35833 instants agree, 4167 ties skipped (2.0 s)
+occlusion_alarm 0..999: 5866309 instants agree, 143691 ties skipped, 834 pass / 166 fail (453.2 s)
+occlusion_alarm 1000..1999: 5858219 instants agree, 151781 ties skipped, 841 pass / 159 fail (236.0 s)
+occlusion_alarm 2000..2999: 5827973 instants agree, 182027 ties skipped, 842 pass / 158 fail (204.5 s)
+occlusion_alarm 3000..3999: 5878879 instants agree, 131121 ties skipped, 859 pass / 141 fail (224.5 s)
+occlusion_alarm 4000..4999: 5846143 instants agree, 163857 ties skipped, 858 pass / 142 fail (204.0 s)
+occlusion_alarm 5000..5999: 5830549 instants agree, 179451 ties skipped, 846 pass / 154 fail (204.8 s)
+occlusion_alarm 6000..6999: 5837083 instants agree, 172917 ties skipped, 842 pass / 158 fail (206.5 s)
+occlusion_alarm 7000..7999: 5863570 instants agree, 146430 ties skipped, 842 pass / 158 fail (208.3 s)
+occlusion_alarm 8000..8999: 5862145 instants agree, 147855 ties skipped, 856 pass / 144 fail (209.3 s)
+occlusion_alarm 9000..9999: 5856138 instants agree, 153862 ties skipped, 875 pass / 125 fail (202.5 s)
+s04 occlusion_stop 0..999: 609427 instants agree, 573 ties skipped, 721 pass / 279 fail (5.9 s)
+s04 occlusion_stop 1000..1999: 609455 instants agree, 545 ties skipped, 707 pass / 293 fail (6.0 s)
+s04 occlusion_stop 2000..2999: 609441 instants agree, 559 ties skipped, 726 pass / 274 fail (5.9 s)
+s04 occlusion_stop 3000..3999: 609471 instants agree, 529 ties skipped, 712 pass / 288 fail (5.8 s)
+s04 occlusion_stop 4000..4999: 609387 instants agree, 613 ties skipped, 734 pass / 266 fail (6.2 s)
+s04 occlusion_stop 5000..5999: 609417 instants agree, 583 ties skipped, 736 pass / 264 fail (6.2 s)
+s04 occlusion_stop 6000..6999: 609393 instants agree, 607 ties skipped, 726 pass / 274 fail (6.3 s)
+s04 occlusion_stop 7000..7999: 609413 instants agree, 587 ties skipped, 708 pass / 292 fail (6.2 s)
+s04 occlusion_stop 8000..8999: 609423 instants agree, 577 ties skipped, 716 pass / 284 fail (6.2 s)
+s04 occlusion_stop 9000..9999: 609413 instants agree, 587 ties skipped, 713 pass / 287 fail (6.4 s)
+s09 watchdog_alarm 0..999: 553000 instants agree, 0 ties skipped, 512 pass / 488 fail (5.1 s)
+s09 watchdog_alarm 1000..1999: 553000 instants agree, 0 ties skipped, 499 pass / 501 fail (4.8 s)
+s09 watchdog_alarm 2000..2999: 553000 instants agree, 0 ties skipped, 468 pass / 532 fail (4.8 s)
+s09 watchdog_alarm 3000..3999: 553000 instants agree, 0 ties skipped, 535 pass / 465 fail (5.2 s)
+s09 watchdog_alarm 4000..4999: 553000 instants agree, 0 ties skipped, 524 pass / 476 fail (5.4 s)
+s09 watchdog_alarm 5000..5999: 553000 instants agree, 0 ties skipped, 516 pass / 484 fail (5.0 s)
+s09 watchdog_alarm 6000..6999: 553000 instants agree, 0 ties skipped, 502 pass / 498 fail (4.9 s)
+s09 watchdog_alarm 7000..7999: 553000 instants agree, 0 ties skipped, 484 pass / 516 fail (6.9 s)
+s09 watchdog_alarm 8000..8999: 553000 instants agree, 0 ties skipped, 494 pass / 506 fail (5.0 s)
+s09 watchdog_alarm 9000..9999: 553000 instants agree, 0 ties skipped, 517 pass / 483 fail (4.8 s)
+
+TOTAL random formulas: 10000 formulas, 358657 instants agree, 0 disagree, 41343 ties skipped
+TOTAL occlusion_alarm: 10000 traces, 58527008 instants agree, 0 disagree, 1572992 ties skipped; 8495 traces satisfy the rule, 1505 break it
+TOTAL s04 occlusion_stop: 10000 traces, 6094240 instants agree, 0 disagree, 5760 ties skipped; 7199 traces satisfy the rule, 2801 break it
+TOTAL s09 watchdog_alarm: 10000 traces, 5530000 instants agree, 0 disagree, 0 ties skipped; 5051 traces satisfy the rule, 4949 break it
+DONE: every check agreed with RTAMT on 10000 cases (41.6 min)
