@@ -1,12 +1,36 @@
 # target/qnx
 
-The QNX 8.0 layer goes here: `rs_resmgr.c` (the resource manager that serves
-`/dev/rulesmith/<rule>`), the 1 kHz timer loop and the slogger2 log sink. It
-wraps `target/core/rs_runtime.c` and a generated monitor.
+The QNX 8.0 layer. It wraps `target/core/rs_runtime.c` and the generated
+monitors. It is built only on the Windows host with `make qnx`; the Mac gate
+never compiles this folder. Every QNX call it makes is listed in
+`docs/design.md` section 6.7.
 
-Nothing here is written yet. Every QNX call it will use, with its signature
-and documentation link, is listed in `docs/design.md` section 6, and the tasks
-are in `docs/build-plan.md` (tags W-1 onward). It is built only on the Windows
-host with `make qnx`; the Mac gate never compiles this folder.
+## Files
+
+| File | What it is |
+|---|---|
+| `rs_dcmd.h` | The devctl commands and structs (`RS_DCMD_SET_INPUTS`, `RS_DCMD_GET_STATUS`), design.md 6.3 and 6.4. |
+| `rs_qnx_platform.c/.h` | The runtime's platform hooks: `log` goes to slogger2, `notify` wakes `ionotify` watchers. |
+| `rs_resmgr.c` | `rulesmithd`, the resource manager. |
+| `rswatch.c` | `rswatch`, prints each verdict change. |
+| `pumpsim_main.c` | `pumpsim`, drives a rule with the infusion-pump simulator. |
+
+## Binaries
+
+**`rulesmithd [-p <prio>]`** serves every compiled rule at
+`/dev/rulesmith/<name>`, one thread, each rule on its own timer pulse.
+`-p` is the SCHED_FIFO priority (1 to 255, default 30). It prints one line
+naming the paths it serves. Read a path to get its status line; write
+`name=value` lines (up to 1024 bytes, all or nothing) to set inputs. Violations
+go to slogger2 as buffer set `rulesmithd`, buffer `violations`.
+
+**`rswatch [--poll] <path>`** prints `verdict=<V>` once, then
+`<OLD> -> <NEW> tick=<tick>` on each change. It waits on `ionotify` pulses;
+`--poll` reads every 10 ms instead.
+
+**`pumpsim --rule <name> --fault occlusion|alarm-missing|alarm-late|none --at <dur> --for <dur>`**
+opens `/dev/rulesmith/<name>` and sends pressure and alarm every 1 ms in one
+`RS_DCMD_SET_INPUTS`. It prints a line when the fault starts and ends, runs
+until `at + for + 5 s`, and exits 0.
 
 Never commit QNX SDP headers, libraries, images or license keys here.
