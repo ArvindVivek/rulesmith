@@ -1,6 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { loadSentences, MAX_EDITS, PASS_COUNT, runCheck, score, type ReviewItem } from '../../host/eval/translation_check/run.ts';
+import {
+  loadExpected,
+  loadSentences,
+  MAX_EDITS,
+  normalizeUnit,
+  PASS_COUNT,
+  runCheck,
+  score,
+  scoreDraft,
+  toTimeline,
+  type Expected,
+  type Outcome,
+  type ReviewItem,
+} from '../../host/eval/translation_check/run.ts';
+import type { Rule } from '../../host/rulesmith/src/ir.ts';
+import { parseDurationUs } from '../../host/rulesmith/src/parse.ts';
+import { lowerSpec, type RuleSpec, type SignalSpec } from '../../host/rulesmith/src/spec.ts';
+import { timelineTrace } from '../../host/rulesmith/src/timeline.ts';
 import { checkReply, translate } from '../../host/rulesmith/src/translate.ts';
 
 test('the check set has 20 sentences from two corpora', () => {
@@ -19,6 +36,19 @@ test('fixture mode: the two saved replies pass every automatic check, the rest a
     assert.equal(i.timelines.length, 6);
     assert.ok(i.timelines.every((t) => t.agrees));
   }
+});
+
+test('fixture mode: the two saved drafts score from expected.json, the skipped ones are not usable', async () => {
+  const items = await runCheck(loadSentences(), { mode: 'fixture' });
+  for (const id of ['s04', 's09']) {
+    const o = items.find((i) => i.id === id)!.outcome;
+    assert.equal(o.usable, true, `${id}: ${o.detail}`);
+    assert.equal(o.edits, 0, `${id}: ${o.detail}`);
+  }
+  for (const i of items.filter((x) => x.skipped)) assert.equal(i.outcome.usable, false);
+  const s = score(items);
+  assert.equal(s.usable, 2);
+  assert.equal(s.go, false);
 });
 
 test('a translation whose timeline disagrees is stopped at the timelines stage', async () => {
@@ -45,18 +75,199 @@ test('replies that are not JSON or break the grammar are stopped early', async (
   assert.equal(checkReply({ ...t, stage: 'reply', problem: null }, JSON.stringify(spec)).stage, 'formula');
 });
 
-test('the go/stop score needs 10 usable sentences with at most one edit', () => {
-  const base = { text: '', problem: null, skipped: false, formula: 'f', assumptions: [], params: [], timelines: [] } as const;
+test('the go/stop score needs 10 drafts usable with at most one edit', () => {
+  const none: Outcome = { usable: false, edits: null, mapping: null, mutant: null, detail: 'not usable' };
+  const exact: Outcome = { usable: true, edits: 0, mapping: 'a=a', mutant: null, detail: 'ok' };
+  const fixed: Outcome = { usable: true, edits: 1, mapping: 'a=a', mutant: 'a change', detail: 'ok' };
+  const base: Omit<ReviewItem, 'id' | 'outcome'> = { text: '', stage: 'ok', problem: null, skipped: false, formula: 'f', assumptions: [], params: [], timelines: [] };
   const items: ReviewItem[] = [];
-  for (let i = 0; i < 20; i++) {
-    items.push({ ...base, id: `s${i}`, stage: i < 15 ? 'ok' : 'timelines', edits: i < 9 ? 0 : i < 11 ? MAX_EDITS + 1 : null, assumptions: [], params: [], timelines: [] });
-  }
+  for (let i = 0; i < 20; i++) items.push({ ...base, id: `s${i}`, outcome: i < 8 ? exact : i < 9 ? fixed : none });
   let s = score(items);
   assert.equal(s.usable, 9);
   assert.equal(s.go, false);
-  assert.deepEqual(s.unreviewed, ['s11', 's12', 's13', 's14']);
-  items[11]!.edits = MAX_EDITS;
+  items[9]!.outcome = fixed;
   s = score(items);
   assert.equal(s.usable, PASS_COUNT);
+  assert.equal(s.zeroEdits, 8);
+  assert.equal(s.oneEdit, 2);
   assert.equal(s.go, true);
+  assert.equal(MAX_EDITS, 1);
+});
+
+// ---- mechanical scoring on small hand-made drafts ----
+
+const bool = (name: string): SignalSpec => ({ name, type: 'bool', unit: '', description: '' });
+const real = (name: string, unit: string): SignalSpec => ({ name, type: 'real', unit, description: '' });
+
+function draft(period: string, signals: SignalSpec[], formula: string): Rule {
+  const spec: RuleSpec = { name: 'draft', period, signals, params: [], formula, assumptions: [], timelines: [] };
+  return lowerSpec(spec);
+}
+
+const set = (signal: string, value: number) => ({ signal, value });
+
+// "When the trigger rises the alarm follows": expected runs on two yes/no signals.
+const TRIGGER_ALARM: Expected = {
+  signals: [
+    { name: 'trigger', type: 'bool', unit: '' },
+    { name: 'alarm', type: 'bool', unit: '' },
+  ],
+  period: '10ms',
+  timelines: [
+    {
+      id: 'p1', expect: 'pass', length: '1s', why: 'The alarm comes 40 ms after the trigger.',
+      steps: [
+        { at: '0ms', set: [set('trigger', 0), set('alarm', 0)] },
+        { at: '100ms', set: [set('trigger', 1)] },
+        { at: '140ms', set: [set('alarm', 1)] },
+      ],
+    },
+    {
+      id: 'p2', expect: 'pass', length: '1s', why: 'Nothing happens.',
+      steps: [{ at: '0ms', set: [set('trigger', 0), set('alarm', 0)] }],
+    },
+    {
+      id: 'f1', expect: 'fail', length: '1s', why: 'The alarm comes 300 ms after the trigger.',
+      steps: [
+        { at: '0ms', set: [set('trigger', 0), set('alarm', 0)] },
+        { at: '100ms', set: [set('trigger', 1)] },
+        { at: '400ms', set: [set('alarm', 1)] },
+      ],
+    },
+  ],
+};
+
+const EXACT = 'always (rise(trigger) implies eventually[0ms, 50ms] alarm)';
+
+test('scoring: a draft that gives every expected verdict needs 0 edits', () => {
+  const o = scoreDraft(draft('10ms', [bool('trigger'), bool('alarm')], EXACT), TRIGGER_ALARM);
+  assert.equal(o.usable, true);
+  assert.equal(o.edits, 0);
+  assert.equal(o.mapping, 'trigger=trigger, alarm=alarm');
+  assert.equal(o.mutant, null);
+});
+
+test('scoring: renamed signals are matched, in whichever order they were declared', () => {
+  const rule = draft('10ms', [bool('siren'), bool('request')], 'always (rise(request) implies eventually[0ms, 50ms] siren)');
+  const o = scoreDraft(rule, TRIGGER_ALARM);
+  assert.equal(o.edits, 0);
+  assert.equal(o.mapping, 'trigger=request, alarm=siren');
+});
+
+test('scoring: a window a little too short is fixed by one change', () => {
+  const rule = draft('10ms', [bool('trigger'), bool('alarm')], 'always (rise(trigger) implies eventually[0ms, 30ms] alarm)');
+  const o = scoreDraft(rule, TRIGGER_ALARM);
+  assert.equal(o.usable, true);
+  assert.equal(o.edits, 1);
+  assert.match(o.mutant ?? '', /window/);
+  assert.equal(o.mapping, 'trigger=trigger, alarm=alarm');
+});
+
+test('scoring: a draft that needs two changes is not usable', () => {
+  // A one-tick window is three ticks too short, and no single change reaches 40 ms.
+  const rule = draft('10ms', [bool('trigger'), bool('alarm')], 'always (rise(trigger) implies eventually[0ms, 10ms] alarm)');
+  const o = scoreDraft(rule, TRIGGER_ALARM);
+  assert.equal(o.usable, false);
+  assert.equal(o.edits, null);
+  assert.match(o.detail, /closest: 2 of 3/);
+});
+
+test('scoring: the wrong number of signals is not usable', () => {
+  const o = scoreDraft(draft('10ms', [bool('trigger'), bool('alarm'), bool('extra')], EXACT), TRIGGER_ALARM);
+  assert.equal(o.usable, false);
+  assert.match(o.detail, /3 bool signals; the check needs exactly 2/);
+  const o2 = scoreDraft(draft('10ms', [bool('trigger'), real('alarm', 'psi')], 'always (rise(trigger) implies eventually[0ms, 50ms] (alarm > 1))'), TRIGGER_ALARM);
+  assert.equal(o2.usable, false);
+  assert.match(o2.detail, /1 bool signal; the check needs exactly 2/);
+});
+
+const PRESSURE: Expected = {
+  signals: [
+    { name: 'pressure', type: 'real', unit: 'psi' },
+    { name: 'alarm', type: 'bool', unit: '' },
+  ],
+  period: '10ms',
+  timelines: [
+    {
+      id: 'p1', expect: 'pass', length: '1s', why: 'Pressure stays low.',
+      steps: [{ at: '0ms', set: [set('pressure', 5), set('alarm', 0)] }],
+    },
+    {
+      id: 'p2', expect: 'pass', length: '1s', why: 'Pressure goes high and the alarm follows 40 ms later.',
+      steps: [
+        { at: '0ms', set: [set('pressure', 5), set('alarm', 0)] },
+        { at: '100ms', set: [set('pressure', 20)] },
+        { at: '140ms', set: [set('alarm', 1)] },
+      ],
+    },
+    {
+      id: 'f1', expect: 'fail', length: '1s', why: 'Pressure goes high and no alarm comes.',
+      steps: [
+        { at: '0ms', set: [set('pressure', 5), set('alarm', 0)] },
+        { at: '100ms', set: [set('pressure', 20)] },
+      ],
+    },
+  ],
+};
+
+const PRESSURE_FORMULA = 'always ((pressure > 15) implies eventually[0ms, 50ms] alarm)';
+
+test('scoring: a number signal must have the expected unit, with no conversion', () => {
+  const same = scoreDraft(draft('10ms', [real('line_pressure', 'PSI'), bool('alarm')], PRESSURE_FORMULA.replace('pressure >', 'line_pressure >')), PRESSURE);
+  assert.equal(same.edits, 0);
+  assert.equal(same.mapping, 'pressure=line_pressure, alarm=alarm');
+  const other = scoreDraft(draft('10ms', [real('pressure', 'bar'), bool('alarm')], PRESSURE_FORMULA), PRESSURE);
+  assert.equal(other.usable, false);
+  assert.match(other.detail, /expected unit/);
+});
+
+test('units: spelling variants match, different units do not', () => {
+  assert.equal(normalizeUnit('ml/hr'), normalizeUnit(' mL/h '));
+  assert.equal(normalizeUnit('Volts'), normalizeUnit('V'));
+  assert.notEqual(normalizeUnit('ml/h'), normalizeUnit('l/h'));
+  assert.notEqual(normalizeUnit('min'), normalizeUnit('s'));
+});
+
+test('scoring: a draft whose period cannot hold the expected runs is not usable', () => {
+  // The runs change at 10 ms steps; a 1 s period cannot show that.
+  const o = scoreDraft(draft('1s', [bool('trigger'), bool('alarm')], 'always (rise(trigger) implies eventually[0s, 1s] alarm)'), TRIGGER_ALARM);
+  assert.equal(o.usable, false);
+  assert.match(o.detail, /cannot be run/);
+});
+
+// ---- expected.json ----
+
+test('expected.json covers every sentence, each with a passing and a failing run', () => {
+  const expected = loadExpected();
+  const ids = loadSentences().map((s) => s.id);
+  assert.deepEqual(Object.keys(expected).sort(), [...ids].sort());
+  for (const id of ids) {
+    const e = expected[id]!;
+    assert.ok(e.timelines.length >= 2 && e.timelines.length <= 3, `${id} has ${e.timelines.length} runs`);
+    assert.ok(e.timelines.some((t) => t.expect === 'pass'), `${id} has no passing run`);
+    assert.ok(e.timelines.some((t) => t.expect === 'fail'), `${id} has no failing run`);
+    assert.equal(new Set(e.timelines.map((t) => t.id)).size, e.timelines.length, `${id} repeats a run id`);
+    assert.equal(new Set(e.signals.map((s) => s.name)).size, e.signals.length, `${id} repeats a signal name`);
+    for (const t of e.timelines) assert.ok(t.why.trim().length > 0, `${id} ${t.id} has no reason`);
+  }
+});
+
+test('expected.json: every run is well formed and fits its stated period', () => {
+  const expected = loadExpected();
+  for (const [id, e] of Object.entries(expected)) {
+    // A rule that only declares the expected signals; building a trace checks the whole run.
+    const rule: Rule = {
+      name: id,
+      period_us: parseDurationUs(e.period),
+      signals: e.signals.map((s) => ({ ...s, description: '' })),
+      params: [],
+      body: { k: 'const', v: true },
+      text: '',
+    };
+    for (const t of e.timelines) {
+      const names = new Map(e.signals.map((s) => [s.name, s.name]));
+      assert.doesNotThrow(() => timelineTrace(rule, toTimeline(t, names)), `${id} ${t.id}`);
+      assert.ok(timelineTrace(rule, toTimeline(t, names))[e.signals[0]!.name]!.length <= 20_000, `${id} ${t.id} is long`);
+    }
+  }
 });
