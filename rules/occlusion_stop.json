@@ -1,0 +1,78 @@
+{
+  "name": "occlusion_stop",
+  "period": "10ms",
+  "signals": [
+    { "name": "occlusion", "type": "bool", "unit": "", "description": "1 while the occlusion detector reports a blocked line" },
+    { "name": "flow", "type": "real", "unit": "ml/h", "description": "Measured delivery rate; 0 means the pump has stopped delivering" },
+    { "name": "alarm", "type": "bool", "unit": "", "description": "1 while the occlusion alarm is sounding" }
+  ],
+  "params": [
+    { "name": "max_delay", "value": "2s", "source": "assumed", "note": "The requirement leaves the delay as x seconds; 2 s is a placeholder to confirm" }
+  ],
+  "formula": "always (rise(occlusion) implies eventually[0s, max_delay] ((flow <= 0) and alarm))",
+  "assumptions": [
+    "The clock starts at the instant the occlusion is first detected.",
+    "\"Stop flow\" means the measured rate reaches 0 ml/h; a trickle above 0 does not count.",
+    "Flow must be stopped and the alarm sounding at the same moment, within the delay.",
+    "The delay is inclusive: stopping and alarming exactly 2 s after detection is on time.",
+    "Only the moment the occlusion is first detected starts the clock; the rule does not say how long the pump must stay stopped."
+  ],
+  "timelines": [
+    {
+      "id": "p1", "expect": "pass", "boundary": false,
+      "note": "No occlusion happens, so nothing is required.",
+      "length": "3s",
+      "steps": [{ "at": "0ms", "set": [{ "signal": "occlusion", "value": 0 }, { "signal": "flow", "value": 5 }, { "signal": "alarm", "value": 0 }] }]
+    },
+    {
+      "id": "p2", "expect": "pass", "boundary": true,
+      "note": "Occlusion at 0.5 s; flow stops and the alarm sounds in that same tick, and both are released one tick later while the occlusion stays. Only the detection moment starts the clock.",
+      "length": "3s",
+      "steps": [
+        { "at": "0ms", "set": [{ "signal": "occlusion", "value": 0 }, { "signal": "flow", "value": 5 }, { "signal": "alarm", "value": 0 }] },
+        { "at": "500ms", "set": [{ "signal": "occlusion", "value": 1 }, { "signal": "flow", "value": 0 }, { "signal": "alarm", "value": 1 }] },
+        { "at": "510ms", "set": [{ "signal": "flow", "value": 5 }, { "signal": "alarm", "value": 0 }] }
+      ]
+    },
+    {
+      "id": "p3", "expect": "pass", "boundary": true,
+      "note": "Occlusion at 0.5 s; flow stops and the alarm sounds exactly at the 2 s limit (2.5 s).",
+      "length": "3s",
+      "steps": [
+        { "at": "0ms", "set": [{ "signal": "occlusion", "value": 0 }, { "signal": "flow", "value": 5 }, { "signal": "alarm", "value": 0 }] },
+        { "at": "500ms", "set": [{ "signal": "occlusion", "value": 1 }] },
+        { "at": "2500ms", "set": [{ "signal": "flow", "value": 0 }, { "signal": "alarm", "value": 1 }] }
+      ]
+    },
+    {
+      "id": "f1", "expect": "fail", "boundary": true,
+      "note": "Occlusion at 0.5 s; flow stops and the alarm sounds one tick (10 ms) after the limit.",
+      "length": "3s",
+      "steps": [
+        { "at": "0ms", "set": [{ "signal": "occlusion", "value": 0 }, { "signal": "flow", "value": 5 }, { "signal": "alarm", "value": 0 }] },
+        { "at": "500ms", "set": [{ "signal": "occlusion", "value": 1 }] },
+        { "at": "2510ms", "set": [{ "signal": "flow", "value": 0 }, { "signal": "alarm", "value": 1 }] }
+      ]
+    },
+    {
+      "id": "f2", "expect": "fail", "boundary": true,
+      "note": "Occlusion at 0.5 s; the alarm sounds at 1 s and flow drops to a trickle of 0.05 ml/h but never reaches 0.",
+      "length": "3s",
+      "steps": [
+        { "at": "0ms", "set": [{ "signal": "occlusion", "value": 0 }, { "signal": "flow", "value": 5 }, { "signal": "alarm", "value": 0 }] },
+        { "at": "500ms", "set": [{ "signal": "occlusion", "value": 1 }] },
+        { "at": "1s", "set": [{ "signal": "flow", "value": 0.05 }, { "signal": "alarm", "value": 1 }] }
+      ]
+    },
+    {
+      "id": "f3", "expect": "fail", "boundary": false,
+      "note": "Occlusion at 0.5 s; flow stops at 1 s but no alarm sounds.",
+      "length": "3s",
+      "steps": [
+        { "at": "0ms", "set": [{ "signal": "occlusion", "value": 0 }, { "signal": "flow", "value": 5 }, { "signal": "alarm", "value": 0 }] },
+        { "at": "500ms", "set": [{ "signal": "occlusion", "value": 1 }] },
+        { "at": "1s", "set": [{ "signal": "flow", "value": 0 }] }
+      ]
+    }
+  ]
+}

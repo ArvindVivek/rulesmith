@@ -1,0 +1,45 @@
+Rulesmith: timeline check and mutation check for the three demo rules
+Date: 2026-11-28
+Commands (run from the repo root, once per rule):
+  node --no-warnings host/rulesmith/src/cli.ts check  rules/<rule>.json
+  node --no-warnings host/rulesmith/src/cli.ts mutate rules/<rule>.json
+"check" runs the six timelines against the rule and compares with the expected result.
+"mutate" makes small changes to the formula (shift a window by one tick, flip a comparison,
+drop an operator) and counts how many the timelines catch.
+
+=== rules/occlusion_alarm.json ===
+$ check
+occlusion_alarm: looks ahead 1000 ticks (1000 ms), monitor state 1024 bytes
+  ok   p1: expected pass, got pass
+  ok   p2: expected pass, got pass
+  ok   p3: expected pass, got pass
+  ok   f1: expected fail, got fail (first broken at tick 3000)
+  ok   f2: expected fail, got fail (first broken at tick 3000)
+  ok   f3: expected fail, got fail (first broken at tick 3000)
+$ mutate
+19 of 20 small changes to the formula are caught by the timelines
+  not caught: the "eventually" window starts one tick later
+
+=== rules/occlusion_stop.json ===
+$ check
+occlusion_stop: looks ahead 200 ticks (2000 ms), monitor state 217 bytes
+  ok   p1: expected pass, got pass
+  ok   p2: expected pass, got pass
+  ok   p3: expected pass, got pass
+  ok   f1: expected fail, got fail (first broken at tick 50)
+  ok   f2: expected fail, got fail (first broken at tick 50)
+  ok   f3: expected fail, got fail (first broken at tick 50)
+$ mutate
+16 of 16 small changes to the formula are caught by the timelines
+
+=== rules/watchdog_alarm.json ===
+$ check
+watchdog_alarm: looks ahead 1 ticks (1000 ms), monitor state 25 bytes
+  ok   p1: expected pass, got pass
+  ok   p2: expected pass, got pass
+  ok   p3: expected pass, got pass
+  ok   f1: expected fail, got fail (first broken at tick 191)
+  ok   f2: expected fail, got fail (first broken at tick 191)
+  ok   f3: expected fail, got fail (first broken at tick 191)
+$ mutate
+16 of 16 small changes to the formula are caught by the timelines

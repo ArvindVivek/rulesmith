@@ -1,0 +1,81 @@
+{
+  "name": "watchdog_alarm",
+  "period": "1s",
+  "signals": [
+    { "name": "task_ok", "type": "bool", "unit": "", "description": "1 when every task answered its most recent watchdog test" },
+    { "name": "wd_alarm", "type": "bool", "unit": "", "description": "1 while the watchdog alarm is raised" }
+  ],
+  "params": [
+    { "name": "wd_limit", "value": "181s", "source": "stated", "note": "\"More than 3 minutes\": with one sample a second, tasks silent across samples 181 s apart have been silent past 3 minutes; 181 s is the first whole second over the limit" },
+    { "name": "raise_within", "value": "1s", "source": "assumed", "note": "The requirement gives no deadline for raising the alarm; 1 s is a placeholder to confirm" }
+  ],
+  "formula": "always ((historically[0s, wd_limit] (not task_ok)) implies eventually[0s, raise_within] wd_alarm)",
+  "assumptions": [
+    "The period is 1 s, not 1 ms: a 3 minute window at 1 ms would need 180,000 samples of history, and a watchdog answer does not need that resolution.",
+    "Watchdog answers are sampled once a second, so \"more than 3 minutes\" is read as silent for at least 181 seconds.",
+    "The alarm must be raised within 1 second once the limit is passed, and the deadline is inclusive.",
+    "The rule does not say when the alarm is cleared."
+  ],
+  "timelines": [
+    {
+      "id": "p1", "expect": "pass", "boundary": true,
+      "note": "A task stops answering at 10 s. The alarm is raised at 191 s, the first second past the limit, and cleared when the task answers again at 192 s.",
+      "length": "300s",
+      "steps": [
+        { "at": "0s", "set": [{ "signal": "task_ok", "value": 1 }, { "signal": "wd_alarm", "value": 0 }] },
+        { "at": "10s", "set": [{ "signal": "task_ok", "value": 0 }] },
+        { "at": "191s", "set": [{ "signal": "wd_alarm", "value": 1 }] },
+        { "at": "192s", "set": [{ "signal": "task_ok", "value": 1 }, { "signal": "wd_alarm", "value": 0 }] }
+      ]
+    },
+    {
+      "id": "p2", "expect": "pass", "boundary": true,
+      "note": "A task stops answering at 10 s for exactly 3 minutes (last silent sample at 190 s), then answers again; that is not more than 3 minutes, so no alarm is needed.",
+      "length": "300s",
+      "steps": [
+        { "at": "0s", "set": [{ "signal": "task_ok", "value": 1 }, { "signal": "wd_alarm", "value": 0 }] },
+        { "at": "10s", "set": [{ "signal": "task_ok", "value": 0 }] },
+        { "at": "191s", "set": [{ "signal": "task_ok", "value": 1 }] }
+      ]
+    },
+    {
+      "id": "p3", "expect": "pass", "boundary": true,
+      "note": "A task stops answering at 10 s and the alarm is raised at 192 s, the last allowed second.",
+      "length": "300s",
+      "steps": [
+        { "at": "0s", "set": [{ "signal": "task_ok", "value": 1 }, { "signal": "wd_alarm", "value": 0 }] },
+        { "at": "10s", "set": [{ "signal": "task_ok", "value": 0 }] },
+        { "at": "192s", "set": [{ "signal": "wd_alarm", "value": 1 }] }
+      ]
+    },
+    {
+      "id": "f1", "expect": "fail", "boundary": false,
+      "note": "A task stops answering at 10 s and no alarm is ever raised.",
+      "length": "300s",
+      "steps": [
+        { "at": "0s", "set": [{ "signal": "task_ok", "value": 1 }, { "signal": "wd_alarm", "value": 0 }] },
+        { "at": "10s", "set": [{ "signal": "task_ok", "value": 0 }] }
+      ]
+    },
+    {
+      "id": "f2", "expect": "fail", "boundary": true,
+      "note": "A task stops answering at 10 s and the alarm comes at 193 s, one second late.",
+      "length": "300s",
+      "steps": [
+        { "at": "0s", "set": [{ "signal": "task_ok", "value": 1 }, { "signal": "wd_alarm", "value": 0 }] },
+        { "at": "10s", "set": [{ "signal": "task_ok", "value": 0 }] },
+        { "at": "193s", "set": [{ "signal": "wd_alarm", "value": 1 }] }
+      ]
+    },
+    {
+      "id": "f3", "expect": "fail", "boundary": true,
+      "note": "A task is silent from 10 s through 191 s, one second past the limit, then answers at 192 s; no alarm follows.",
+      "length": "300s",
+      "steps": [
+        { "at": "0s", "set": [{ "signal": "task_ok", "value": 1 }, { "signal": "wd_alarm", "value": 0 }] },
+        { "at": "10s", "set": [{ "signal": "task_ok", "value": 0 }] },
+        { "at": "192s", "set": [{ "signal": "task_ok", "value": 1 }] }
+      ]
+    }
+  ]
+}

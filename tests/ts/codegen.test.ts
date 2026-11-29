@@ -24,7 +24,7 @@ import { GEN_SIGNALS, randomExpr, randomTrace } from './gen.ts';
 import { ruleTrace } from './oracle.ts';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const RULE_FILES = ['rules/occlusion_alarm.json', 'host/eval/translation_check/synthetic/s04.json', 'host/eval/translation_check/synthetic/s09.json'];
+const RULE_FILES = ['rules/occlusion_alarm.json', 'rules/occlusion_stop.json', 'rules/watchdog_alarm.json'];
 const TRACES_PER_RULE = 100;
 const RANDOM_FORMULAS = 300;
 const TRACES_PER_FORMULA = 3;
@@ -147,7 +147,7 @@ test('every generated monitor builds with -std=c11 -Wall -Wextra -Werror', () =>
   assert.equal(rules.length, RULE_FILES.length + RANDOM_FORMULAS + handRules().length);
 });
 
-test('generated C matches the TypeScript streaming monitor at every tick', () => {
+test('generated C matches the TypeScript streaming monitor at every tick', (t) => {
   // Input goes through a file, not a pipe, so neither side can stall on a
   // full pipe buffer.
   const input = join(dir, 'cases.txt');
@@ -178,9 +178,10 @@ test('generated C matches the TypeScript streaming monitor at every tick', () =>
     ticks += c.n;
   });
   assert.equal(lines.length, cases.length + 1, 'replay printed extra lines');
-  // About 772,000 ticks: 300 rule traces (the demo rule's are 6,010 ticks long)
-  // plus 912 traces of 60 ticks for the random and hand-written formulas.
+  // 100 traces per rule (the demo rule's are 6,010 ticks long) plus 912
+  // traces of 60 ticks for the random and hand-written formulas.
   assert.ok(ticks > 700_000, `only ${ticks} ticks compared`);
+  t.diagnostic(`${cases.length} traces, ${ticks} ticks, every one the same`);
 });
 
 test('emit is deterministic and names the rule table entries', () => {
