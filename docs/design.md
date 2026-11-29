@@ -459,40 +459,50 @@ check, and any mismatch is fixed here first.
 
 ## 7. Code generation
 
-Planned as `host/rulesmith/src/codegen.ts`; not written yet. Input: the IR
-and its `Analysis`. Output: `<rule>.c` exporting
-`const rs_monitor_desc_t rs_rule_<name>`, plus `rs_rules.c`. No AI.
+`host/rulesmith/src/codegen.ts`, run as `rulesmith emit <rule.json>... --out
+<dir>` (`make gen` writes `build/gen/`). Input: the IR and its `Analysis`.
+Output: `rs_<name>.c` exporting `const rs_monitor_desc_t rs_rule_<name>`, plus
+`rs_rules.c`, the table declared in `target/core/rs_rules.h`. No AI.
 
 - **Nodes** are numbered in post-order. Each node becomes fixed fields in one
   `struct state` and a fixed block of statements in `step`. There are no
   function pointers, loops over the formula, recursion or heap use in the
   output. The only loops are queue pops, bounded by the window.
-- **Field order** is int64 positions first, then uint32 ring headers, then
-  uint8 delay lines and bits, so padding occurs only at the end and
-  `sizeof(struct state) ≤ round_up(stateBytes, 8)`. The generator emits a
-  `_Static_assert` for that bound.
+- **Field order** is the tick counter and int64 positions first, then uint32
+  ring headers, then uint8 delay lines and bits, so padding occurs only at
+  the end. The analysis in §4 does not count the 8-byte tick counter, so the
+  bound is `sizeof(struct state) ≤ round_up(stateBytes, 8) + 8`, and the
+  generator emits a `_Static_assert` for it.
 - **Warm-up.** A node's output exists from tick d(node) on. The step code
   checks `tick >= d` with constants; before D the step returns `RS_PENDING`.
-- **Per node** (s is the position whose child value just arrived, τ the
-  instant answered):
-  - `cmp`: `c0*x[i0] + c1*x[i1] ... op rhs`, summed left to right in double,
-    the same order as the TS evaluators, so results match bit for bit.
-  - `and/or/implies`: read the faster child from its delay line (read old
-    slot, then overwrite), combine.
-  - `eventually`: `if (v) last = s; out = last >= s - hi + lo;` (last starts
-    at −1). `always`: the dual with the last false position.
-  - `until`: pop qa fronts < τ and qb fronts < τ+lo; push s into qa if a is
-    false, into qb if b is true and s ≥ lo; `out = qb nonempty && (qa empty
-    || qa.front >= qb.front)`.
-  - bounded `once/historically`: lo-slot delay line, then last position;
-    `out = last >= tau - hi` (once) or `last_false < tau - hi` (historically).
+- **Per node** (s is the position whose child value just arrived, τ = s − hi
+  the instant answered; every `last` starts at `INT64_MIN`):
+  - `cmp`: `s = 0; s = s + c0*x[i0]; ...; s op rhs`, one product per
+    statement, summed left to right in double, the same order as the TS
+    evaluators. The file sets `#pragma STDC FP_CONTRACT OFF` so no compiler
+    fuses a multiply-add, and results match bit for bit.
+  - `and/or/implies`: when the slower child is ready, read the faster
+    child's value from its delay line, then push the new one (pop before
+    push), and combine.
+  - `eventually`: `if (v) last = s; out = last >= s - (hi - lo)`.
+    `always`: the dual with the last false position.
+  - `until`: when τ ≥ 0, pop qa fronts < τ and qb fronts < τ+lo; push s
+    into qa if a is false, into qb if b is true and s ≥ lo; when τ ≥ 0,
+    `out = qb nonempty && (qa empty || qb.front <= qa.front)`.
+  - bounded `once/historically`: a lo-slot delay line (read the old slot,
+    then write), then the last witness position; `out = s >= lo && last >=
+    s - hi` for once and its negation, with the last false position, for
+    historically.
   - unbounded: sticky bit. `rise/fall`: previous bit, initialized to 0 for
     rise and 1 for fall.
 - **The rule verdict** is the body's output: `RS_SAT` if true, `RS_VIOL` if
   false.
 - The TS streaming monitor in `online.ts` is the same algorithm, written
   first so it could be checked on the Mac; the generator is a transcription
-  of it, and both are compared on every trace (§8).
+  of it. `tests/ts/codegen.test.ts` compiles the three rules plus 304 random
+  and hand-written formulas into one program with `tests/c/replay_main.c`
+  and requires the C verdict to equal `online.ts` at every tick (about
+  772,000 ticks per run). `online.ts` is in turn compared with RTAMT (§8).
 - Emitted C is C99, compiled on the Mac with `-std=c11 -Wall -Wextra
   -Werror` and on Windows with `qcc -Vgcc_ntox86_64 -std=gnu11`.
 

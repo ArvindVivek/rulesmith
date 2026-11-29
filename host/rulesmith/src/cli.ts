@@ -3,9 +3,13 @@
 // rulesmith mutate <rule.json>     test whether the timelines pin the formula down
 // rulesmith rtamt <rule.json>      print the formula in RTAMT syntax
 // rulesmith translate "<sentence>" draft a rule file from English (model needed)
+// rulesmith emit <rule.json>... --out <dir>
+//                                  write the C monitors and the rule table
 
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { analyzeRule } from './analyze.ts';
+import { emitRule, emitTable } from './codegen.ts';
 import { mutationCheck } from './mutate.ts';
 import { toRtamt } from './rtamt.ts';
 import { asRuleSpec, lowerSpec } from './spec.ts';
@@ -20,10 +24,30 @@ function load(path: string) {
 async function main(argv: string[]): Promise<number> {
   const [cmd, arg] = argv;
   if (!cmd || !arg) {
-    console.error('usage: rulesmith check|mutate|rtamt <rule.json>  or  rulesmith translate "<sentence>"');
+    console.error('usage: rulesmith check|mutate|rtamt <rule.json>  or  rulesmith translate "<sentence>"  or  rulesmith emit <rule.json>... --out <dir>');
     return 2;
   }
   switch (cmd) {
+    case 'emit': {
+      const at = argv.indexOf('--out');
+      const out = at > 0 ? argv[at + 1] : undefined;
+      const paths = argv.slice(1).filter((_, i) => i + 1 !== at && i + 1 !== at + 1);
+      if (!out || paths.length === 0) {
+        console.error('usage: rulesmith emit <rule.json>... --out <dir>');
+        return 2;
+      }
+      mkdirSync(out, { recursive: true });
+      const rules = paths.map((p) => ({ p, rule: load(p).rule }));
+      for (const { p, rule } of rules) {
+        const f = emitRule(rule, relative(process.cwd(), p));
+        writeFileSync(join(out, f.name), f.text);
+        console.log(`wrote ${join(out, f.name)}`);
+      }
+      const table = emitTable(rules.map((r) => r.rule));
+      writeFileSync(join(out, table.name), table.text);
+      console.log(`wrote ${join(out, table.name)}`);
+      return 0;
+    }
     case 'check': {
       const { spec, rule } = load(arg);
       const a = analyzeRule(rule);

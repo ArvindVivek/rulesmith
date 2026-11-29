@@ -1,6 +1,7 @@
 # Rulesmith build.
 #   make test   every Mac-side check: TypeScript types, TS tests (including the
 #               comparison against RTAMT), Python oracle tests, C runtime tests.
+#   make gen    write the C monitors for rules/*.json into build/gen.
 #   make qnx    cross-build the QNX target (Windows host with the QNX SDP 8.0
 #               environment loaded; see docs/windows-runbook.md).
 # Paths stay relative: the checkout path contains spaces.
@@ -13,7 +14,7 @@ CC          ?= cc
 CFLAGS_MAC  := -std=c11 -Wall -Wextra -Werror -O2 -Itarget/core
 BUILD       := build
 
-.PHONY: test typecheck test-ts test-py test-c diff-full qnx clean
+.PHONY: test typecheck test-ts test-py test-c diff-full gen qnx clean
 
 test: typecheck test-ts test-py test-c
 
@@ -47,11 +48,16 @@ $(BUILD)/test_runtime: target/core/rs_runtime.c target/core/rs_runtime.h target/
 test-c: $(BUILD)/test_runtime
 	./$(BUILD)/test_runtime
 
+# The generated monitors, one per rule file, plus the rule table.
+RULE_FILES := $(wildcard rules/*.json)
+gen: node_modules/.package-lock.json
+	node --no-warnings host/rulesmith/src/cli.ts emit $(RULE_FILES) --out $(BUILD)/gen
+
 # QNX cross-build. qcc comes from the SDP 8.0 environment (qnxsdp-env.bat).
 QCC        ?= qcc
 QNX_TARGET_FLAGS := -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -O2 -Itarget/core
 GEN_SRC    = $(wildcard $(BUILD)/gen/*.c)
-qnx:
+qnx: gen
 	@command -v $(QCC) >/dev/null 2>&1 || { echo "qcc not found: load the QNX SDP 8.0 environment first (docs/windows-runbook.md)"; exit 1; }
 	mkdir -p $(BUILD)/qnx
 	$(QCC) $(QNX_TARGET_FLAGS) target/qnx/rs_resmgr.c target/qnx/rs_qnx_platform.c target/core/rs_runtime.c $(GEN_SRC) -lm -lslog2 -o $(BUILD)/qnx/rulesmithd
