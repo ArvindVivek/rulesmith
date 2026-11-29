@@ -5,8 +5,10 @@ keep the numbering stable. Research and sources are in `docs/research.md`;
 tasks are in `docs/build-plan.md`.
 
 Wording rule: we never claim a proof of correctness. The accurate claim is
-"checked against RTAMT on 10,000 random traces per rule, plus mutation
-testing of the approved examples".
+"the TypeScript evaluators are checked against RTAMT on 10,000 random traces
+per rule; the generated C is checked against the TypeScript streaming monitor
+at every tick; the approved examples get mutation testing". There is no
+direct comparison of the C with RTAMT, so never say there is.
 
 ## 1. Overview and non-goals
 
@@ -431,6 +433,12 @@ LR = `https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic
 | iofunc_notify | sys/iofunc.h | `int iofunc_notify(resmgr_context_t *ctp, io_notify_t *msg, iofunc_notify_t *nop, int trig, const int *notifycounts, int *armed)` | arm a subscriber; returns −1 on success, then `_RESMGR_NPARTS(1)` | LR i/iofunc_notify.html |
 | iofunc_notify_trigger | sys/iofunc.h | `void iofunc_notify_trigger(iofunc_notify_t *nop, int count, int index)` | fire on verdict change (attr locked) | LR i/iofunc_notify_trigger.html |
 | iofunc_notify_remove | sys/iofunc.h | `void iofunc_notify_remove(resmgr_context_t *ctp, iofunc_notify_t *nop)` | drop a closing client | LR i/iofunc_notify_remove.html |
+| iofunc_attr_lock / iofunc_attr_unlock | sys/iofunc.h | `int iofunc_attr_lock(iofunc_attr_t *attr)`; `int iofunc_attr_unlock(iofunc_attr_t *attr)` | hold the attr while the tick handler triggers notifies | LR i/iofunc_attr_lock.html, LR i/iofunc_attr_unlock.html |
+| iofunc_devctl_default | sys/iofunc.h | `int iofunc_devctl_default(resmgr_context_t *ctp, io_devctl_t *msg, iofunc_ocb_t *ocb)` | standard devctl checks first (`iofunc_devctl_verify` is deprecated); `_RESMGR_DEFAULT` means "ours" | LR i/iofunc_devctl_default.html |
+| iofunc_close_ocb_default | sys/iofunc.h | `int iofunc_close_ocb_default(resmgr_context_t *ctp, void *reserved, iofunc_ocb_t *ocb)` | close after dropping the client's notify | LR i/iofunc_close_ocb_default.html |
+| resmgr_msgread | sys/resmgr.h | `ssize_t resmgr_msgread(resmgr_context_t *ctp, void *msg, size_t size, size_t offset)` | fetch write and devctl data past the header | LR r/resmgr_msgread.html |
+| message_connect | sys/dispatch.h | `int message_connect(dispatch_t *dpp, int flags)` | side-channel coid the timer pulses arrive on (`MSG_FLAG_SIDE_CHANNEL`) | LR m/message_connect.html |
+| macros | sys/iofunc.h, sys/resmgr.h, devctl.h, sys/siginfo.h | `IOFUNC_NOTIFY_INIT`, `IOFUNC_NOTIFY_INPUT`, `IOFUNC_NOTIFY_INPUT_CHECK`, `_RESMGR_CONNECT_NFUNCS`, `_RESMGR_IO_NFUNCS`, `_RESMGR_DEFAULT`, `SETIOV`, `_RESMGR_NPARTS`, `_IO_SET_READ_NBYTES`, `_IO_SET_WRITE_NBYTES`, `_IO_XTYPE_MASK`/`_IO_XTYPE_NONE`, `_DEVCTL_DATA`, `__DIOT`/`__DIOF`, `SIGEV_PULSE_PRIO_INHERIT`, `_PULSE_CODE_MINAVAIL` | notify setup, replies, devctl codes, pulse codes | LR i/iofunc_notify.html, LR r/resmgr_io_funcs_t.html, LR d/devctl.html, LR s/sigevent.html |
 | resmgr_msgreply | sys/resmgr.h | `int resmgr_msgreply(resmgr_context_t *ctp, void *ptr, size_t len)` | devctl replies if needed | LR r/resmgr_msgreply.html |
 | devctl | devctl.h | `int devctl(int fd, int dcmd, void *dev_data_ptr, size_t n_bytes, int *dev_info_ptr)` | client: SET_INPUTS, GET_STATUS; data under 16 KB | LR d/devctl.html |
 | pulse_attach | sys/dispatch.h | `int pulse_attach(dispatch_t *dpp, int flags, int code, int (*func)(message_context_t *ctp, int code, unsigned flags, void *handle), void *handle)` | tick pulse handler; `MSG_FLAG_ALLOC_PULSE`; handler returns 0 | LR p/pulse_attach.html |
@@ -440,7 +448,7 @@ LR = `https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic
 | clock_gettime_mon_ns | time.h | `uint64_t clock_gettime_mon_ns(void)` | catch-up arithmetic | LR c/clock_gettime_ns.html |
 | ClockPeriod | sys/neutrino.h | `int ClockPeriod(clockid_t id, const struct _clockperiod *new, struct _clockperiod *old, int reserved)` | probe only; `new` must be NULL in 8.0 | LR c/clockperiod.html |
 | pthread_setschedparam | pthread.h | `int pthread_setschedparam(pthread_t thread, int policy, const struct sched_param *param)` | `SCHED_FIFO` priority | LR p/pthread_setschedparam.html |
-| procmgr_ability | sys/procmgr.h | `int procmgr_ability(pid_t pid, unsigned ability, ...)` | `PATHSPACE`, `PRIORITY` (and `HIGH_RESOLUTION_TIMER`, unused) | LR p/procmgr_ability.html |
+| procmgr_ability | sys/procmgr.h | `int procmgr_ability(pid_t pid, unsigned ability, ...)` | not called yet: the demo runs `rulesmithd` as root, which holds `PATHSPACE` and `PRIORITY`; dropping root with this call is future work | LR p/procmgr_ability.html |
 | slog2_register | sys/slog2.h | `int slog2_register(slog2_buffer_set_config_t *config, slog2_buffer_t *handles, uint32_t flags)` | log buffer; link `-lslog2` | LR s/slog2_register.html |
 | slog2f | sys/slog2.h | `int slog2f(slog2_buffer_t buffer, uint16_t code, uint8_t severity, const char *format, ...)` | violation report, ≤ 512 bytes | LR s/slog2f.html |
 | ChannelCreate | sys/neutrino.h | `int ChannelCreate(unsigned flags)` | client pulse channel (`_NTO_CHF_PRIVATE`) | LR c/channelcreate.html |
@@ -454,8 +462,14 @@ LR = `https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic
 | slog2info | utility | `slog2info -b violations` | read the log in the demo | https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/s/slog2info.html |
 
 Signatures marked with parameter names were taken from the doc pages during
-research; the day-1 compile on Windows (`docs/build-plan.md`) is the final
-check, and any mismatch is fixed here first.
+research (the six rows from `iofunc_attr_lock` to `message_connect` were read
+from their pages on 2026-11-28, when `target/qnx` was written). The macro row
+lists where each macro is described; their values come from the SDK headers.
+Every QNX-specific name `target/qnx/*.c` uses is in this table (plain POSIX
+calls such as `pthread_self` are not). Nothing in `target/qnx` has
+been compiled yet: there is no SDK on the Mac. The day-1 compile on Windows
+(`docs/build-plan.md` W-5) is the final check, and any mismatch is fixed here
+first.
 
 ## 7. Code generation
 
@@ -514,7 +528,8 @@ Output: `rs_<name>.c` exporting `const rs_monitor_desc_t rs_rule_<name>`, plus
 | Bounds | delay and bytes per node; peak queue ≤ capacity on 400 random formulas | `analyze.test.ts`, `online.test.ts` |
 | Offline vs streaming | `evaluate.ts` vs `online.ts`, every decided instant | `online.test.ts`, `differential.test.ts` |
 | Reference | both TS evaluators vs RTAMT 0.4.10 signs, every decided instant, ties skipped | `differential.test.ts` via `host/oracle/rtamt_oracle.py` |
-| Generated C | compiled monitor replaying the same traces vs both evaluators and RTAMT | planned in `differential.test.ts` once §7 exists |
+| Generated C | compiled monitor vs `online.ts` at every tick, pending ticks included: 3 rules × 100 traces plus 304 formulas × 3 traces (1,212 traces, 772,020 ticks) | `tests/ts/codegen.test.ts`, `tests/c/replay_main.c` |
+| Pump simulator | `pumpsim.c` feeding the generated `occlusion_alarm` monitor: healthy, on-time, late and missing alarm (4,064 checks) | `tests/c/test_pumpsim.c` |
 | Timelines | each approved timeline gets the expected verdict | `timeline.test.ts` |
 | Mutation | single-change mutants of the formula vs the approved timelines | `mutate.ts`, `timeline.test.ts` |
 | Runtime | `rs_runtime.c` with stub monitors (169 checks) | `tests/c/test_runtime.c` |
@@ -531,9 +546,11 @@ processes. Batches of 250 cases go to the oracle through temp files, not a
 pipe. Limits: 5 min per oracle call, 20 min per chunk, 150 min for the run.
 The evidence file is written one chunk at a time. (A first, pipe-fed run held
 all 10,000 traces in memory, about 1 GB. It stalled for hours with the oracle
-still waiting on stdin, so those limits turn any stall into a quick failure.) A 200-trace sample run
-agreed everywhere; for `occlusion_alarm` it compared 1,176,121 instants
-(25,879 ties skipped; 167 traces pass, 33 fail).
+still waiting on stdin, so those limits turn any stall into a quick failure.) The full run on
+2026-11-29 (limits raised to 15 min per call, 60 min per chunk and 360 min in all, because the Mac was
+short of memory) agreed everywhere in 41.6 min. For `occlusion_alarm` it compared 58,527,008 instants
+(1,572,992 ties skipped; 8,495 traces pass, 1,505 fail); `occlusion_stop` 6,094,240 and
+`watchdog_alarm` 5,530,000 instants; 10,000 random formulas 358,657 instants.
 
 **Mutation.** Rewrites: comparison flipped or reversed; threshold ±10%;
 `not` dropped; `and`↔`or`; `implies`→`and`; `implies` sides swapped;
@@ -608,7 +625,7 @@ code.
 | Prior art (FRET → Ogma → Copilot) | Novelty questioned | Cite it first; claim only the narrow differences in `research.md` §3.4 |
 | Timer jitter or lateness at 1 ms in the VM | Late verdicts | Clock-based catch-up and overrun count (§6.2); measured in `docs/day1-probes.md`; VM caveat stated in every number |
 | 8.0 API signature drift from the docs | Windows compile fails | Every call is in the §6.7 table; compile a probe on day 1 |
-| Generated C disagrees with RTAMT on an edge | Wrong verdicts | Differential check over 10,000 traces per rule; build fails on any disagreement |
+| Generated C disagrees with RTAMT on an edge | Wrong verdicts | Two links: the TS evaluators vs RTAMT on 10,000 traces per rule (`make diff-full`), and the C vs `online.ts` at every tick (`codegen.test.ts`); `make test` fails on any disagreement in either |
 | Ties at thresholds hide disagreements | False confidence | Traces avoid exact ties; skipped ties are counted and reported |
 | Approved timelines do not pin the formula down | A misreading ships | Mutation check; survivors trigger a request for one more timeline |
 | A window too long for the period | Memory blow-up | Bound printed before codegen; 1 MiB cap; error suggests a longer period |
