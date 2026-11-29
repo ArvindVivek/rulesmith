@@ -1,0 +1,37 @@
+Rulesmith: live translation check (W-11), run on the Mac 2026-11-29
+Command (repo root): RULESMITH_AI=record node --no-warnings host/eval/translation_check/run.ts
+Model: claude-opus-5-5, prompt host/rulesmith/prompts/translate.v1. Scoring is mechanical,
+against the verdicts committed in host/eval/translation_check/expected.json.
+The 20 live replies are in evidence/translation-check-replies/ (the test fixtures were left as they were).
+Result: STOP (3 of 20 usable with at most one edit; the rule needs 10).
+
+s01  not usable: stopped at the formula check: formula: write the number first, as in "1.1 * rate"
+s02  not usable: stopped at the formula check: formula: write the number first, as in "1.1 * rate"
+s03  not usable: stopped at the timelines check: timeline pass_no_stroke_running is shorter than the rule's look-ahead of 200 ticks, so nothing in it is decided
+s04  usable with 0 edits; signals occlusion=occlusion, flow=flow_rate, alarm=occlusion_alarm
+s05  not usable: stopped at the formula check: name: "periodic_alert_while_input_required" must be lower_snake_case, at most 32 characters
+s06  not usable: stopped at the formula check: name: "programming_idle_timeout_alarm_and_clear" must be lower_snake_case, at most 32 characters
+s07  not usable: the draft has 1 bool signal; the check needs exactly 2
+s08  usable with 0 edits; signals post_running=post_running
+s09  not usable: no signal match gives all 3 expected verdicts (closest: 2 of 3 with task_ok=task_unresponsive, wd_alarm=watchdog_alarm); none of 16 one-change variants does either
+s10  not usable: stopped at the formula check: name: "pump_battery_voltage_measurement_interval" must be lower_snake_case, at most 32 characters
+s11  not usable: stopped at the formula check: name: "defective_battery_alarm_on_failed_charge" must be lower_snake_case, at most 32 characters
+s13  not usable: the draft has 3 bool signals; the check needs exactly 4
+s14  not usable: stopped at the formula check: name: "min_interval_between_patient_boluses" must be lower_snake_case, at most 32 characters
+s16  not usable: the draft has 1 bool signal; the check needs exactly 0
+s17  not usable: stopped at the formula check: formula: the time "0" needs a unit: ms, s, min or h
+s18  not usable: stopped at the formula check: formula: write the number first, as in "1.1 * rate"
+s19  usable with 0 edits; signals alarms_paused=alarm_paused
+s20  not usable: stopped at the formula check: name: "repeated_alert_sequence_stop_and_alarm" must be lower_snake_case, at most 32 characters
+s21  not usable: stopped at the formula check: name: "occlusion_alarm_stops_pump_mid_stroke" must be lower_snake_case, at most 32 characters
+s23  not usable: stopped at the timelines check: timeline fail_infusion_after_failed_post was labeled fail but the rule says pass
+7 of 20 passed every automatic check; 0 had no saved reply.
+3 of 20 usable with at most 1 edit (3 with none, 0 with one; need 10): STOP
+
+Where the 17 failures stopped (counted from the lines above):
+  7  rule name longer than 32 characters (formula check)
+  4  formula syntax: number after the signal (3), a bare "0" with no unit (1)
+  2  timeline problems (one too short to decide anything, one mislabeled)
+  4  wrong number of bool signals for the expected timelines, or no mapping gives the verdicts
+The first 11 are surface errors (name length, number order, a missing unit), not wrong meanings. Tuning the prompt and rerunning
+on these same 20 sentences would fit the prompt to the test, so this file records the first run as is.
