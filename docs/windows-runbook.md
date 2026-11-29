@@ -7,6 +7,14 @@ not confirm from the Mac; if one is wrong, fix this file first, then go on.
 Task IDs (W-n) refer to [build-plan.md](build-plan.md). The probes (P-n) are
 in [day1-probes.md](day1-probes.md); run them where this file says to.
 
+Order on Day 0, the first Windows day: step 11 (W-11, the live translation
+check) in the first hour, since it needs no VM and decides the pitch; then
+steps 1 and 6 (W-1, W-2) on the shared install and guest image; then the
+probes (step 7). Steps 2 and 5 (W-3) are needed only if you build from Git
+Bash on the Windows host; if Day 0 sets up the shared WSL2 build with the
+Linux-host SDP, the repo's Makefile runs there as on the Mac and W-3 is
+dropped.
+
 Ground rules:
 
 - Never copy QNX SDP files, license files or keys into the repo. The SDP and
@@ -247,10 +255,13 @@ Then under load: in another ssh session start `while true; do :; done &`
 (default priority, below 30), run the same command with `>>` instead of `>`,
 and kill the loop. Append the `overruns=` value from `status.txt`.
 
-## 11. Live translation check (W-11)
+## 11. Live translation check (W-11, Day 0)
 
-The only step that uses the AI, and the only place the key exists. In the
-build shell:
+Run this on Day 0, in the first hour, before any VM work: it needs only Node,
+the repo and the key, not QNX, and its GO or STOP decides the pitch. It is
+written here last only because it uses a different shell setup. It is the
+only step that uses the AI, and the only place the key exists. In the build
+shell (or any shell with Node and the repo):
 
 ```
 read -s ANTHROPIC_API_KEY
@@ -262,17 +273,16 @@ RULESMITH_AI=record node --no-warnings /c/work/rulesmith/host/eval/translation_c
 this shell when the run ends.
 
 Expected: 20 sentences processed; `host/eval/translation_check/out/review.json`
-and `review.md` written (the `out/` folder is gitignored). Read every draft in
-`review.md`, then set `"edits"` for each sentence in `review.json`:
+and `review.md` written (the `out/` folder is gitignored). Scoring is
+mechanical and needs no review: a draft is usable when it gives the verdicts
+committed in `host/eval/translation_check/expected.json` for that sentence's
+hand-written timelines, either as drafted (no edit) or after one small change
+(one edit). The last line prints the count and GO or STOP; STOP also exits 1.
 
-```
-node --no-warnings /c/work/rulesmith/host/eval/translation_check/run.ts --score /c/work/rulesmith/host/eval/translation_check/out/review.json
-```
-
-GO means at least 10 of 20 passed every automatic check with at most one
-edit. Copy the printed summary into `evidence/translation-check.txt`. STOP
-means the pitch drops the "from English" claim and leads with the timelines
-and the checks (see [video-script.md](video-script.md)).
+GO means at least 10 of 20 are usable with at most one edit. Copy the printed
+summary into `evidence/translation-check.txt`. STOP means the pitch drops the
+"from English" claim and leads with the timelines and the checks (see
+[video-script.md](video-script.md)).
 
 ## 12. Before recording
 
