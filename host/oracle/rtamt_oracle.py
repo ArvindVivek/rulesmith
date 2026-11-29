@@ -1,8 +1,10 @@
 """Reference oracle: evaluates STL formulas with RTAMT (BSD-3-Clause).
 
-Reads one JSON batch on stdin:
+Usage: rtamt_oracle.py [IN.json OUT.json]   (stdin and stdout when no paths)
+
+Reads one JSON batch:
     {"cases": [{"id": "...", "formula": "...", "data": {"sig": [..], ...}}]}
-Writes one JSON object on stdout:
+Writes one JSON object:
     {"results": [{"id": "...", "sign": [1, -1, 0, ...]}]}  or  {"id": ..., "error": "..."}
 
 Only the sign of the robustness is returned: +1 means the formula holds at
@@ -56,11 +58,22 @@ def run(batch):
     return {"results": results}
 
 
-def main():
+def main(argv):
+    # With two paths, read the batch from a file and write the result to a
+    # file. The test harness uses this mode, so a large batch never waits on
+    # a pipe. With no arguments, use stdin and stdout.
+    if len(argv) == 2:
+        with open(argv[0], encoding="utf-8") as f:
+            batch = json.load(f)
+        with open(argv[1], "w", encoding="utf-8") as f:
+            json.dump(run(batch), f)
+        return
+    if argv:
+        sys.exit("usage: rtamt_oracle.py [IN.json OUT.json]")
     batch = json.load(sys.stdin)
     json.dump(run(batch), sys.stdout)
     sys.stdout.write("\n")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

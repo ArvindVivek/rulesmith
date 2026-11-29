@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -71,6 +72,31 @@ class OracleProtocol(unittest.TestCase):
             check=True,
         )
         self.assertEqual(json.loads(proc.stdout), {"results": [{"id": "c", "sign": [1, 1, 1, -1, 1, 1]}]})
+
+    def test_file_mode(self):
+        batch = {"cases": [{"id": "c", "formula": "(eventually[0:1] (b > 0.5))", "data": {"b": B}}]}
+        with tempfile.TemporaryDirectory() as d:
+            src, dst = os.path.join(d, "in.json"), os.path.join(d, "out.json")
+            with open(src, "w", encoding="utf-8") as f:
+                json.dump(batch, f)
+            proc = subprocess.run(
+                [sys.executable, "-I", os.path.join(ORACLE_DIR, "rtamt_oracle.py"), src, dst],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertEqual(proc.stdout, "")
+            with open(dst, encoding="utf-8") as f:
+                self.assertEqual(json.load(f), {"results": [{"id": "c", "sign": [1, 1, 1, -1, 1, 1]}]})
+
+    def test_one_path_is_a_usage_error(self):
+        proc = subprocess.run(
+            [sys.executable, "-I", os.path.join(ORACLE_DIR, "rtamt_oracle.py"), "only-one"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("usage", proc.stderr)
 
 
 if __name__ == "__main__":
