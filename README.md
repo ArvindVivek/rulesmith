@@ -25,9 +25,12 @@ while the device runs:
    formula.
 3. **C monitor.** A plain generator, with no AI, writes C99 with one fixed
    block of state, no memory allocation and a known delay.
-4. **Checks.** The monitor is compared against RTAMT, an independent
-   reference tool, on 10,000 random traces per rule. Small changes to the rule
-   are run against the timelines to see whether the examples would notice.
+4. **Checks.** Two links. Rulesmith's own TypeScript evaluators are compared
+   with RTAMT, an independent reference tool, on 10,000 random traces per
+   rule. The generated C is compared with the TypeScript streaming monitor at
+   every tick. (There is no direct C-against-RTAMT run.) Small changes to the
+   rule are run against the timelines to see whether the examples would
+   notice.
 5. **On QNX 8.0.** `rulesmithd` is a resource manager: each rule is a file at
    `/dev/rulesmith/<rule>`. A 1 ms timer steps it; device processes write
    values to it; watchers get a pulse when the verdict changes; every
@@ -35,28 +38,27 @@ while the device runs:
 
 No AI runs on the device.
 
-## Status (2026-11-28)
+## Status (2026-11-29)
 
 Done on the Mac, with real numbers:
 
 | Part | Result |
 |---|---|
-| Parser, rule analysis, evaluators, timelines, mutation, AI client, translation check, RTAMT comparison, C runtime | written and tested |
-| `make test` | typecheck clean; 50/50 TypeScript tests; 8/8 Python tests; 169/169 C checks |
-| `occlusion_alarm` timelines | 6 of 6 agree with the rule; the three failing ones first break at tick 3000 |
+| Parser, rule analysis, evaluators, timelines, mutation, AI client, translation check, RTAMT comparison, C generator, C runtime, pump simulator | written and tested |
+| `make test` | typecheck clean; 75/75 TypeScript tests; 10/10 Python tests; 169/169 C runtime checks; 4064/4064 pump simulator checks |
+| Demo rules | `occlusion_alarm`, `occlusion_stop`, `watchdog_alarm`: 6 of 6 timelines agree for each (`evidence/mutation.txt`) |
 | `occlusion_alarm` size | looks ahead 1000 ticks (1000 ms); monitor state 1024 bytes |
-| Mutation | 19 of 20 small changes caught; the survivor ("the eventually window starts one tick later") barely matters because the alarm stays on once raised |
-| RTAMT comparison, 200 traces per rule | no disagreements; 1,176,121 instants compared for `occlusion_alarm` |
-| RTAMT comparison, 10,000 traces per rule | running; results go to `evidence/diff-full.txt` |
+| Mutation | 19 of 20, 16 of 16 and 16 of 16 small changes caught; the one survivor ("the eventually window starts one tick later") barely matters because the alarm stays on once raised |
+| TypeScript evaluators vs RTAMT, 100 traces per rule | run by `make test`; no disagreements |
+| TypeScript evaluators vs RTAMT, 10,000 traces per rule | 0 disagreements in 41.6 min: 58,527,008 instants for `occlusion_alarm`, 6,094,240 for `occlusion_stop`, 5,530,000 for `watchdog_alarm`, plus 10,000 random formulas (`evidence/diff-full.txt`) |
+| Generated C vs the TypeScript streaming monitor | 1,212 traces, 772,020 ticks, every verdict the same (`make test`) |
+| Live translation check, 20 real pump sentences | **STOP: 3 of 20** usable with at most one edit; 10 were needed (`evidence/translation-check.txt`). Most failures are surface errors such as rule names over 32 characters, but the pitch no longer claims English input: rules are written in the rule language, and the AI draft is an optional helper |
 
-Planned, not done yet ([docs/build-plan.md](docs/build-plan.md)):
-
-- the C generator and its comparison with the TypeScript monitor;
-- the QNX layer: `rulesmithd`, the `pumpsim` pump simulator and the
-  `rswatch` watcher;
-- every QNX result: timer jitter, the pulse demo, the slogger2 line, and the
-  live translation check on 20 real pump sentences. These run on Windows
-  with a QNX 8.0 guest; their numbers will be filled from `evidence/`.
+Written but not yet run (no QNX SDK on the Mac): the QNX layer in
+`target/qnx/` (`rulesmithd`, the QNX `pumpsim` main, the `rswatch` watcher)
+and the probes in `probes/`. Every QNX result (timer behavior, the pulse
+demo, the slogger2 line) comes from a QNX 8.0 VMware guest on Windows; see
+[docs/build-plan.md](docs/build-plan.md).
 
 ## For judges
 
@@ -79,7 +81,7 @@ node --no-warnings host/rulesmith/src/cli.ts mutate rules/occlusion_alarm.json
 
 `make test` creates `.venv/`, installs RTAMT 0.4.10 there and runs every Mac
 check. It needs no API key: the AI client replays saved replies by default.
-`make diff-full` runs the full 10,000-trace comparison (about 35 minutes).
+`make diff-full` runs the full 10,000-trace comparison (about 42 minutes on this Mac).
 
 Running on QNX: [docs/windows-runbook.md](docs/windows-runbook.md).
 
@@ -91,11 +93,11 @@ host/rulesmith/prompts/  the versioned AI prompt
 host/rulesmith/fixtures/ saved AI replies used by tests
 host/oracle/           RTAMT reference oracle (Python)
 host/eval/             translation check on 20 real pump sentences
-rules/                 rule files (occlusion_alarm.json)
+rules/                 rule files (occlusion_alarm, occlusion_stop, watchdog_alarm)
 target/core/           portable C runtime and the monitor ABI
-target/qnx/            QNX 8.0 resource manager (planned)
+target/qnx/            QNX 8.0 resource manager (written, not yet compiled)
 tests/                 TypeScript, Python and C tests
-probes/                day-1 probe programs for the QNX guest (planned)
+probes/                day-1 probe programs for the QNX guest (written, not yet run)
 evidence/              results from the QNX runs
 docs/                  research, design, build plan, runbook, probes, video, form
 ```

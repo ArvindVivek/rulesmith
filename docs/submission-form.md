@@ -12,7 +12,7 @@ Rulesmith
 
 ## Tagline (elevator pitch)
 
-Write a timing rule in plain English, approve six example timelines, and get
+Write a timing rule, approve six example timelines, and get
 a small fixed-size C monitor that watches your device live on QNX.
 
 ## Category
@@ -37,7 +37,7 @@ device's own real-time OS.
 
 ### What it does
 
-1. **From English to a rule.** An AI model drafts the rule once, at design
+1. **Writing the rule.** You write the rule, or an AI model drafts it once, at design
    time, in a small fixed language: named signals, named limits, and time
    windows (a subset of Signal Temporal Logic). Every guess is written down
    as an assumption.
@@ -112,7 +112,7 @@ No AI runs on the device.
   `[p99]` µs of 1 ms). All QNX numbers come from a QNX 8.0 VMware guest on
   a desktop PC, not from device hardware.
 - The translation check on 20 real pump sentences from two public
-  requirement sets: `[n] of 20` usable with at most one edit.
+  requirement sets: 3 of 20 usable with at most one edit (10 were needed), so we cut the English-input claim and kept the AI draft as an optional helper.
 
 ### What we learned
 
