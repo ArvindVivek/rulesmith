@@ -1,0 +1,59 @@
+# Rulesmith build.
+#   make test   every Mac-side check: TypeScript types, TS tests (including the
+#               comparison against RTAMT), Python oracle tests, C runtime tests.
+#   make qnx    cross-build the QNX target (Windows host with the QNX SDP 8.0
+#               environment loaded; see docs/windows-runbook.md).
+# Paths stay relative: the checkout path contains spaces.
+
+PYTHON_BOOT ?= python3.12
+VENV        := .venv
+PY          := $(VENV)/bin/python
+RTAMT_STAMP := $(VENV)/.rtamt-0.4.10
+CC          ?= cc
+CFLAGS_MAC  := -std=c11 -Wall -Wextra -Werror -O2 -Itarget/core
+BUILD       := build
+
+.PHONY: test typecheck test-ts test-py test-c diff-full qnx clean
+
+test: typecheck test-ts test-py test-c
+
+node_modules/.package-lock.json: package.json package-lock.json
+	npm ci --no-audit --no-fund
+
+$(RTAMT_STAMP):
+	$(PYTHON_BOOT) -m venv $(VENV)
+	$(PY) -m pip install --quiet rtamt==0.4.10
+	touch $(RTAMT_STAMP)
+
+typecheck: node_modules/.package-lock.json
+	npx tsc --noEmit -p tsconfig.json
+
+test-ts: node_modules/.package-lock.json $(RTAMT_STAMP)
+	RULESMITH_AI=fixture RULESMITH_PYTHON=$(PY) node --no-warnings --test --test-reporter=spec "tests/ts/**/*.test.ts"
+
+# The full comparison against RTAMT: 10,000 random traces per rule (about 35 min).
+diff-full: node_modules/.package-lock.json $(RTAMT_STAMP)
+	mkdir -p evidence
+	RULESMITH_DIFF_TRACES=10000 RULESMITH_PYTHON=$(PY) node --no-warnings --test --test-reporter=spec tests/ts/differential.test.ts | tee evidence/diff-full.txt
+
+test-py: $(RTAMT_STAMP)
+	$(PY) -m unittest discover -s tests/py -v
+
+$(BUILD)/test_runtime: target/core/rs_runtime.c target/core/rs_runtime.h target/core/rs_monitor.h tests/c/test_runtime.c
+	mkdir -p $(BUILD)
+	$(CC) $(CFLAGS_MAC) target/core/rs_runtime.c tests/c/test_runtime.c -lm -o $(BUILD)/test_runtime
+
+test-c: $(BUILD)/test_runtime
+	./$(BUILD)/test_runtime
+
+# QNX cross-build. qcc comes from the SDP 8.0 environment (qnxsdp-env.bat).
+QCC        ?= qcc
+QNX_TARGET_FLAGS := -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -O2 -Itarget/core
+qnx:
+	@command -v $(QCC) >/dev/null 2>&1 || { echo "qcc not found: load the QNX SDP 8.0 environment first (docs/windows-runbook.md)"; exit 1; }
+	@test -f target/qnx/rs_resmgr.c || { echo "target/qnx/rs_resmgr.c is not written yet (docs/build-plan.md)"; exit 1; }
+	mkdir -p $(BUILD)/qnx
+	$(QCC) $(QNX_TARGET_FLAGS) target/core/rs_runtime.c target/qnx/*.c -lm -o $(BUILD)/qnx/rulesmithd
+
+clean:
+	rm -rf build
