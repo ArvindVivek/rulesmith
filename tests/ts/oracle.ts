@@ -2,6 +2,9 @@
 // cases and returns the sign of the robustness at every sample.
 
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Expr, Rule } from '../../host/rulesmith/src/ir.ts';
 import type { Trace } from '../../host/rulesmith/src/evaluate.ts';
@@ -16,14 +19,37 @@ export interface OracleCase {
   data: Record<string, number[]>;
 }
 
+// Longest one oracle call may take. A 250-trace batch of the demo rule takes
+// about 50 s, so 5 minutes leaves room for a busy machine but still turns a
+// stall into a failure instead of an hours-long hang.
+export const ORACLE_TIMEOUT_MS = Number(process.env.RULESMITH_ORACLE_TIMEOUT_S ?? 300) * 1000;
+
+// The batch goes through files, not a stdin pipe. A pipe-fed run of 10,000
+// traces stalled for hours with the oracle stuck reading stdin.
 export function runOracle(cases: OracleCase[]): Map<string, number[]> {
-  const res = spawnSync(PYTHON, ['-I', ORACLE], {
-    input: JSON.stringify({ cases }),
-    encoding: 'utf8',
-    maxBuffer: 1 << 30,
-  });
-  if (res.status !== 0) throw new Error(`oracle failed (${res.status}): ${res.stderr || res.error}`);
-  const out = JSON.parse(res.stdout) as { results: { id: string; sign?: number[]; error?: string }[] };
+  const dir = mkdtempSync(join(tmpdir(), 'rulesmith-oracle-'));
+  try {
+    const src = join(dir, 'in.json');
+    const dst = join(dir, 'out.json');
+    writeFileSync(src, JSON.stringify({ cases }));
+    const res = spawnSync(PYTHON, ['-I', ORACLE, src, dst], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: ORACLE_TIMEOUT_MS,
+      killSignal: 'SIGKILL',
+    });
+    if (res.error && (res.error as NodeJS.ErrnoException).code === 'ETIMEDOUT') {
+      throw new Error(`oracle timed out after ${ORACLE_TIMEOUT_MS / 1000} s on ${cases.length} cases (RULESMITH_ORACLE_TIMEOUT_S raises the limit)`);
+    }
+    if (res.status !== 0) throw new Error(`oracle failed (${res.status ?? res.signal}): ${res.stderr || res.error}`);
+    return parseResults(readFileSync(dst, 'utf8'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function parseResults(text: string): Map<string, number[]> {
+  const out = JSON.parse(text) as { results: { id: string; sign?: number[]; error?: string }[] };
   const m = new Map<string, number[]>();
   for (const r of out.results) {
     if (r.error !== undefined || !r.sign) throw new Error(`oracle could not evaluate ${r.id}: ${r.error}`);

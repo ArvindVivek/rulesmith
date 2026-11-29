@@ -515,7 +515,13 @@ the repository, each on seeded random traces built to hit boundaries (values
 just either side of thresholds, edges at window ends). `make test` runs 100
 traces per rule; `make diff-full` runs 10,000 per rule and writes
 `evidence/diff-full.txt`. The oracle gets the fully parenthesized RTAMT text
-from `rtamt.ts`. Any disagreement fails the build. A 200-trace sample run
+from `rtamt.ts`. Any disagreement fails the build. Each case has its own seed,
+so `tests/ts/diff_full.ts` runs the full check as chunks of 1,000 in separate
+processes. Batches of 250 cases go to the oracle through temp files, not a
+pipe. Limits: 5 min per oracle call, 20 min per chunk, 150 min for the run.
+The evidence file is written one chunk at a time. (A first, pipe-fed run held
+all 10,000 traces in memory, about 1 GB. It stalled for hours with the oracle
+still waiting on stdin, so those limits turn any stall into a quick failure.) A 200-trace sample run
 agreed everywhere; for `occlusion_alarm` it compared 1,176,121 instants
 (25,879 ties skipped; 167 traces pass, 33 fail).
 

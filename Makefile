@@ -31,10 +31,11 @@ typecheck: node_modules/.package-lock.json
 test-ts: node_modules/.package-lock.json $(RTAMT_STAMP)
 	RULESMITH_AI=fixture RULESMITH_PYTHON=$(PY) node --no-warnings --test --test-reporter=spec "tests/ts/**/*.test.ts"
 
-# The full comparison against RTAMT: 10,000 random traces per rule (about 35 min).
+# The full comparison against RTAMT: 10,000 cases per check in chunks of
+# 1,000, each chunk in its own process under a 20 min limit and the whole run
+# under 150 min. Writes evidence/diff-full.txt as it goes.
 diff-full: node_modules/.package-lock.json $(RTAMT_STAMP)
-	mkdir -p evidence
-	RULESMITH_DIFF_TRACES=10000 RULESMITH_PYTHON=$(PY) node --no-warnings --test --test-reporter=spec tests/ts/differential.test.ts | tee evidence/diff-full.txt
+	RULESMITH_PYTHON=$(PY) node --no-warnings tests/ts/diff_full.ts
 
 test-py: $(RTAMT_STAMP)
 	$(PY) -m unittest discover -s tests/py -v
