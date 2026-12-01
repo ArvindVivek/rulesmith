@@ -1,5 +1,13 @@
 # Day-1 probes
 
+**Results (2026-11-30): all eight answered, in
+[`evidence/day1-probes.txt`](../evidence/day1-probes.txt).** No must-pass
+probe failed; P5 used its fallback and P7 led to one fix. This page is the
+plan as written before the run. It names Git Bash and a VMware guest; the
+run used WSL2 and a QEMU/KVM guest instead
+([windows-runbook.md](windows-runbook.md)), so read "Git Bash" as "the WSL2
+shell" and "the VMware adapter" as "the QEMU port forward (ssh port 2304)".
+
 Eight small checks to run on the first Windows day, before any real QNX work.
 Each one answers a single question that would otherwise surprise us late:
 does the toolchain work, does the guest boot, can we attach a path, is the
