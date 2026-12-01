@@ -1,0 +1,66 @@
+Rulesmith: live translation check, SECOND ATTEMPT, run on Windows 2026-11-30 (UTC 2026-12-01 02:33 to 02:42)
+This is a second attempt, not a rerun. The first (evidence/translation-check.txt, 2026-11-29) was STOP, 3 of 20,
+with prompt translate.v1. Two things changed, and nothing else:
+  1. Prompt translate.v2 = v1 plus three surface rules taken from the first run's failure list: a name is at most
+     32 characters, the number comes first in a product, every time has a unit including 0.
+  2. Twenty NEW sentences (host/eval/translation_check/sentences.v2.json) from the same two documents, 11 GIP and
+     9 OpenPCA, none of them in the first set. They and their expected verdicts (expected.v2.json) were committed
+     and pushed (d03d984, 2026-11-30 18:32 PST) before the first model call (18:33 PST); the prompt was not
+     changed after any of its output was seen.
+Command (repo root, Windows Node 22.11 with --experimental-strip-types):
+  RULESMITH_AI=record node --no-warnings host/eval/translation_check/run.ts --sentences sentences.v2.json
+    --expected expected.v2.json --prompt translate.v2.md --fixtures evidence/translation-check-v2-replies --resume
+Model: claude-opus-5-5 (the id requested, as in the first run; same client settings). Model calls: 20, one per
+sentence, in one run; no retries were needed. Scoring is the same mechanical procedure (run.ts scoreDraft),
+against the verdicts in expected.v2.json. The 20 live replies are in evidence/translation-check-v2-replies/, and
+tests/ts/translation_check.test.ts replays them and checks this score.
+Result: GO (15 of 20 usable with at most one edit; the rule needs 10).
+
+t01  usable with 0 edits; signals alarming=pump_alarm, bolus_active=normal_bolus_active
+t02  usable with 0 edits; signals reservoir_volume=reservoir_volume, infusing=infusing, low_alert=low_res_alert
+t03  usable with 1 edit (a "not" is dropped); signals fault_suspend=fault_suspend, pump_stopped=motor_running
+t04  usable with 0 edits; signals paused=pump_paused, alert=pause_alert
+t05  usable with 1 edit (a "not" is dropped); signals programming=programming, idle=user_input, alert=alert
+t06  usable with 0 edits; signals key_held=key_held, key_alarm=key_alarm
+t07  not usable: the draft has 2 bool signals; the check needs exactly 1
+t08  not usable: no signal match gives all 3 expected verdicts (closest: 2 of 3 with normal_operation=pump_ok, responding=input_pending, wd_interrupt=pump_interrupted); none of 18 one-change variants does either
+t09  usable with 0 edits; signals battery_life=battery_min, low_battery_alarm=low_batt_alarm
+t10  usable with 0 edits; signals external_power=ext_power, low_battery_alarm=low_batt_alarm
+t11  usable with 0 edits; signals infusing=infusing, alarm_active=alarm_active, key_press=key_pressed, sleep_mode=sleep_mode
+t12  usable with 0 edits; signals patient_bolus=patient_bolus_active, ccb_in_progress=clinician_bolus_pending, ccb_delivering=clinician_bolus_active
+t13  not usable: the draft has 2 bool signals; the check needs exactly 1
+t14  usable with 1 edit ("eventually" is dropped); signals stop_pressed=at_stroke_end, stroke_active=pump_running, pump_stopped=stop_pressed
+t15  usable with 0 edits; signals pump_temp=pump_temp, overheat_alarm=overheat_alarm
+t16  usable with 0 edits; signals downstream_pressure=downstream_pressure, occlusion_alarm=occlusion_alarm
+t17  not usable: no signal match gives all 3 expected verdicts (closest: 2 of 3 with door_open=door_alarm, pump_stopped=door_open, door_alarm=pump_running); none of 10 one-change variants does either
+t18  usable with 1 edit (a "not" is dropped); signals reservoir_volume=reservoir_volume, infusing=infusing, empty_alarm=empty_alarm, pump_stopped=pump_running
+t19  not usable: the draft has 3 bool signals; the check needs exactly 2
+t20  usable with 0 edits; signals stop_pressed=stop_pressed, alarm_sounding=alarm_audible, inactivation_active=alarm_inactivated
+20 of 20 passed every automatic check; 0 had no saved reply.
+15 of 20 usable with at most 1 edit (11 with none, 4 with one; need 10): GO
+
+Where the 5 failures stopped (counted from the lines above; none is a formatting error):
+  3  one yes/no signal more than the expected runs have (t07 adds in_startup, t13 adds flow_stopped,
+     t19 adds paused_via_ice)
+  2  no signal match gives every verdict (t08, t17). t17's draft uses pump_running where the expected runs use
+     pump_stopped; its meaning reads right, but the mechanical match has no notion of an inverted signal.
+The three surface errors behind 11 of the first run's 17 failures did not occur: 0 names over 32 characters,
+0 number-after-signal products, 0 times without a unit. All 20 drafts passed every automatic check (7 of 20
+in the first run).
+
+How strong is "15"? Read it with these in mind:
+  - 11 of 20 need no edit. That alone clears the bar of 10.
+  - 3 of the 4 one-edit cases (t03, t05, t18) are the inverted-signal case again: the draft has motor_running,
+    user_input or pump_running where the expected runs have the opposite sense, and the scorer's "drop a not"
+    stands in for the flip. The rules read right as drafted; a person would not need to edit them.
+  - t14 counts by the mechanical rule but not by meaning: the scorer matched the draft's signals to expected
+    signals of a different sense (stop_pressed to at_stroke_end) and one dropped "eventually" then gave the three
+    verdicts. Leaving t14 out gives 14 of 20.
+  - The expected verdicts were written by the same author as the sentence choice (this session), before any
+    output, and one hand-written rule per sentence shows they can be met (test "a hand-written rule meets every
+    expected verdict"). It is still not an independent review.
+  - One run, 20 sentences, one model. The first set scored 3 of 20 under v1; v2 was not run on the first set
+    and v1 was not run on the new set, so how much of the change is the prompt and how much the sentences is
+    not measured. What is measured: with the v2 prompt, on sentences it was not tuned on, 15 of 20 drafts are
+    usable by the committed rule.
+Decision rule (set before the run): 10 or more usable restores the "plain English" claim. Applied: restored.

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
   loadExpected,
   loadSentences,
@@ -339,4 +340,16 @@ test('expected.v2.json: a hand-written rule meets every expected verdict for eac
     const o = scoreDraft(rule, e);
     assert.equal(o.edits, 0, `${id}: ${o.detail}`);
   }
+});
+
+// The 20 live replies of the second attempt (2026-11-30, prompt translate.v2)
+// are committed, so its score can be recomputed with no key and no network.
+test('second attempt: replaying the saved live replies gives 15 of 20 (11 as written, 4 with one edit)', async () => {
+  const dir = fileURLToPath(new URL('../../evidence/translation-check-v2-replies', import.meta.url));
+  const items = await runCheck(loadSentences('sentences.v2.json'), { mode: 'fixture', fixtureDir: dir }, loadExpected('expected.v2.json'), TRANSLATE_PROMPT_V2);
+  assert.equal(items.filter((i) => i.skipped).length, 0);
+  assert.equal(items.filter((i) => i.stage === 'ok').length, 20);
+  const s = score(items);
+  assert.deepEqual([s.usable, s.zeroEdits, s.oneEdit, s.go], [15, 11, 4, true]);
+  assert.deepEqual(items.filter((i) => !i.outcome.usable).map((i) => i.id), ['t07', 't08', 't13', 't17', 't19']);
 });
