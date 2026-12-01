@@ -57,11 +57,55 @@ were running on the same PC.
 | The violation is logged | `rule occlusion_alarm broken at tick ...; window ticks ...; recent inputs: ...` in slogger2 | `evidence/slog2info.txt` |
 | QNX-built monitors against host-built ones | 70,400 traces, 76,654,000 ticks, 308 generated monitors: the same verdict at every tick, 0 differ (and the same as the TypeScript streaming monitor) | `evidence/qnx-equivalence.txt` |
 | A rule drafted from a real requirement, end to end | Open PCA R7.2.0(5) → saved model reply → six timelines → 116 bytes of C state → on the guest, `SAT -> VIOL` one second after the pressure crosses 10 psi | `evidence/demo-drafted-rule.txt` |
-| 1 ms steps that ran a tick late (development numbers) | 20 in 60,006 on an idle guest, 1 in 60,648 with two busy loops | `evidence/timer-jitter.txt` |
-| 1 ms timer gaps, 60,000 pulses (development numbers) | idle: mean 1006.4 µs, p99 1292, max 7889; loaded: mean 1000.2 µs, p99 1049, max 2000 | `evidence/timer-jitter.txt` |
+| `rulesmithd` runs as an ordinary user | Started by root with `-u 1000:1000`, it keeps one ability, `PROCMGR_AID_PATHSPACE` (and `PROCMGR_AID_PRIORITY` only for a priority above 63), and drops the rest. `pidin` shows uid, euid and suid 1000; the same user without the ability is refused by `resmgr_attach` | `evidence/unprivileged.txt` |
+| A second requirement, end to end | Open PCA R6.4.0(8) (sentence t15, "the pump overheated alarm") → saved model reply → six timelines → 116 bytes of C state → on the guest the pump heats past 55 C with the alarm late, `rswatch` prints `SAT -> VIOL`, then `VIOL -> SAT` when the alarm sounds | `video/clips/05-second-requirement.txt`, `evidence/demo-drafted-rule.txt` |
 
-The timer rows vary from run to run on the shared PC; the command for a
-quiet-machine run is in [docs/windows-runbook.md](docs/windows-runbook.md).
+**How the two demo sentences were chosen.** They were not picked at random.
+Of the 15 usable drafts from the second translation check, these two
+(t16, R7.2.0(5), the occlusion alarm; t15, R6.4.0(8), the overheated alarm)
+are the ones whose signals are one real-valued measurement and one alarm
+flag, which is what the pump simulator can drive. Both drafts have the same
+shape: a threshold, then an alarm within an assumed one second. The other 13
+need signals the simulator does not have (key presses, battery, reservoir,
+bolus state), so they were not run on QNX. Both demos replay saved model
+replies.
+
+#### The 1 ms timer: three development runs side by side
+
+QNX 8.0 in a QEMU/KVM guest under WSL2, with other guests running on the same
+PC (the number of other guests is read from each file). "Late" is our own
+bound: `rulesmithd` steps by the clock, and a step that ran a whole tick late
+is counted as an overrun. The gap columns are `p5_timer`, 60,000 pulses at
+priority 30: mean / p99 / max in µs, and gaps over 2 ms.
+
+| Run | Other guests | Idle guest: gaps | Loaded guest (2 busy loops): gaps | Late steps, idle | Late steps, loaded | File |
+|---|---|---|---|---|---|---|
+| 1 | 5 | 1006.4 / 1292 / 7889, 117 over | 1000.2 / 1049 / 2000, 1 over | 20 of 60,006 | 1 of 60,648 | `evidence/timer-jitter-run1.txt` |
+| 2 | 7 | 1012.2 / 1673 / 5131, 268 over | 1018.8 / 1799 / 7354, 338 over | 85 of 60,007 | 448 of 60,646 | `evidence/timer-jitter-run2.txt` |
+| 3 | 6 | 1000.4 / 1088 / 3023, 8 over | 1000.3 / 1029 / 2940, 5 over | 15 of 60,006 | 5 of 60,609 | `evidence/timer-jitter.txt` |
+
+Across the three runs, 1 to 448 steps were late per 60,000: under 1% even in
+the worst run (0.74%). **These are development numbers, to be replaced by the
+quiet-machine run** (one command, in
+[docs/windows-runbook.md](docs/windows-runbook.md) section 7). The ordering of
+idle against loaded is not stable between runs (run 2 is worse loaded, runs 1
+and 3 are not). What was measured about the long gaps: with one busy loop per
+virtual CPU, so that the virtual CPUs never halt (`evidence/timer-idle-test.txt`,
+`timer-idle-test-run2.txt`, two runs of five rounds), the p99 gap was lower in
+8 of 10 rounds, but gaps over 2 ms still happened (289 and 184 with the
+loops, 74 and 138 on the idle guest) and came in bursts that hit both cases.
+The cause on the host was not identified here, and QEMU's `cpu-pm` option,
+the one switch that stops the guest halting a virtual CPU, cannot run under
+this PC's nested KVM (`evidence/timer-idle-test-cpu-pm.txt`). The measure
+script now samples the host once a second next to the guest run, so the
+quiet-machine run can attribute each late step to what the host was doing.
+A fourth development run, made only to test that log
+(`evidence/timer-jitter-hostlog.txt`; four other guests, host load average
+about 6), is inside the same range: 353 late steps of 60,413 idle (0.58%) and
+106 of 60,405 loaded (0.18%). In it the host's steal ticks read 0 in every
+second and no single host figure separated the seconds with late steps from the
+others (host busy share 26.0% against 23.5% for the idle late steps, 36.7%
+against 36.8% for the loaded ones); the quiet-machine run is the one that can.
 
 ### On the host
 

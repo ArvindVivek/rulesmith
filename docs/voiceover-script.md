@@ -13,9 +13,9 @@ Every number spoken here is in a file under `evidence/`, listed after each
 scene. The QNX numbers come from QNX 8.0 in a QEMU/KVM guest under WSL2 on a
 Windows 11 desktop, with other guests running: they are development numbers.
 If the quiet-machine run ([windows-runbook.md](windows-runbook.md), "A quiet
-machine") is done before recording, replace the two late-step counts in
-scene 5 with the ones in `evidence/timer-jitter-quiet.txt` and change nothing
-else.
+machine") is done before recording, replace the late-step sentence in
+scene 5 with the quiet run's count from `evidence/timer-jitter-quiet.txt` and
+change nothing else.
 
 Never say "proved", "certified" or "guaranteed". Say what was checked and
 against what.
@@ -54,8 +54,8 @@ line and never raises the alarm. One second after the pressure crosses the
 limit the verdict changes to violated, the watcher hears right away, and the
 system log records which rule broke and when.
 
-*Source: `evidence/demo-drafted-rule.txt` (broken at tick 1964, reported at
-tick 2065, 10 ms ticks; the log line).*
+*Source: `evidence/demo-drafted-rule.txt` (broken at tick 1974, reported at
+tick 2075, 10 ms ticks; the log line).*
 
 ## Scene 4 — what is QNX-specific (1:36–2:01)
 
@@ -72,16 +72,17 @@ clock and counts every late step.
 So how much did I actually check? I replayed seventy thousand four
 hundred traces through the monitor built on my machine and the same code
 built for QNX, more than seventy-six million ticks, and the verdicts never
-differed. Over a minute at a thousand steps a second, twenty steps ran a tick
-late on an idle guest and one under load, and that is QNX in a virtual
-machine on a busy desktop, not device hardware. The plain English step has
+differed. Over a minute at a thousand steps a second, fewer than one step in
+a hundred ran late in any of three runs, and that is QNX in a virtual
+machine on a crowded desktop, not device hardware. The plain English step has
 limits too, because on twenty real pump sentences fifteen drafts were usable
 and my first attempt only managed three. That is why a person approves the
 timelines, and why no AI runs on the device.
 
 *Sources: `evidence/qnx-equivalence.txt` (70,400 traces, 76,654,000 ticks,
-308 monitors, 0 differ); `evidence/timer-jitter.txt` (overruns 20 in 60,006
-ticks idle, 1 in 60,648 loaded); `evidence/translation-check-v2.txt` (15 of
+308 monitors, 0 differ); `evidence/timer-jitter-run1.txt`, `timer-jitter-run2.txt` and
+`timer-jitter.txt` (late steps in about 60,000: idle 20, 85, 15; loaded 1,
+448, 5; the worst is 448 of 60,646, 0.74%); `evidence/translation-check-v2.txt` (15 of
 20) and `evidence/translation-check.txt` (3 of 20).*
 
 ## Rules for changing this text

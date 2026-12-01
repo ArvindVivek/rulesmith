@@ -1,10 +1,10 @@
 # Submission form (Devpost)
 
 Every field, ready to paste. Every number is in a file under `evidence/`.
-The two late-step counts are development numbers; if the quiet-machine run
-is done ([build-plan.md](build-plan.md), "Still to do"), replace them from
-`evidence/timer-jitter-quiet.txt`. Only the repository and video links are
-still in `[brackets]`. Never claim
+The timer figures are the three development runs side by side; when the
+quiet-machine run is done ([build-plan.md](build-plan.md), "Still to do"),
+replace them from `evidence/timer-jitter-quiet.txt`. Only the repository and
+video links are still in `[brackets]`. Never claim
 proof or certification: say what was checked and against what (the
 banned-word check is in build-plan.md M-19). Deadline:
 **2026-12-15, 2:00 pm ET**; submit by noon.
@@ -64,9 +64,20 @@ device's own real-time OS.
    priority. Device processes write values with `write()` or `devctl()`;
    watchers subscribe with `ionotify` and get a pulse when the verdict
    changes; every violation goes to slogger2 with the tick, the window and
-   the recent inputs. We ran it on QNX 8.0 in a QEMU/KVM guest: a simulated
-   pump blocks its line, the alarm never sounds, and the watcher prints
-   `SAT -> VIOL`.
+   the recent inputs. `rulesmithd` runs as an ordinary user: started by root
+   with `-u 1000:1000`, it keeps one ability (`PROCMGR_AID_PATHSPACE`, plus
+   `PROCMGR_AID_PRIORITY` only above priority 63) and drops the rest
+   (`evidence/unprivileged.txt`). We ran it on QNX 8.0 in a QEMU/KVM guest: a
+   simulated pump blocks its line, the alarm never sounds, and the watcher
+   prints `SAT -> VIOL`. A second rule drafted from another real requirement
+   (Open PCA R6.4.0(8), an overheating alarm) runs the same way, with a late
+   alarm instead of a missing one. The two sentences were not picked at
+   random: of the 15 usable drafts, they are the two whose signals are one
+   real-valued measurement and one alarm flag, which is what the pump
+   simulator can drive; both have the same shape (a threshold, then an alarm
+   within an assumed one second). The other 13 need signals the simulator
+   does not have (key presses, battery, reservoir, bolus state), so they were
+   not run on QNX.
 
 No AI runs on the device.
 
@@ -124,17 +135,26 @@ No AI runs on the device.
   and generated C that gives the same verdict at every one of 76,654,000
   ticks whether it is built on the host or built with qcc and run on QNX
   (`evidence/qnx-equivalence.txt`).
-- A rule drafted by the model from a real requirement (Open PCA Pump
-  R7.2.0(5)) running on QNX and catching a missing alarm one second after
-  the pressure crossed the limit (`evidence/demo-drafted-rule.txt`).
+- Two rules drafted by the model from real requirements (Open PCA Pump
+  R7.2.0(5) and R6.4.0(8)) running on QNX: one catches a missing alarm one
+  second after the pressure crossed the limit, the other a late overheating
+  alarm (`evidence/demo-drafted-rule.txt`). They were chosen because the pump
+  simulator can drive them, not at random (see "What it does", item 5).
 - Showing the honest mutation result, 19 of 20, and explaining the
   survivor.
 - 1 kHz ticks counted against our own bound: a step is late only if it
   misses the next 1 ms tick, and the status line counts those as overruns.
-  In 60,000 ticks, 20 steps ran a tick late on an idle guest and 1 with two
-  busy loops running (`evidence/timer-jitter.txt`). These are development
-  numbers from QNX 8.0 in a QEMU/KVM guest on a desktop PC that was running
-  other virtual machines, not from device hardware.
+  In three development runs of about 60,000 ticks each, 20, 85 and 15 steps
+  ran a tick late on an idle guest and 1, 448 and 5 with two busy loops
+  running: 1 to 448, under 1% even in the worst run
+  (`evidence/timer-jitter-run1.txt`, `timer-jitter-run2.txt`,
+  `timer-jitter.txt`). These are development numbers from QNX 8.0 in a
+  QEMU/KVM guest on a desktop PC that was running other virtual machines,
+  not from device hardware; the quiet-machine run will replace them. We
+  looked for the cause of the long gaps: keeping the virtual CPUs from halting
+  lowered the typical gap (p99 in 8 of 10 rounds) but not the gaps over 2 ms,
+  and the cause on the host was not identified
+  (`evidence/timer-idle-test.txt`, `timer-idle-test-run2.txt`).
 - The translation check on 20 real pump sentences from two public
   requirement sets, reported as two attempts. First: 3 of 20 usable with at
   most one edit (10 were needed); 11 of the 17 failures were surface errors
