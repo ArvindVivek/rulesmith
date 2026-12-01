@@ -81,13 +81,12 @@ the 1 ms rule. Overlay four labels as they are named: path namespace
 **Shot.** Clip 04: the two test lines (169/169, 4064/4064), then the
 host-against-QNX lines ending in the full-run total. Then a chart from
 `media/timer-gaps.csv` (gaps between 1 ms pulses, idle and loaded) with the
-late-step counts of the three development runs from `media/overruns.csv`. Then two bars from
+late-step counts of the quiet run from `media/overruns.csv`. Then two bars from
 `media/translation-check.csv`: 3 of 20, 15 of 20. Close on the title card.
 
 **On screen.** "70,400 traces · 76,654,000 ticks · 308 monitors · 0 differ".
-"Steps a tick late in about 60,000, three development runs: 1 to 448, under
-1% — QNX 8.0 in a QEMU/KVM guest on a shared desktop". Mark them "to be
-replaced by the quiet-machine run" until that run is done. "Drafts usable: 15 of 20
+"Steps a tick late in about 60,000: 64 idle, 5 loaded — one guest, idle PC, QNX 8.0
+x86_64 under QEMU 10.2.1 with KVM inside WSL2". "Drafts usable: 15 of 20
 (first attempt: 3 of 20)". "No AI runs on the device."
 
 ## Notes for the edit
@@ -102,13 +101,13 @@ replaced by the quiet-machine run" until that run is done. "Drafts usable: 15 of
   are the two whose signals the pump simulator can drive (one real-valued
   measurement and one alarm flag, the same rule shape); they were not picked
   at random, and the other 13 usable drafts were not run on QNX.
-- The timer numbers always carry "QEMU/KVM guest". If
-  `evidence/timer-jitter-quiet.txt` exists by then, use its numbers and
-  `media/timer-gaps-quiet.csv` instead of the three development runs.
-- Clip 03's last status line shows `overruns=35` after 60 s on a shared PC
-  (0.06% of about 60,000 steps). Do not zoom on it, and do not hide it. After
-  the quiet-machine measurement, `scripts/qnx/record.sh 03` records the clip
-  again so that the count comes from the quiet machine.
+- The timer numbers always carry "QEMU/KVM guest". Use
+  `evidence/timer-jitter-quiet.txt` and `media/timer-gaps-quiet.csv`, not the
+  development runs.
+- Clip 03's last status line shows `overruns=28` after 60 s on the quiet
+  machine (one guest, idle PC; 0.05% of about 58,800 steps). Do not zoom on it, and
+  do not hide it. It was recorded by `scripts/qnx/record.sh 03` in the same run
+  as the numbers above.
 - Numbers not spoken but safe to show, with their files: 19 of 20 mutation
   result for `occlusion_alarm` (`evidence/mutation.txt`); RTAMT agreement on
   10,000 traces per rule, 0 disagree (`evidence/diff-full.txt`).

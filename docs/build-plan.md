@@ -40,9 +40,16 @@ Everything in this list was run, and the output is in the file named.
   traces, 76,654,000 ticks, 308 generated monitors; the two builds and the
   TypeScript streaming monitor gave the same verdict at every tick, 0
   differ (`evidence/qnx-equivalence.txt`).
-- **1 ms timer** (W-8): three development runs are kept side by side, all
-  on QNX 8.0 in a QEMU/KVM guest with other guests running on the same PC
-  (`scripts/qnx/measure.sh`). `p5_timer` (60,000 gaps; mean / p99 / max in
+- **1 ms timer** (W-8): the quiet-machine run (2026-12-01, one guest, idle PC, QNX 8.0 x86_64 under QEMU 10.2.1 with KVM inside WSL2 (nested under Hyper-V), 2 virtual CPUs;
+  no other guest, host load 1.0 before and 1.6 after) is the quoted result,
+  `evidence/timer-jitter-quiet.txt`: `p5_timer` idle 1001.2 / 1099 / 7373, 19 gaps
+  over 2 ms; loaded 1000.2 / 1052 / 1978, 0 over; late steps 64 of 60,372 idle
+  (0.11%), 5 of 60,389 loaded (0.008%). Clip 03 re-recorded in the same run
+  (`overruns=28`). The idle guest's late seconds (22 of 60) match the others in
+  every host figure (steal 0, busy 4.9% vs 5.0%, guest QEMU 10% vs 9%): not
+  attributable from WSL2, and other guests are ruled out. Three development
+  runs and a fourth host-log test run, taken with other guests running, are
+  kept for comparison (`scripts/qnx/measure.sh`): `p5_timer` (60,000 gaps; mean / p99 / max in
   µs, gaps over 2 ms) and `rulesmithd` steps that ran a tick late:
 
   | Run | Other guests | p5_timer idle | p5_timer loaded | Late steps idle | Late steps loaded |
@@ -52,7 +59,8 @@ Everything in this list was run, and the output is in the file named.
   | 3 `evidence/timer-jitter.txt` | 6 | 1000.4 / 1088 / 3023, 8 | 1000.3 / 1029 / 2940, 5 | 15 of 60,006 | 5 of 60,609 |
 
   Late steps ranged from 1 to 448 per about 60,000, under 1% (0.74%) in the
-  worst run. **To be replaced by the quiet-machine run.** (`media/timer-gaps.csv`,
+  worst development run; the quiet run (64 and 5) is inside that range.
+  (`media/timer-gaps-quiet.csv` is the quiet histogram; `media/timer-gaps.csv`,
   `-run1.csv` and `-run2.csv` hold the gap histograms; `media/overruns.csv`
   the late-step counts.) What was measured about the long gaps: with one busy
   loop per virtual CPU so that the virtual CPUs never halt
@@ -81,8 +89,7 @@ Everything in this list was run, and the output is in the file named.
   guest's own QEMU used more CPU in the late seconds of the idle phases (25%
   against 11%), which fits the catch-up work after a late step and cannot be told
   from a cause. So in this run no single host-side figure separated the late
-  seconds; the quiet-machine run, with the other guests stopped, is the one that
-  can.
+  seconds. The quiet-machine run, with no other guest, found the same: see above.
 - **`rulesmithd` does not run as root**: started by root with `-u 1000:1000`
   it keeps `PROCMGR_AID_PATHSPACE` only (and `PROCMGR_AID_PRIORITY` above
   priority 63), then becomes uid 1000 before it creates anything. `pidin`
@@ -119,21 +126,9 @@ flapped 0, 2, 0, 2. Fix and explanation: design.md §6.2, commit 4b98d62.
 
 **Still to do**
 
-One open item of this phase, done by the coordinator on a quiet PC (the
-numbers cannot be produced while other guests are running): repeat the
-timer measurement with no other guest running, and record clip 03 again.
-
-```
-scripts/qnx/deploy.sh && scripts/qnx/measure.sh quiet && scripts/qnx/record.sh 03
-```
-
-It writes `evidence/timer-jitter-quiet.txt`,
-`evidence/timer-jitter-quiet-host.csv` (the host log, so each late step can
-be attributed) and `media/timer-gaps-quiet.csv`. Then replace the three
-development runs in the voiceover (scene 5), the form, the README and
-`media/overruns.csv` with the quiet ones
-([windows-runbook.md](windows-runbook.md) section 7). M-20 (build the video)
-and M-21 (submit) are later tasks of the plan, in the tables below.
+The quiet-machine timer run is done (2026-12-01) and its numbers are in the README, the form,
+the voiceover (scene 5), the video script and `media/overruns.csv`. M-20 (build the
+video) and M-21 (submit) are later tasks of the plan, in the tables below.
 
 To rerun the host gate in WSL2: `make test PYTHON_BOOT="$(~/.local/bin/uv
 python find 3.12)"` with an official Node 23.6+ first on `PATH` (Ubuntu's
@@ -215,7 +210,7 @@ All eleven are done (2026-11-30). The plan named a VMware guest; the guest that 
 | W-5 | `make qnx` builds `rulesmithd`, `pumpsim`, `rswatch` with `-lslog2` | `Makefile` fixes only, if needed | `make qnx` exits 0; `file build/qnx/rulesmithd` reports an x86-64 ELF. **Done 2026-11-30:** `make qnx` exited 0 on the first try; `file` reports "ELF 64-bit LSB pie executable, x86-64", interpreter `/usr/lib/ldqnx-64.so.2` |
 | W-6 | Copy the build to the guest | none | `scp build/qnx/* root@<guest-ip>:/tmp/rs/` succeeds; `ssh root@<guest-ip> ls /tmp/rs` lists three files. **Done 2026-11-30:** `scripts/qnx/deploy.sh` copies 12 programs to `/data/rs` (the guest's root is read-only, `/tmp` is not used) |
 | W-7 | `rulesmithd` serves `/dev/rulesmith/occlusion_alarm` | none | On the guest: `cat /dev/rulesmith/occlusion_alarm` prints `rule=occlusion_alarm verdict=...`; `echo "pressure=5" > /dev/rulesmith/occlusion_alarm` succeeds; `echo "nope=1" > ...` fails with "Invalid argument". **Done 2026-11-30:** as written, plus a bad value is refused too (`evidence/qnx-demo.txt`) |
-| W-8 | Measure 1 kHz timer behavior, idle and under load, against our own bound | `evidence/timer-jitter.txt` | File holds min, mean, p99 and max interval over 60,000 ticks, both cases, plus `overruns=` from the status line. Report it against our bound (a step is late only if it misses the next 1 ms tick, counted as an overrun), not as a bare QNX timing number, and say "QEMU/KVM guest" next to the first number. **Done 2026-11-30:** `scripts/qnx/measure.sh` wrote the file, with p50 and p99.9 as well; "QEMU/KVM guest" is in its header; development numbers, quiet-machine rerun open (Status) |
+| W-8 | Measure 1 kHz timer behavior, idle and under load, against our own bound | `evidence/timer-jitter.txt` | File holds min, mean, p99 and max interval over 60,000 ticks, both cases, plus `overruns=` from the status line. Report it against our bound (a step is late only if it misses the next 1 ms tick, counted as an overrun), not as a bare QNX timing number, and say "QEMU/KVM guest" next to the first number. **Done 2026-11-30:** `scripts/qnx/measure.sh` wrote the file, with p50 and p99.9 as well; "QEMU/KVM guest" is in its header; quiet-machine run done 2026-12-01 (Status) |
 | W-9 | Pulse demo: `rswatch` prints every verdict change | `evidence/rswatch.txt` | With `pumpsim --fault alarm-missing` running, `rswatch` prints `PENDING -> SAT` at start, then `SAT -> VIOL` about 3 s after the fault begins (the 2 s hold, then the 1 s deadline must run out before the verdict is final). **Done 2026-11-30:** `PENDING -> SAT tick=1001`, `SAT -> VIOL tick=7562`, `VIOL -> SAT tick=15544`, then the late alarm `SAT -> VIOL tick=41974`, `VIOL -> SAT tick=42474`; two watchers printed the same |
 | W-10 | `slog2info` shows the violation line | `evidence/slog2info.txt` | `slog2info \| grep "rule occlusion_alarm broken at tick"` prints a line with the window and the recent inputs. **Done 2026-11-30:** the line is in `evidence/slog2info.txt`, read with `slog2info -b rulesmithd` |
 | W-12 | Record the video footage on the guest | raw footage outside the repo | Every shot in `docs/video-script.md` captured; editing is M-20. **Done 2026-11-30:** captured as terminal recordings, in the repo: `video/clips/01`–`05` (`.cast` and `.txt`) by `scripts/qnx/record.sh`; shots are mapped in `docs/video-script.md`. The animated video itself is M-20 |
@@ -241,10 +236,10 @@ Each is measured and explained; none is open work.
 
 - Every QNX number comes from a virtual machine (QEMU/KVM nested under
   Hyper-V) on a desktop PC that was running other guests. The timer numbers
-  are development numbers until the quiet-machine run is done, and even then
-  they are not device-hardware numbers. The long timer gaps happen with the
-  virtual CPUs never halting too; their cause on the host was not identified
-  (Status, 1 ms timer).
+  are from the quiet-machine run (one guest, idle PC), and even so they are not
+  device-hardware numbers. The long timer gaps also happen on a PC with nothing else running and
+  with the virtual CPUs never halting; other guests are ruled out as the cause and
+  the cause below WSL2 was not identified (Status, 1 ms timer).
 - The questions the Mac phase left open were answered on the guest:
   `iofunc_notify` followed by a one-part reply works; the default read and
   notify handling needed no separate 64-bit handlers for `cat`, `echo`,

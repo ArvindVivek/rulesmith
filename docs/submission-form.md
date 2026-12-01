@@ -1,9 +1,7 @@
 # Submission form (Devpost)
 
 Every field, ready to paste. Every number is in a file under `evidence/`.
-The timer figures are the three development runs side by side; when the
-quiet-machine run is done ([build-plan.md](build-plan.md), "Still to do"),
-replace them from `evidence/timer-jitter-quiet.txt`. Only the repository and
+The timer figures are the quiet-machine run of 2026-12-01 (`evidence/timer-jitter-quiet.txt`). Only the repository and
 video links are still in `[brackets]`. Never claim
 proof or certification: say what was checked and against what (the
 banned-word check is in build-plan.md M-19). Deadline:
@@ -144,17 +142,18 @@ No AI runs on the device.
   survivor.
 - 1 kHz ticks counted against our own bound: a step is late only if it
   misses the next 1 ms tick, and the status line counts those as overruns.
-  In three development runs of about 60,000 ticks each, 20, 85 and 15 steps
-  ran a tick late on an idle guest and 1, 448 and 5 with two busy loops
-  running: 1 to 448, under 1% even in the worst run
-  (`evidence/timer-jitter-run1.txt`, `timer-jitter-run2.txt`,
-  `timer-jitter.txt`). These are development numbers from QNX 8.0 in a
-  QEMU/KVM guest on a desktop PC that was running other virtual machines,
-  not from device hardware; the quiet-machine run will replace them. We
-  looked for the cause of the long gaps: keeping the virtual CPUs from halting
-  lowered the typical gap (p99 in 8 of 10 rounds) but not the gaps over 2 ms,
-  and the cause on the host was not identified
-  (`evidence/timer-idle-test.txt`, `timer-idle-test-run2.txt`).
+  In the quiet-machine run of 60,000 ticks (one guest, idle PC, QNX 8.0 x86_64 under QEMU 10.2.1 with KVM inside WSL2 (nested under Hyper-V), 2 virtual CPUs),
+  64 steps ran a tick late on an idle guest (0.11%) and 5 with two busy loops
+  running (0.008%): under 1% (`evidence/timer-jitter-quiet.txt`; three
+  earlier development runs with other guests on gave 1 to 448, in
+  `timer-jitter-run1.txt`, `-run2.txt`, `timer-jitter.txt`). This is QNX in
+  a virtual machine, not device hardware. We looked for the cause of the long
+  gaps (19 over 2 ms on the idle guest, worst 7.4 ms): other guests were not
+  it, since the quiet run has them too; the host log shows no steal and no
+  difference in host load between the late seconds and the others, so
+  what causes them below WSL2 is not identified. Keeping the virtual CPUs from
+  halting lowered the typical gap (p99 in 8 of 10 rounds) but not the gaps
+  over 2 ms (`evidence/timer-idle-test.txt`, `timer-idle-test-run2.txt`).
 - The translation check on 20 real pump sentences from two public
   requirement sets, reported as two attempts. First: 3 of 20 usable with at
   most one edit (10 were needed); 11 of the 17 failures were surface errors

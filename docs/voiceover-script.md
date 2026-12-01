@@ -3,7 +3,7 @@
 The narration for the video, timed per scene. It is written to be spoken by
 one person, the way you would explain the project to a friend who builds
 software: whole sentences, no slogans, and each scene handing over to the
-next. It runs to 418 words, which is about 2:47 at an easy
+next. It runs to 419 words, which is about 2:47 at an easy
 speaking pace (150 words a minute); the
 hard limit is 3:00. It goes with the shots in
 [video-script.md](video-script.md), which names the capture in `video/clips/`
@@ -11,11 +11,7 @@ for each scene.
 
 Every number spoken here is in a file under `evidence/`, listed after each
 scene. The QNX numbers come from QNX 8.0 in a QEMU/KVM guest under WSL2 on a
-Windows 11 desktop, with other guests running: they are development numbers.
-If the quiet-machine run ([windows-runbook.md](windows-runbook.md), "A quiet
-machine") is done before recording, replace the late-step sentence in
-scene 5 with the quiet run's count from `evidence/timer-jitter-quiet.txt` and
-change nothing else.
+Windows 11 desktop: one guest, idle PC (the quiet-machine run of 2026-12-01).
 
 Never say "proved", "certified" or "guaranteed". Say what was checked and
 against what.
@@ -72,17 +68,16 @@ clock and counts every late step.
 So how much did I actually check? I replayed seventy thousand four
 hundred traces through the monitor built on my machine and the same code
 built for QNX, more than seventy-six million ticks, and the verdicts never
-differed. Over a minute at a thousand steps a second, fewer than one step in
-a hundred ran late in any of three runs, and that is QNX in a virtual
-machine on a crowded desktop, not device hardware. The plain English step has
-limits too, because on twenty real pump sentences fifteen drafts were usable
+differed. On an idle PC, a minute at a thousand steps a second had
+sixty-four steps run late, about one in a thousand, and nothing on the host
+explains them. That is QNX in a virtual machine, not device hardware. The
+plain English step has limits too, because on twenty real pump sentences fifteen drafts were usable
 and my first attempt only managed three. That is why a person approves the
 timelines, and why no AI runs on the device.
 
 *Sources: `evidence/qnx-equivalence.txt` (70,400 traces, 76,654,000 ticks,
-308 monitors, 0 differ); `evidence/timer-jitter-run1.txt`, `timer-jitter-run2.txt` and
-`timer-jitter.txt` (late steps in about 60,000: idle 20, 85, 15; loaded 1,
-448, 5; the worst is 448 of 60,646, 0.74%); `evidence/translation-check-v2.txt` (15 of
+308 monitors, 0 differ); `evidence/timer-jitter-quiet.txt` (one guest, idle PC: late steps 64 of
+60,372 idle, 5 of 60,389 loaded); `evidence/translation-check-v2.txt` (15 of
 20) and `evidence/translation-check.txt` (3 of 20).*
 
 ## Rules for changing this text

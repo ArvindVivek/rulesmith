@@ -164,7 +164,7 @@ About five minutes. It writes `evidence/timer-jitter.txt` and
 priority 30, idle and with one busy loop per virtual CPU, and the number of
 steps `rulesmithd` ran a whole tick late over 60,000 ticks, idle and loaded.
 
-**The committed numbers are development numbers**: three runs are kept side
+**The quoted numbers are from the quiet run (2026-12-01); three development runs are kept side
 by side (`evidence/timer-jitter-run1.txt`, `timer-jitter-run2.txt`,
 `timer-jitter.txt`), all taken while four to seven other QEMU guests and their
 builds were running on the same PC. While it runs, the script also samples the

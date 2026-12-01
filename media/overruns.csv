@@ -1,4 +1,6 @@
 run,case,ticks,steps_a_tick_late,percent,setup,source
+quiet,idle guest,60372,64,0.106,"QNX 8.0 x86_64 in QEMU 10.2.1/KVM under WSL2, one guest, idle PC (quiet run)",evidence/timer-jitter-quiet.txt
+quiet,loaded guest (2 busy loops at priority 10),60389,5,0.008,"QNX 8.0 x86_64 in QEMU 10.2.1/KVM under WSL2, one guest, idle PC (quiet run)",evidence/timer-jitter-quiet.txt
 1,idle guest,60006,20,0.033,"QNX 8.0 in QEMU/KVM under WSL2, 5 other guests running (development number)",evidence/timer-jitter-run1.txt
 1,loaded guest (2 busy loops at priority 10),60648,1,0.002,"QNX 8.0 in QEMU/KVM under WSL2, 5 other guests running (development number)",evidence/timer-jitter-run1.txt
 2,idle guest,60007,85,0.142,"QNX 8.0 in QEMU/KVM under WSL2, 7 other guests running (development number)",evidence/timer-jitter-run2.txt

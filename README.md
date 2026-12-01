@@ -70,13 +70,37 @@ need signals the simulator does not have (key presses, battery, reservoir,
 bolus state), so they were not run on QNX. Both demos replay saved model
 replies.
 
-#### The 1 ms timer: three development runs side by side
+#### The 1 ms timer: the quiet-machine run
 
-QNX 8.0 in a QEMU/KVM guest under WSL2, with other guests running on the same
-PC (the number of other guests is read from each file). "Late" is our own
-bound: `rulesmithd` steps by the clock, and a step that ran a whole tick late
-is counted as an overrun. The gap columns are `p5_timer`, 60,000 pulses at
-priority 30: mean / p99 / max in µs, and gaps over 2 ms.
+Measured on 2026-12-01: one guest, idle PC, QNX 8.0 x86_64 under QEMU 10.2.1 with KVM inside WSL2 (nested under Hyper-V), 2 virtual CPUs; no other guest, no build, nothing else
+heavy running (the file header says `Other QEMU guests ... 0`; host load
+average 1.0 before, 1.6 after). QNX in a virtual machine, not device
+hardware. "Late" is our own bound: `rulesmithd` steps by the clock, and a step
+that ran a whole tick late is counted as an overrun. `p5_timer` is 60,000
+pulses at priority 30 (mean / p99 / max in µs, and gaps over 2 ms).
+
+| Case | `p5_timer` gaps | Late steps of `rulesmithd` | File |
+|---|---|---|---|
+| Idle guest | 1001.2 / 1099 / 7373, 19 over 2 ms | 64 of 60,372 (0.11%) | `evidence/timer-jitter-quiet.txt` |
+| Loaded guest (2 busy loops at priority 10) | 1000.2 / 1052 / 1978, 0 over 2 ms | 5 of 60,389 (0.008%) | `evidence/timer-jitter-quiet.txt` |
+
+Fewer than one step in a hundred ran late. The quiet PC did **not** remove the
+long gaps: the idle guest had 19 gaps over 2 ms and a worst gap of 7.4 ms, which
+is not better than the development runs below, and the loaded guest was
+the cleaner of the two. What the late steps coincide with: nothing the host
+log can see. The log (`evidence/timer-jitter-quiet-host.csv`, printed beside
+the run in `evidence/timer-jitter-quiet.txt` by `scripts/qnx/attribute.sh`) has
+steal ticks at 0 in every second; in the idle phase the 22 seconds that held
+late steps and the others had the same host busy share (4.9% against 5.0%) and
+the same CPU use by this guest's QEMU (10% against 9%), and no other QEMU
+existed. So other guests were not the cause. Late steps came in bursts (18 in
+one second, 7 and 8 in others). Whether the cause lies below WSL2, in Hyper-V,
+where this log cannot look, was not determined; the earlier tests (below) are
+consistent with it, and QEMU's `cpu-pm` option, which would test it, cannot run
+under this PC's nested KVM.
+
+The three development runs, taken earlier while other guests and their builds
+were running on the same PC, for comparison (the gap columns are the same):
 
 | Run | Other guests | Idle guest: gaps | Loaded guest (2 busy loops): gaps | Late steps, idle | Late steps, loaded | File |
 |---|---|---|---|---|---|---|
@@ -84,28 +108,24 @@ priority 30: mean / p99 / max in µs, and gaps over 2 ms.
 | 2 | 7 | 1012.2 / 1673 / 5131, 268 over | 1018.8 / 1799 / 7354, 338 over | 85 of 60,007 | 448 of 60,646 | `evidence/timer-jitter-run2.txt` |
 | 3 | 6 | 1000.4 / 1088 / 3023, 8 over | 1000.3 / 1029 / 2940, 5 over | 15 of 60,006 | 5 of 60,609 | `evidence/timer-jitter.txt` |
 
-Across the three runs, 1 to 448 steps were late per 60,000: under 1% even in
-the worst run (0.74%). **These are development numbers, to be replaced by the
-quiet-machine run** (one command, in
-[docs/windows-runbook.md](docs/windows-runbook.md) section 7). The ordering of
-idle against loaded is not stable between runs (run 2 is worse loaded, runs 1
-and 3 are not). What was measured about the long gaps: with one busy loop per
+Across all four runs, 1 to 448 steps were late per 60,000: under 1% even in
+the worst (0.74%). The quiet run is inside that range, and it is the one quoted
+elsewhere (one command, in [docs/windows-runbook.md](docs/windows-runbook.md)
+section 7). The ordering of idle against loaded is not stable between runs
+(run 2 is worse loaded; runs 1, 3 and the quiet run are worse idle). What was
+measured about the long gaps: with one busy loop per
 virtual CPU, so that the virtual CPUs never halt (`evidence/timer-idle-test.txt`,
 `timer-idle-test-run2.txt`, two runs of five rounds), the p99 gap was lower in
 8 of 10 rounds, but gaps over 2 ms still happened (289 and 184 with the
 loops, 74 and 138 on the idle guest) and came in bursts that hit both cases.
-The cause on the host was not identified here, and QEMU's `cpu-pm` option,
-the one switch that stops the guest halting a virtual CPU, cannot run under
-this PC's nested KVM (`evidence/timer-idle-test-cpu-pm.txt`). The measure
-script now samples the host once a second next to the guest run, so the
-quiet-machine run can attribute each late step to what the host was doing.
-A fourth development run, made only to test that log
+QEMU's `cpu-pm` option, the one switch that stops the guest halting a virtual
+CPU, cannot run under this PC's nested KVM (`evidence/timer-idle-test-cpu-pm.txt`).
+A fourth development run, made only to test the host log
 (`evidence/timer-jitter-hostlog.txt`; four other guests, host load average
 about 6), is inside the same range: 353 late steps of 60,413 idle (0.58%) and
-106 of 60,405 loaded (0.18%). In it the host's steal ticks read 0 in every
+106 of 60,405 loaded (0.18%). In it, too, the host's steal ticks read 0 in every
 second and no single host figure separated the seconds with late steps from the
-others (host busy share 26.0% against 23.5% for the idle late steps, 36.7%
-against 36.8% for the loaded ones); the quiet-machine run is the one that can.
+others.
 
 ### On the host
 
