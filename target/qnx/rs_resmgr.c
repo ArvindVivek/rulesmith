@@ -11,9 +11,11 @@
  * pulse is caught up (at most RS_MAX_CATCHUP steps per pulse) and the extra
  * steps are counted as overruns. All memory is set up before the first tick.
  *
- * Usage: rulesmithd [-p <priority>]   (default 30)
+ * Usage: rulesmithd [-p <priority>] [-u <uid>[:<gid>]]   (priority default 30;
+ *        -u leaves root for that user, keeping only the abilities named in drop_root)
  */
 #include <errno.h>
+#include <grp.h>
 #include <math.h>
 #include <pthread.h>
 #include <sched.h>
@@ -29,6 +31,7 @@
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
 #include <sys/neutrino.h>
+#include <sys/procmgr.h>
 
 #include "rs_dcmd.h"
 #include "rs_qnx_platform.h"
@@ -395,13 +398,65 @@ static int rs_io_close_ocb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *
 
 static void usage(void)
 {
-    fprintf(stderr, "usage: rulesmithd [-p <priority>]   (SCHED_FIFO priority, default %d)\n", RS_DEFAULT_PRIO);
+    fprintf(stderr,
+            "usage: rulesmithd [-p <priority>] [-u <uid>[:<gid>]]\n"
+            "  -p  SCHED_FIFO priority, default %d\n"
+            "  -u  leave root and run as this user, keeping only the pathspace ability\n",
+            RS_DEFAULT_PRIO);
 }
 
 static void die(const char *what)
 {
     fprintf(stderr, "rulesmithd: %s: %s\n", what, strerror(errno));
     exit(1);
+}
+
+/* Leave root for uid:gid, keeping only what a non-root resource manager
+   needs. PROCMGR_AID_PATHSPACE lets resmgr_attach add /dev/rulesmith/<rule>.
+   PROCMGR_AID_PRIORITY is kept only when the priority asked for is above
+   the range any process may use (1 to 63 unless procnto was started with
+   -P; measured on the guest: 63 works without it and 64 does not). Nothing else is
+   kept: the dispatch channel is a public channel, which non-root processes
+   may create by default, and timers, pulses to our own channel and slogger2
+   need no ability. Both kept abilities are locked, so they cannot be
+   widened later, and are not inherited by children. */
+#define RS_FREE_PRIO_MAX 63u
+
+static int drop_root(uid_t uid, gid_t gid, unsigned long prio)
+{
+    int rc;
+
+    if (geteuid() != 0) {
+        fprintf(stderr, "rulesmithd: -u needs to be started as root\n");
+        return -1;
+    }
+    if (prio > RS_FREE_PRIO_MAX) {
+        rc = procmgr_ability(0,
+                             PROCMGR_ADN_NONROOT | PROCMGR_AOP_ALLOW | PROCMGR_AOP_LOCK | PROCMGR_AOP_INHERIT_NO |
+                                 PROCMGR_AID_PATHSPACE,
+                             PROCMGR_ADN_NONROOT | PROCMGR_AOP_ALLOW | PROCMGR_AOP_LOCK | PROCMGR_AOP_INHERIT_NO |
+                                 PROCMGR_AID_PRIORITY,
+                             PROCMGR_AID_EOL);
+    } else {
+        rc = procmgr_ability(0,
+                             PROCMGR_ADN_NONROOT | PROCMGR_AOP_ALLOW | PROCMGR_AOP_LOCK | PROCMGR_AOP_INHERIT_NO |
+                                 PROCMGR_AID_PATHSPACE,
+                             PROCMGR_AID_EOL);
+    }
+    if (rc != EOK) {
+        fprintf(stderr, "rulesmithd: procmgr_ability: %s\n", strerror(rc));
+        return -1;
+    }
+    if (setgroups(0, NULL) == -1 || setgid(gid) == -1 || setuid(uid) == -1) {
+        fprintf(stderr, "rulesmithd: cannot become %lu:%lu: %s\n", (unsigned long)uid, (unsigned long)gid,
+                strerror(errno));
+        return -1;
+    }
+    if (geteuid() == 0 || getuid() == 0 || setuid(0) == 0) {
+        fprintf(stderr, "rulesmithd: still root after -u\n");
+        return -1;
+    }
+    return 0;
 }
 
 int main(int argc, char **argv)
@@ -419,9 +474,36 @@ int main(int argc, char **argv)
     int err;
     size_t i;
     char *end;
+    uid_t run_uid = 0;
+    gid_t run_gid = 0;
+    int drop = 0;
 
-    while ((opt = getopt(argc, argv, "p:")) != -1) {
+    while ((opt = getopt(argc, argv, "p:u:")) != -1) {
         switch (opt) {
+        case 'u': {
+            unsigned long u, gid_ul;
+
+            errno = 0;
+            u = strtoul(optarg, &end, 10);
+            gid_ul = u;
+            if (errno == 0 && end != optarg && *end == ':') {
+                char *g = end + 1;
+
+                gid_ul = strtoul(g, &end, 10);
+                if (end == g) {
+                    usage();
+                    return 2;
+                }
+            }
+            if (errno != 0 || end == optarg || *end != '\0' || u == 0 || gid_ul == 0 || u > 65534 || gid_ul > 65534) {
+                usage();
+                return 2;
+            }
+            run_uid = (uid_t)u;
+            run_gid = (gid_t)gid_ul;
+            drop = 1;
+            break;
+        }
         case 'p':
             errno = 0;
             prio = strtoul(optarg, &end, 10);
@@ -442,6 +524,12 @@ int main(int argc, char **argv)
     if (rs_rule_count == 0 || rs_rule_count > RS_MAX_RULES) {
         fprintf(stderr, "rulesmithd: %zu rules linked; this build serves 1 to %d\n", (size_t)rs_rule_count,
                 RS_MAX_RULES);
+        return 1;
+    }
+
+    /* -u: give up root before anything is created, so the channel, the
+       paths, the timers and the priority are all obtained as that user. */
+    if (drop && drop_root(run_uid, run_gid, prio) != 0) {
         return 1;
     }
 
@@ -496,7 +584,7 @@ int main(int argc, char **argv)
 
         iofunc_attr_init(&r->dev.attr, S_IFCHR | 0660, NULL, NULL);
         IOFUNC_NOTIFY_INIT(r->dev.notify);
-        /* Needs PROCMGR_AID_PATHSPACE; the demo runs as root. */
+        /* Needs PROCMGR_AID_PATHSPACE: root has it, and -u keeps it. */
         if (resmgr_attach(dpp, &rattr, r->path, _FTYPE_ANY, 0, &s_connect_funcs, &s_io_funcs, &r->dev.attr) ==
             -1) {
             fprintf(stderr, "rulesmithd: resmgr_attach %s: %s\n", r->path, strerror(errno));
@@ -556,7 +644,8 @@ int main(int argc, char **argv)
     for (i = 0; i < rs_rule_count; i++) {
         printf(" %s", s_rules[i].path);
     }
-    printf(" at SCHED_FIFO priority %lu\n", prio);
+    printf(" at SCHED_FIFO priority %lu as uid %lu gid %lu\n", prio, (unsigned long)geteuid(),
+           (unsigned long)getegid());
     fflush(stdout);
 
     for (;;) {
