@@ -1,129 +1,108 @@
 # Video script
 
-Target length 2:50, hard limit 3:00. The narration below is the full spoken
-text, at about 150 words a minute. Numbers in `[brackets]` are filled from
-`evidence/` before recording (task W-12 in [build-plan.md](build-plan.md));
-every other number is already measured on the Mac.
+Target length 2:53, hard limit 3:00. This page is the shot list. The spoken
+text is in [voiceover-script.md](voiceover-script.md), scene by scene, and the
+two are kept in step: same five scenes, same times, same numbers. Every
+number on screen or in the narration is in a file under `evidence/`.
 
-The first ten seconds must show "English in, monitor out", so nobody files
-this as another infusion-pump monitor ([research.md](research.md) §5).
+The footage is real terminal capture from the QNX phase (2026-11-30), in
+`video/clips/`: asciinema casts with a plain-text transcript beside each.
+Play one with `asciinema play video/clips/<name>.cast`; record again with
+`scripts/qnx/record.sh`. Chart data is in `media/`.
+
+| Clip | Shows |
+|---|---|
+| `01-sentence-to-c` | The requirement, the model's saved draft, six timelines, the mutation check, the generated C, the qcc build |
+| `02-qnx-catches-violation` | That monitor on the QNX guest: the device files, the watcher, `SAT -> VIOL`, the slogger2 line |
+| `03-qnx-pump-rule` | The hand-written 1 ms rule `occlusion_alarm`: `pidin`, good and bad writes, a missing alarm, a healthy run |
+| `04-qnx-checks` | The C tests on QNX, the timer probe, host-built against QNX-built verdicts |
+
+The first ten seconds must make it clear that a sentence goes in and a
+monitor comes out, so nobody files this as another infusion-pump monitor
+([research.md](research.md) §5).
 
 Never claim proof or certification on screen or in narration: say what was
-checked and against what (the banned-word check is in
-[build-plan.md](build-plan.md) M-19).
+checked and against what.
 
-## Shots and narration
+**What changed from the plan.** The demo sentence is now a real requirement
+(Open PCA Pump R7.2.0(5), sentence t16 of the second translation check) with
+the model's reply saved on 2026-11-30, replayed with no model call. The
+hand-written rule "pressure above 15 psi for 2 seconds, alarm within 1
+second" (`occlusion_alarm`, 1 ms period, 1,024 bytes) is still on the guest
+and is what the timer numbers are measured on; it appears in clip 03. The
+target is QNX 8.0 in a QEMU/KVM guest under WSL2, not VMware.
 
-### 0:00–0:12 The hook
+## Scenes
 
-**Shot.** Split screen. Left: the sentence "If the line pressure stays above
-15 psi for 2 seconds, the pump shall sound the occlusion alarm within 1
-second." Right: `/dev/rulesmith/occlusion_alarm` in a QNX shell, status line
-reading `verdict=SAT`. Title card: "Rulesmith".
+### Scene 1 — the problem (0:00–0:23)
 
-**Narration.** Rulesmith turns a timing rule written in plain English into a
-small C monitor that runs on QNX and watches a device while it runs.
+**Shot.** A still or simple drawing: a bed, a pump, a line. Then the
+requirement sentence from the first lines of clip 01, alone on screen. Title
+card: "Rulesmith: a sentence in, a QNX monitor out".
 
-### 0:12–0:32 The problem
+**On screen.** "A downstream occlusion alarm shall be triggered if the pump
+senses a downstream (patient side) occlusion exceeding Pdo = 10 psi." and
+its source, "Open PCA Pump Requirements R7.2.0(5)".
 
-**Shot.** The sentence alone, with "stays above", "for 2 seconds" and
-"within 1 second" highlighted. Then a slide: "FRET → Ogma → Copilot (NASA)",
-with one line "structured English, by experts".
+### Scene 2 — from sentence to C (0:23–1:05)
 
-**Narration.** Medical device rules look like this. Each one hides timing
-details: does the two seconds include both ends, is the deadline inclusive.
-NASA's FRET, Ogma and Copilot already turn structured English into monitors,
-for experts. Rulesmith starts from the sentence an engineer actually wrote.
+**Shot.** Clip 01, cut to four moments: the `translate` output (hold on
+`limit pdo_psi = 10 (stated)` and `limit alarm_latency = 1s (assumed)`, and
+on assumption 2); the six "ok" lines of `check` (hold on
+`pass_alarm_at_deadline` and `fail_alarm_one_period_late`); the generated
+state struct with "state 116 bytes" and the `_Static_assert`; the qcc line
+and the `file` output.
 
-### 0:32–0:55 From sentence to rule
+**On screen.** Keep the capture's own note visible: "This replays the reply
+saved on 2026-11-30; no model is called." Caption on the mutation output if
+it is shown: "12 of 13 small changes caught; the one missed is shown".
 
-**Shot.** Terminal: the translate step's output, the formula
-`always ((historically[0s, occl_hold] (pressure > p_occl)) implies eventually[0s, alarm_deadline] alarm)`,
-the three named limits marked "assumed", and the three written assumptions.
+### Scene 3 — live on QNX (1:05–1:39)
 
-**Narration.** An AI model drafts the rule once, at design time, in a small
-fixed language of signals, limits and time windows. Every limit gets a name,
-and every guess is written down as an assumption. You can read all of it.
+**Shot.** Clip 02: `uname -a` (one second, to show it is QNX 8.0),
+`ls -l /dev/rulesmith`, `cat` of the status line, then the watcher and the
+pump: `verdict=SAT`, "fault alarm-missing starts at 2.000 s",
+`SAT -> VIOL tick=2065`. Then the `slog2info` line, with "broken at tick
+1964 (19.640 s); window ticks 1964..2064" highlighted.
 
-### 0:55–1:22 Six timelines
+**On screen.** Small label for the whole scene: "QNX 8.0 in a QEMU/KVM
+guest".
 
-**Shot.** The six timelines from `rules/occlusion_alarm.json` drawn as
-pressure and alarm traces, three marked "should pass", three "should fail".
-Zoom on p2 (alarm exactly at the deadline) and f2 (1 ms late). Then the
-`cli.ts check` output: six "ok" lines, "first broken at tick 3000".
+### Scene 4 — what is QNX-specific (1:39–2:03)
 
-**Narration.** But people judge examples better than formulas. So Rulesmith
-shows six timelines: three that should pass and three that should fail, each
-placed on a boundary. Here the alarm sounds exactly at the deadline, which
-passes, and here one millisecond late, which fails. You approve the examples,
-not the math. All six agree with the rule.
+**Shot.** Clip 03: `pidin -p rulesmithd` (one thread, `30f`, `RECEIVE`), the
+good write and the refused write, then `SAT -> VIOL` and `VIOL -> SAT` for
+the 1 ms rule. Overlay four labels as they are named: path namespace
+(`resmgr_attach`), timer pulse, `ionotify`, slogger2.
 
-### 1:22–1:40 The generated C
+### Scene 5 — the measured numbers (2:03–2:53)
 
-**Shot.** The generated `rs_occlusion_alarm.c` scrolling, then the header
-line "looks ahead 1000 ticks, monitor state 1024 bytes", and the
-`_Static_assert` on the state size.
+**Shot.** Clip 04: the two test lines (169/169, 4064/4064), then the
+host-against-QNX lines ending in the full-run total. Then a chart from
+`media/timer-gaps.csv` (gaps between 1 ms pulses, idle and loaded) with the
+two late-step counts from `media/overruns.csv`. Then two bars from
+`media/translation-check.csv`: 3 of 20, 15 of 20. Close on the title card.
 
-**Narration.** Then a plain generator, with no AI, writes C. One fixed block
-of state, 1,024 bytes for this rule, no memory allocation, no recursion, and
-a known delay: the verdict trails the input by exactly one second.
+**On screen.** "70,400 traces · 76,654,000 ticks · 308 monitors · 0 differ".
+"Steps a tick late in 60,000: 20 idle, 1 loaded — QNX 8.0 in a QEMU/KVM
+guest on a shared desktop, development numbers". "Drafts usable: 15 of 20
+(first attempt: 3 of 20)". "No AI runs on the device."
 
-### 1:40–2:02 The checks
+## Notes for the edit
 
-**Shot.** `evidence/diff-full.txt` summary: 10,000 traces per rule, instants
-compared, zero disagreements. Then the mutation output: "19 of 20 small
-changes to the formula are caught by the timelines", with the survivor line
-highlighted.
-
-**Narration.** Is the monitor right? We check it in two links. Our own
-evaluators are compared against RTAMT, an independent reference tool, on ten
-thousand random traces per rule: [instants] instants, no disagreements. Then
-the generated C is compared with our streaming monitor at every tick. Then we
-make twenty small changes to
-the rule and check that the timelines notice. They catch nineteen. The one
-they miss starts the alarm window a tick later, which barely matters because
-the alarm stays on. We show it anyway.
-
-### 2:02–2:42 Running on QNX
-
-**Shot.** Three ssh panes into the QNX 8.0 guest. Pane A: `rulesmithd -p 30`
-and `cat /dev/rulesmith/occlusion_alarm`. Pane C: `pumpsim --fault
-alarm-missing`. Pane B: `rswatch` printing `SAT -> VIOL`. Then
-`slog2info | grep "broken at tick"` with the full line. Overlay:
-"`[overruns]` late steps in 60,000 ticks (late = missed the next 1 ms tick)",
-from `evidence/timer-jitter.txt`, with "QNX 8.0 in a VMware guest" under it.
-
-**Narration.** On QNX, the monitor is a resource manager. Each rule is a file
-under slash dev slash rulesmith. A timer steps it every millisecond, at a
-fixed real-time priority. Device processes write values to the file. Here
-the simulated pump blocks its line and the alarm never sounds. Watchers
-subscribe with ionotify and get a pulse the moment the verdict changes, and
-the violation goes to the system log with the time, the window and the
-recent inputs.
-
-### 2:42–2:55 Close
-
-**Shot.** The split screen from the opening, then the repo README "for
-judges" table.
-
-**Narration.** No AI runs on the device. The model helps write the rule; the
-examples, the reference checks and a fixed-size C monitor decide what ships.
-Rulesmith.
-
-## Recording notes
-
-- Record the QNX panes at 1920×1080 with a large terminal font (at least
-  20 px), dark background, light text.
-- Record the terminal shots first and the narration last, to the cut.
-- If probe P6 fell back to polling, replace "get a pulse the moment the
-  verdict changes" with "see the verdict change within ten milliseconds".
-- The "plain English" line in the hook stays. The first live translation
-  check (W-11, 2026-11-29) was STOP, 3 of 20; the second attempt
-  (2026-11-30: prompt `translate.v2`, 20 new sentences fixed before the run)
-  was GO, 15 of 20, and the rule set beforehand was "10 or more restores the
-  claim" (`evidence/translation-check-v2.txt`). If a number goes on screen,
-  show both attempts: "15 of 20 drafts usable (first attempt: 3 of 20)".
-  Do not say every sentence translates.
-- If probe P5 moved the period to 2 ms, change "every millisecond" to "every
-  two milliseconds" and recheck the delay and state numbers with
-  `cli.ts check`.
+- The casts are 132 columns by 36 rows. Render them large (at least 20 px
+  text at 1920×1080) and crop to the lines named above; the transcripts give
+  the exact text for captions.
+- Record the narration last, to the cut.
+- The translation numbers always appear as a pair, on screen and spoken. Do
+  not say every sentence translates. The demo sentence is one of the 15 good
+  drafts, chosen because the pump simulator can drive it.
+- The timer numbers always carry "QEMU/KVM guest". If
+  `evidence/timer-jitter-quiet.txt` exists by then, use its numbers and
+  `media/timer-gaps-quiet.csv` instead, and drop the word "development".
+- Clip 03's last status line shows `overruns=62`: it was recorded while
+  other captures were running on the same PC. Do not zoom on it, and do not
+  hide it.
+- Numbers not spoken but safe to show, with their files: 19 of 20 mutation
+  result for `occlusion_alarm` (`evidence/mutation.txt`); RTAMT agreement on
+  10,000 traces per rule, 0 disagree (`evidence/diff-full.txt`).
