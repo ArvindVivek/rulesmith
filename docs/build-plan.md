@@ -13,7 +13,9 @@ unless it says so; details are in `evidence/host-gate-windows-wsl.txt`.
 - **Host gate under Linux (WSL2 Ubuntu 26.04, gcc 15.2, official Node
   24.23, Python 3.12.16): green.** `make test` exits 0: typecheck clean,
   TS 81/81, Py 10/10, C 169/169 and 4064/4064. The Mac gate was 75 TS tests;
-  6 were added today. Same differential counts as the Mac.
+  6 were added today. Same differential counts as the Mac, and
+  `make diff-full` (10,000 traces per rule) gave 0 disagreements with totals
+  identical to the Mac's (`evidence/diff-full-wsl.txt`, 24.9 min).
 - **Windows native (Node 22.11 with `--experimental-strip-types`, Python
   3.12.1): TS 76/81, Py 10/10, typecheck clean.** The 5 failures are the
   codegen tests that call a C compiler; this machine has no gcc, clang, cl

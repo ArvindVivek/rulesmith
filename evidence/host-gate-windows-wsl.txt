@@ -1,0 +1,73 @@
+Rulesmith: the host gate on three hosts (Mac, WSL2 Linux, native Windows)
+Date: 2026-11-30, on the Windows build machine. No QNX SDP and no VMware guest were installed, so nothing
+here touches target/qnx/ or probes/. Every WSL and Windows number below was produced by running the command
+on that date; the Mac column is copied from docs/build-plan.md (2026-11-29) and was not rerun.
+
+Hosts
+  Mac      macOS, Node 23.6.1, Python 3.12.8, Apple clang (from evidence/diff-full.txt and the build plan)
+  WSL      WSL2 Ubuntu 26.04 as root, clone under /srv/qnx/ (not /mnt/c), gcc 15.2.0, GNU Make 4.4.1,
+           Node 24.23.0 (official tarball), Python 3.12.16 (installed with uv), rtamt 0.4.10
+  Windows  Windows 11, Git Bash, Node 22.11.0 run with --experimental-strip-types, Python 3.12.1 venv,
+           rtamt 0.4.10. No C compiler and no make: gcc, cc, clang, cl and make are all absent.
+
+Commands
+  WSL      PATH=/srv/qnx/.node/current/bin:$PATH make test PYTHON_BOOT=<python3.12>      (exit 0)
+  Windows  npx tsc --noEmit -p tsconfig.json
+           RULESMITH_AI=fixture RULESMITH_PYTHON=.venv/Scripts/python.exe \
+             node --no-warnings --experimental-strip-types --test tests/ts/*.test.ts
+           .venv/Scripts/python.exe -m unittest discover -s tests/py
+
+Results at commit c6bb994 (81 TS tests; the Mac gate had 75, and 6 were added on 2026-11-30)
+  Check                         Mac (2026-11-29)      WSL                   Windows native
+  typecheck (tsc --noEmit)      clean                 clean                 clean
+  TS tests                      75/75                 81/81                 76/81
+  Python tests                  10/10                 10/10                 10/10
+  C runtime checks              169/169               169/169               not run (no compiler)
+  C pump simulator checks       4064/4064             4064/4064             not run (no compiler)
+  make test                     exit 0                exit 0                not run (no make)
+
+  Same 75 tests, before the 6 were added (commit c90009f): WSL 75/75, Windows 70/75.
+  The 5 Windows failures are the same 5 at both commits, all in tests/ts/codegen.test.ts, all because the
+  test starts a C compiler that is not there ("generated C failed to compile: null !== 0"):
+    every generated monitor builds with -std=c11 -Wall -Wextra -Werror
+    generated C matches the TypeScript streaming monitor at every tick
+    emit is deterministic and names the rule table entries
+    emit refuses two rules with the same name
+    the generated step has no heap, recursion or calls through pointers
+  Everything that needs no compiler passes on Windows, including the four RTAMT comparisons on 100 cases.
+
+Same numbers on WSL as on the Mac
+  RTAMT comparison in make test, 100 traces per rule: 584392, 60948 and 55300 instants agree.
+  Generated C against the TypeScript streaming monitor: 1212 traces, 772,020 ticks, all the same.
+  cli check: 6 of 6 timelines ok for each of the three rules. cli mutate: 19 of 20, 16 of 16, 16 of 16
+  (also the same on Windows native).
+  Generated C is byte-identical between WSL and Windows after the path fix below (sha256 of
+  rs_occlusion_alarm.c, rs_occlusion_stop.c, rs_watchdog_alarm.c and rs_rules.c compared).
+
+Differences found, and what was done
+  1. gcc 15 rejects "#pragma STDC FP_CONTRACT OFF" under -Wall -Werror (unknown pragma). No generated
+     monitor compiled: 1 TS test failed and make test-c could not build. Apple clang accepts the pragma,
+     so the Mac never saw it. qcc is GCC, so make qnx would have failed the same way.
+     Fix (6e9394b): the pragma is emitted only for non-GCC compilers and clang, and -ffp-contract=off is
+     passed on the host and in the QNX flags. NOT yet tried with qcc.
+  2. Git for Windows has core.autocrlf=true in its system config, so the checkout was CRLF. The prompt
+     loader then found no header in translate.v1.md and 4 translation tests failed: 66/75 with CRLF.
+     Fix (aa85b20, c90009f): .gitattributes forces LF, and the loader also accepts CRLF. 70/75 after.
+  3. On Windows, "rulesmith emit" wrote the source path with a backslash into a comment in the generated
+     C, so the files differed from Linux by one line. Fix (cc2633d): forward slashes on every host.
+  4. Node. Node 22.11 on Windows needs --experimental-strip-types; without it all 11 test files stop with
+     ERR_UNKNOWN_FILE_EXTENSION. Ubuntu's own Node 22.22.1 cannot run the repo at all (built without
+     TypeScript support: ERR_NO_TYPESCRIPT). An official Node 23.6 or newer needs no flag.
+  5. Python. Ubuntu 26.04 ships Python 3.14; rtamt 0.4.10 requires Python below 3.13. Python 3.12 was
+     installed next to it and passed as PYTHON_BOOT.
+  6. The Makefile is POSIX only (.venv/bin/python, make, cc). On Windows the venv is at
+     .venv/Scripts/python.exe and the tests read RULESMITH_PYTHON. The build belongs in WSL.
+
+10,000-trace comparison against RTAMT in WSL (make diff-full, written to evidence/diff-full-wsl.txt)
+  Run at commit c90009f, exit 0, 24.9 min (the Mac run took 41.6 min). The four TOTAL lines are identical to
+  the Mac's in evidence/diff-full.txt, digit for digit:
+    TOTAL random formulas: 10000 formulas, 358657 instants agree, 0 disagree, 41343 ties skipped
+    TOTAL occlusion_alarm: 10000 traces, 58527008 instants agree, 0 disagree, 1572992 ties skipped; 8495 traces satisfy the rule, 1505 break it
+    TOTAL s04 occlusion_stop: 10000 traces, 6094240 instants agree, 0 disagree, 5760 ties skipped; 7199 traces satisfy the rule, 2801 break it
+    TOTAL s09 watchdog_alarm: 10000 traces, 5530000 instants agree, 0 disagree, 0 ties skipped; 5051 traces satisfy the rule, 4949 break it
+    DONE: every check agreed with RTAMT on 10000 cases (24.9 min)
