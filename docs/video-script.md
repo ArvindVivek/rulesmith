@@ -117,9 +117,13 @@ Rulesmith.
 - Record the terminal shots first and the narration last, to the cut.
 - If probe P6 fell back to polling, replace "get a pulse the moment the
   verdict changes" with "see the verdict change within ten milliseconds".
-- If W-11 printed STOP, replace the 0:32–0:55 narration with: "You write the
-  rule in a small fixed language of signals, limits and time windows. Every
-  limit gets a name, and every assumption is written down." Keep the rest.
+- The "plain English" line in the hook stays. The first live translation
+  check (W-11, 2026-11-29) was STOP, 3 of 20; the second attempt
+  (2026-11-30: prompt `translate.v2`, 20 new sentences fixed before the run)
+  was GO, 15 of 20, and the rule set beforehand was "10 or more restores the
+  claim" (`evidence/translation-check-v2.txt`). If a number goes on screen,
+  show both attempts: "15 of 20 drafts usable (first attempt: 3 of 20)".
+  Do not say every sentence translates.
 - If probe P5 moved the period to 2 ms, change "every millisecond" to "every
   two milliseconds" and recheck the delay and state numbers with
   `cli.ts check`.

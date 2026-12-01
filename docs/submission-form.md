@@ -112,7 +112,12 @@ No AI runs on the device.
   `[p99]` µs of 1 ms). All QNX numbers come from a QNX 8.0 VMware guest on
   a desktop PC, not from device hardware.
 - The translation check on 20 real pump sentences from two public
-  requirement sets: 3 of 20 usable with at most one edit (10 were needed), so we cut the English-input claim and kept the AI draft as an optional helper.
+  requirement sets, reported as two attempts. First: 3 of 20 usable with at
+  most one edit (10 were needed); 11 of the 17 failures were surface errors
+  such as a rule name over 32 characters. Second, with a prompt that states
+  those rules and 20 new sentences fixed before the run: 15 of 20 (11 as
+  drafted, 4 with one edit), so the English-input claim stands
+  (`evidence/translation-check.txt`, `evidence/translation-check-v2.txt`).
 
 ### What we learned
 

@@ -38,9 +38,10 @@ while the device runs:
 
 No AI runs on the device.
 
-## Status (2026-11-29)
+## Status (2026-11-30)
 
-Done on the Mac, with real numbers:
+Done on the Mac, and repeated under Linux (WSL2, gcc 15) on 2026-11-30 with the
+same counts (`evidence/host-gate-windows-wsl.txt`), with real numbers:
 
 | Part | Result |
 |---|---|
@@ -52,7 +53,8 @@ Done on the Mac, with real numbers:
 | TypeScript evaluators vs RTAMT, 100 traces per rule | run by `make test`; no disagreements |
 | TypeScript evaluators vs RTAMT, 10,000 traces per rule | 0 disagreements in 41.6 min: 58,527,008 instants for `occlusion_alarm`, 6,094,240 for `occlusion_stop`, 5,530,000 for `watchdog_alarm`, plus 10,000 random formulas (`evidence/diff-full.txt`) |
 | Generated C vs the TypeScript streaming monitor | 1,212 traces, 772,020 ticks, every verdict the same (`make test`) |
-| Live translation check, 20 real pump sentences | **STOP: 3 of 20** usable with at most one edit; 10 were needed (`evidence/translation-check.txt`). Most failures are surface errors such as rule names over 32 characters, but the pitch no longer claims English input: rules are written in the rule language, and the AI draft is an optional helper |
+| Live translation check, first attempt (2026-11-29), 20 real pump sentences, prompt `translate.v1` | **STOP: 3 of 20** usable with at most one edit; 10 were needed (`evidence/translation-check.txt`). 11 of the 17 failures were surface errors: rule names over 32 characters, a number written after the signal, a time with no unit |
+| Live translation check, second attempt (2026-11-30), 20 **new** pump sentences, prompt `translate.v2` | **GO: 15 of 20** usable with at most one edit (11 as drafted, 4 with one edit); all 20 drafts passed every automatic check (`evidence/translation-check-v2.txt`). v2 states the three surface rules; the new sentences and their expected verdicts were committed before the run, and the prompt was not tuned on them. One run, same model and scoring. This is what the "plain English" line rests on; a person still approves the six timelines for every rule |
 
 Written but not yet run (no QNX SDK on the Mac): the QNX layer in
 `target/qnx/` (`rulesmithd`, the QNX `pumpsim` main, the `rswatch` watcher)
@@ -69,9 +71,10 @@ demo, the slogger2 line) comes from a QNX 8.0 VMware guest on Windows; see
 | Impact | Why timing rules in medical devices matter, with sources: [docs/research.md](docs/research.md) §1–2 |
 | Innovation & AI | AI at design time only, checked by timelines, RTAMT and mutation: [docs/design.md](docs/design.md) §8–9 |
 
-## Quickstart (macOS)
+## Quickstart (macOS or Linux)
 
-Needs Node 23.6 or newer, Python 3.12 and a C compiler.
+Needs Node 23.6 or newer (an official build; some distro builds of Node have
+no TypeScript support), Python 3.12 and a C compiler.
 
 ```
 make test
