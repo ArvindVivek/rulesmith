@@ -29,4 +29,4 @@ qnx_setup_line() {
 }
 
 # Stop anything of ours that is still running on the guest.
-qnx_clean() { g 'slay -f rulesmithd rulesmithd-demo rswatch pumpsim p4_attach p6_notify >/dev/null 2>&1; true'; }
+qnx_clean() { g 'slay -f rulesmithd rulesmithd-demo rswatch pumpsim p4_attach p6_notify p9_spin >/dev/null 2>&1; true'; }

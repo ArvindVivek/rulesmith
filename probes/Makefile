@@ -5,7 +5,7 @@
 QCC    ?= qcc
 CFLAGS := -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -O2
 
-PROBES := p3_hello p4_attach p5_timer p6_notify p7_slog
+PROBES := p3_hello p4_attach p5_timer p6_notify p7_slog p9_spin
 
 .PHONY: all clean
 

@@ -12,5 +12,5 @@ qnx_clean
 g "mkdir -p $QNX_DIR"
 gput build/qnx/rulesmithd build/qnx/rulesmithd-demo build/qnx/pumpsim build/qnx/rswatch \
      build/qnx/test_runtime build/qnx/test_pumpsim probes/build/p3_hello probes/build/p4_attach \
-     probes/build/p5_timer probes/build/p6_notify probes/build/p7_slog
+     probes/build/p5_timer probes/build/p6_notify probes/build/p7_slog probes/build/p9_spin
 g "ls -l $QNX_DIR" | grep -c '^-rwx' | sed 's/$/ programs on the guest/'

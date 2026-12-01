@@ -1,0 +1,21 @@
+Rulesmith: the same question asked through QEMU (-overcommit cpu-pm=on). Result: cannot be run on this PC.
+Tried 2026-12-01 (UTC) in WSL2 (6.6.87.2-microsoft-standard-WSL2, KVM nested under Hyper-V), QEMU 10.2.1.
+
+With cpu-pm=on a virtual CPU that halts stays inside the guest instead of giving the host CPU back, which
+would have shown directly whether halting is what makes the idle guest's timer less steady. The guest was
+stopped and started with the usual command line plus that one option:
+
+  qemu-system-x86_64 -smp 2 -enable-kvm -cpu host -overcommit cpu-pm=on -m 1G \
+    -drive file=output/disk-qemu.vmdk,if=ide,id=drv0,snapshot=on \
+    -kernel output/ifs.bin -display none -serial file:<console log>
+
+QEMU printed this at once and the guest never ran (0 bytes on the serial console after 25 s; a first try
+with -daemonize sat for 3 minutes without starting):
+
+  KVM: entry failed, hardware error 0x0
+  EAX=00000000 EBX=00000000 ECX=00000000 EDX=00090672
+  ESI=00000000 EDI=00000000 EBP=00000000 ESP=00000000
+  EIP=0000fff0 EFL=00000002 [-------] CPL=0 II=0 A20=1 SMM=0 HLT=0
+
+The guest was then restarted without the option and works as before. So the question is answered only by
+the in-guest test (evidence/timer-idle-test.txt and timer-idle-test-run2.txt).

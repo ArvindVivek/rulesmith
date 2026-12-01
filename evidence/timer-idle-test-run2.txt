@@ -1,0 +1,23 @@
+Rulesmith: does a halted virtual CPU explain the less steady 1 ms timer on an idle guest? (run2 run)
+Run 2026-12-01T06:03:17Z at commit dc2fcab (with uncommitted changes) by scripts/qnx/idle-test.sh run2 5 20000
+QNX guest: QNX rulesmith 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+           QEMU 10.2.1 with KVM, inside WSL2 (6.6.87.2-microsoft-standard-WSL2) on Windows 11, so KVM is nested under Hyper-V;
+           CPU:X86_64 Release:8.0.0 FreeMem:860MB/1023MB BootTime:Dec 01 06:02:39 UTC 2026; 2 virtual CPUs
+QEMU options that matter here: -smp 2 -enable-kvm -cpu host 
+Host KVM halt_poll_ns: 200000
+Other QEMU guests running on the same PC: budgetd ntoflame replug-qnx scratch valkey-qnx vq-hang vq-hang2 vq-m5 
+
+5 rounds, each: ./p5_timer -n 20000 -p 30 on the idle guest, then the same with 2 p9_spin at priority 1
+    round 1 idle: ticks=20000 min_us=23 mean_us=1004.1 p99_us=1212 max_us=5303 late_over_2ms=27
+    round 1 spinning: ticks=20000 min_us=10 mean_us=1000.5 p99_us=1081 max_us=2468 late_over_2ms=3
+    round 2 idle: ticks=20000 min_us=74 mean_us=1001.3 p99_us=1157 max_us=3971 late_over_2ms=10
+    round 2 spinning: ticks=20000 min_us=388 mean_us=1000.0 p99_us=1068 max_us=1524 late_over_2ms=0
+    round 3 idle: ticks=20000 min_us=354 mean_us=1000.8 p99_us=1135 max_us=3431 late_over_2ms=4
+    round 3 spinning: ticks=20000 min_us=215 mean_us=1000.5 p99_us=1073 max_us=2841 late_over_2ms=4
+    round 4 idle: ticks=20000 min_us=7 mean_us=1004.6 p99_us=1209 max_us=4802 late_over_2ms=33
+    round 4 spinning: ticks=20000 min_us=379 mean_us=1000.8 p99_us=1093 max_us=3685 late_over_2ms=5
+    round 5 idle: ticks=20000 min_us=1 mean_us=1010.6 p99_us=1566 max_us=6304 late_over_2ms=64
+    round 5 spinning: ticks=20000 min_us=6 mean_us=1025.7 p99_us=1938 max_us=10051 late_over_2ms=172
+
+TOTAL idle     5 runs, 100000 gaps: mean of means 1004.3 us, mean p99 1256 us, worst p99 1566 us, worst gap 6304 us, gaps over 2 ms 138 (in 5 of 5 runs)
+TOTAL spinning 5 runs, 100000 gaps: mean of means 1005.5 us, mean p99 1251 us, worst p99 1938 us, worst gap 10051 us, gaps over 2 ms 184 (in 4 of 5 runs)
