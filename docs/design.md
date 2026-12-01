@@ -493,8 +493,10 @@ Output: `rs_<name>.c` exporting `const rs_monitor_desc_t rs_rule_<name>`, plus
   the instant answered; every `last` starts at `INT64_MIN`):
   - `cmp`: `s = 0; s = s + c0*x[i0]; ...; s op rhs`, one product per
     statement, summed left to right in double, the same order as the TS
-    evaluators. The file sets `#pragma STDC FP_CONTRACT OFF` so no compiler
-    fuses a multiply-add, and results match bit for bit.
+    evaluators. No compiler may fuse a multiply-add, so results match bit
+    for bit: the file sets `#pragma STDC FP_CONTRACT OFF` for clang, and
+    GCC and qcc builds pass `-ffp-contract=off` (GCC does not know the
+    pragma and `-Wall -Werror` rejects it; found on gcc 15 in WSL).
   - `and/or/implies`: when the slower child is ready, read the faster
     child's value from its delay line, then push the new one (pop before
     push), and combine.

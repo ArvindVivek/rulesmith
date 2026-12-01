@@ -13,7 +13,7 @@ VENV        := .venv
 PY          := $(VENV)/bin/python
 RTAMT_STAMP := $(VENV)/.rtamt-0.4.10
 CC          ?= cc
-CFLAGS_MAC  := -std=c11 -Wall -Wextra -Werror -O2 -Itarget/core
+CFLAGS_MAC  := -std=c11 -Wall -Wextra -Werror -O2 -ffp-contract=off -Itarget/core
 BUILD       := build
 
 .PHONY: test typecheck test-ts test-py test-c diff-full gen qnx clean
@@ -62,7 +62,7 @@ gen: node_modules/.package-lock.json
 
 # QNX cross-build. qcc comes from the SDP 8.0 environment (qnxsdp-env.bat).
 QCC        ?= qcc
-QNX_TARGET_FLAGS := -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -O2 -Itarget/core
+QNX_TARGET_FLAGS := -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -O2 -ffp-contract=off -Itarget/core
 GEN_SRC    = $(wildcard $(BUILD)/gen/*.c)
 qnx: gen
 	@command -v $(QCC) >/dev/null 2>&1 || { echo "qcc not found: load the QNX SDP 8.0 environment first (docs/windows-runbook.md)"; exit 1; }

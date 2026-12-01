@@ -132,7 +132,7 @@ before(() => {
   bin = join(dir, 'replay');
   const cc = spawnSync(
     process.env.CC ?? 'cc',
-    ['-std=c11', '-Wall', '-Wextra', '-Werror', '-O0', `-I${join(ROOT, 'target/core')}`, join(ROOT, 'tests/c/replay_main.c'), join(dir, table.name), ...sources, '-o', bin],
+    ['-std=c11', '-Wall', '-Wextra', '-Werror', '-O0', '-ffp-contract=off', `-I${join(ROOT, 'target/core')}`, join(ROOT, 'tests/c/replay_main.c'), join(dir, table.name), ...sources, '-o', bin],
     { encoding: 'utf8', timeout: 300_000 },
   );
   assert.equal(cc.status, 0, `generated C failed to compile:\n${(cc.stderr ?? '').slice(0, 4000)}`);
