@@ -1,6 +1,6 @@
 # Video script
 
-Target length 2:53, hard limit 3:00. This page is the shot list. The spoken
+Target length 2:47, hard limit 3:00. This page is the shot list. The spoken
 text is in [voiceover-script.md](voiceover-script.md), scene by scene, and the
 two are kept in step: same five scenes, same times, same numbers. Every
 number on screen or in the narration is in a file under `evidence/`.
@@ -34,7 +34,7 @@ target is QNX 8.0 in a QEMU/KVM guest under WSL2, not VMware.
 
 ## Scenes
 
-### Scene 1 — the problem (0:00–0:23)
+### Scene 1 — the problem (0:00–0:24)
 
 **Shot.** A still or simple drawing: a bed, a pump, a line. Then the
 requirement sentence from the first lines of clip 01, alone on screen. Title
@@ -44,7 +44,7 @@ card: "Rulesmith: a sentence in, a QNX monitor out".
 senses a downstream (patient side) occlusion exceeding Pdo = 10 psi." and
 its source, "Open PCA Pump Requirements R7.2.0(5)".
 
-### Scene 2 — from sentence to C (0:23–1:05)
+### Scene 2 — from sentence to C (0:24–1:06)
 
 **Shot.** Clip 01, cut to four moments: the `translate` output (hold on
 `limit pdo_psi = 10 (stated)` and `limit alarm_latency = 1s (assumed)`, and
@@ -57,7 +57,7 @@ and the `file` output.
 saved on 2026-11-30; no model is called." Caption on the mutation output if
 it is shown: "12 of 13 small changes caught; the one missed is shown".
 
-### Scene 3 — live on QNX (1:05–1:39)
+### Scene 3 — live on QNX (1:06–1:36)
 
 **Shot.** Clip 02: `uname -a` (one second, to show it is QNX 8.0),
 `ls -l /dev/rulesmith`, `cat` of the status line, then the watcher and the
@@ -68,14 +68,14 @@ pump: `verdict=SAT`, "fault alarm-missing starts at 2.000 s",
 **On screen.** Small label for the whole scene: "QNX 8.0 in a QEMU/KVM
 guest".
 
-### Scene 4 — what is QNX-specific (1:39–2:03)
+### Scene 4 — what is QNX-specific (1:36–2:01)
 
 **Shot.** Clip 03: `pidin -p rulesmithd` (one thread, `30f`, `RECEIVE`), the
 good write and the refused write, then `SAT -> VIOL` and `VIOL -> SAT` for
 the 1 ms rule. Overlay four labels as they are named: path namespace
 (`resmgr_attach`), timer pulse, `ionotify`, slogger2.
 
-### Scene 5 — the measured numbers (2:03–2:53)
+### Scene 5 — the measured numbers (2:01–2:47)
 
 **Shot.** Clip 04: the two test lines (169/169, 4064/4064), then the
 host-against-QNX lines ending in the full-run total. Then a chart from
