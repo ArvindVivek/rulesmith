@@ -7,8 +7,8 @@
 #   make qnx    cross-build the QNX target (QNX SDP 8.0 environment loaded,
 #               in WSL2 on the Windows host; see docs/windows-runbook.md).
 #   make qnx-test   cross-build the C runtime and pump simulator tests for QNX.
-#   make qnx-demo   the rule drafted from a real requirement (a saved model
-#               reply), its C, and a rulesmithd that serves it too.
+#   make qnx-demo   two rules drafted from real requirements (saved model
+#               replies), their C, and a rulesmithd that serves them too.
 #   make qnx-equiv  replay the same traces through the host-built and the
 #               QNX-built monitors and compare every verdict (needs the guest).
 # Paths stay relative: the checkout path contains spaces.
@@ -88,9 +88,13 @@ qnx-test: gen
 DEMO          := $(BUILD)/demo
 DEMO_SENTENCE := A downstream occlusion alarm shall be triggered if the pump senses a downstream (patient side) occlusion exceeding Pdo = 10 psi.
 DEMO_RULE     := $(DEMO)/downstream_occlusion_alarm.json
+DEMO_SENTENCE2 := If the pump gets overheated to more than Tpoh = 55 C, the pump shall issue an pump overheated alarm.
+DEMO_RULE2    := $(DEMO)/pump_overheat_alarm.json
 qnx-demo: node_modules/.package-lock.json
 	RULESMITH_AI=fixture node --no-warnings host/rulesmith/src/cli.ts translate "$(DEMO_SENTENCE)" --prompt translate.v2.md --fixtures evidence/translation-check-v2-replies --out $(DEMO_RULE)
-	node --no-warnings host/rulesmith/src/cli.ts emit $(RULE_FILES) $(DEMO_RULE) --out $(DEMO)/gen
+	RULESMITH_AI=fixture node --no-warnings host/rulesmith/src/cli.ts translate "$(DEMO_SENTENCE2)" --prompt translate.v2.md --fixtures evidence/translation-check-v2-replies --out $(DEMO_RULE2)
+	rm -rf $(DEMO)/gen
+	node --no-warnings host/rulesmith/src/cli.ts emit $(RULE_FILES) $(DEMO_RULE) $(DEMO_RULE2) --out $(DEMO)/gen
 	mkdir -p $(BUILD)/qnx
 	$(QCC) $(QNX_TARGET_FLAGS) target/qnx/rs_resmgr.c target/qnx/rs_qnx_platform.c target/core/rs_runtime.c $(DEMO)/gen/*.c -lm -lslog2 -o $(BUILD)/qnx/rulesmithd-demo
 

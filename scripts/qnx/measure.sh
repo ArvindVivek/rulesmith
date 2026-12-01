@@ -51,7 +51,7 @@ stats() {
 
 # rulesmithd overruns over TICKS ticks of the 1 ms rule, read from the status line.
 overruns() {
-  g "cd $D; ./rulesmithd -p 30 > rulesmithd.out 2>&1 & until [ -e /dev/rulesmith/occlusion_alarm ]; do :; done; sleep 2; cat /dev/rulesmith/occlusion_alarm; sleep $((TICKS / 1000)); cat /dev/rulesmith/occlusion_alarm; slay -f rulesmithd > /dev/null 2>&1" > "$TMP/ov.txt"
+  g "cd $D; ./rulesmithd -p 30 -u 1000:1000 > rulesmithd.out 2>&1 & until [ -e /dev/rulesmith/occlusion_alarm ]; do :; done; sleep 2; cat /dev/rulesmith/occlusion_alarm; sleep $((TICKS / 1000)); cat /dev/rulesmith/occlusion_alarm; slay -f rulesmithd > /dev/null 2>&1" > "$TMP/ov.txt"
   awk '{ for (i = 1; i <= NF; i++) { split($i, kv, "="); if (kv[1] == "tick") t[NR] = kv[2]; if (kv[1] == "overruns") o[NR] = kv[2] } }
        END { printf "    ticks=%d overruns=%d (%.3f%% of steps ran a tick late; status before: tick=%d overruns=%d, after: tick=%d overruns=%d)\n", t[2]-t[1], o[2]-o[1], (o[2]-o[1])*100/(t[2]-t[1]), t[1], o[1], t[2], o[2] }' "$TMP/ov.txt"
 }
@@ -77,7 +77,7 @@ qnx_clean; hogs_stop
   hogs_stop
   gget "$D/gaps-load.txt" "$TMP/load.txt"; stats "$TMP/load.txt"
   echo
-  echo "2. rulesmithd -p 30: steps of the 1 ms rule (occlusion_alarm) that ran a whole tick late, from the status line"
+  echo "2. rulesmithd -p 30 -u 1000:1000 (not root): steps of the 1 ms rule (occlusion_alarm) that ran a whole tick late, from the status line"
   echo "   Our bound: a step is late only if it misses the next 1 ms tick; rulesmithd catches up and counts it."
   echo "  idle guest:"
   overruns

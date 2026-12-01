@@ -54,8 +54,11 @@ g "slog2info -c -b rulesmithd >/dev/null 2>&1; true"
 {
   head_lines "Rulesmith: rulesmithd, pumpsim and rswatch on the guest (build plan W-7, W-9, W-10)"
   echo "== W-7: the resource manager serves each rule as a file"
-  gr "./rulesmithd -p 30 > rulesmithd.out 2>&1 & until [ -e /dev/rulesmith/occlusion_alarm ]; do :; done; ./rswatch /dev/rulesmith/occlusion_alarm > rswatch.out 2>&1 & ./rswatch /dev/rulesmith/occlusion_alarm > rswatch2.out 2>&1 & sleep 2; cat rulesmithd.out; ls -l /dev/rulesmith; cat /dev/rulesmith/occlusion_alarm"
+  gr "./rulesmithd -p 30 -u 1000:1000 > rulesmithd.out 2>&1 & until [ -e /dev/rulesmith/occlusion_alarm ]; do :; done; ./rswatch /dev/rulesmith/occlusion_alarm > rswatch.out 2>&1 & ./rswatch /dev/rulesmith/occlusion_alarm > rswatch2.out 2>&1 & sleep 2; cat rulesmithd.out; ls -l /dev/rulesmith; cat /dev/rulesmith/occlusion_alarm"
   gr "pidin -p rulesmithd"
+  echo "== it is not root: user ids, and the two abilities that differ from any other non-root process"
+  gr "pidin -p rulesmithd users"
+  gr "pidin -p rulesmithd abilities | grep -E 'pathspace|priority|public_channel| timer'"
   gr "echo 'pressure=5' > /dev/rulesmith/occlusion_alarm; echo \"exit status \$?\""
   gr "echo 'nope=1' > /dev/rulesmith/occlusion_alarm; echo \"exit status \$?\""
   gr "printf 'pressure=5\nalarm=maybe\n' > /dev/rulesmith/occlusion_alarm; echo \"exit status \$?\""
@@ -83,7 +86,7 @@ g "slog2info -c -b rulesmithd >/dev/null 2>&1; true"
 g "cat $D/rswatch.out" > $E/rswatch.txt
 g "slog2info -b rulesmithd" > $E/slog2info.txt
 g "cat /dev/rulesmith/occlusion_alarm /dev/rulesmith/occlusion_stop /dev/rulesmith/watchdog_alarm" > $E/status.txt
-g "pidin -p rulesmithd; pidin -p rulesmithd mem" > $E/pidin.txt
+g "pidin -p rulesmithd; pidin -p rulesmithd users; pidin -p rulesmithd abilities; pidin -p rulesmithd mem" > $E/pidin.txt
 qnx_clean
 echo "wrote $E/qnx-demo.txt rswatch.txt slog2info.txt status.txt pidin.txt"
 cat $E/rswatch.txt
