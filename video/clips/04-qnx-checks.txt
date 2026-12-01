@@ -1,10 +1,10 @@
 Rulesmith: checks on QNX 8.0 - C tests, timer, host-built vs QNX-built verdicts
-Transcript of video/clips/04-qnx-checks.cast, recorded 2026-12-01T06:17:40Z at commit 55c8868 by scripts/qnx/record.sh.
+Transcript of video/clips/04-qnx-checks.cast, recorded 2026-12-01T11:39:41Z at commit 1f208d2 by scripts/qnx/record.sh.
 "$" lines ran on the build host (WSL2 Ubuntu); "qnx#" lines ran on the guest over ssh, in /data/rs.
 rulesmith = node --no-warnings host/rulesmith/src/cli.ts
 QNX guest: QNX rulesmith 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
            QEMU 10.2.1 with KVM, inside WSL2 (6.6.87.2-microsoft-standard-WSL2) on Windows 11, so KVM is nested under Hyper-V;
-           CPU:X86_64 Release:8.0.0 FreeMem:850MB/1023MB BootTime:Dec 01 06:02:39 UTC 2026; 2 virtual CPUs
+           CPU:X86_64 Release:8.0.0 FreeMem:852MB/1023MB BootTime:Dec 01 11:38:13 UTC 2026; 2 virtual CPUs
 
 
 ## The C runtime and pump simulator tests, built with qcc, run on QNX.
@@ -15,7 +15,7 @@ test_pumpsim: 4064/4064 checks passed
 
 ## A 1 ms timer at priority 30 in this guest (QEMU/KVM under WSL2, not device hardware).
 qnx# ./p5_timer -n 10000 -p 30
-p5_timer: period_us=1000 ticks=10000 min_us=4 mean_us=1003.4 p99_us=1130 max_us=19446 late_over_2ms=6
+p5_timer: period_us=1000 ticks=10000 min_us=351 mean_us=1002.5 p99_us=1118 max_us=3670 late_over_2ms=5
 
 ## The same traces through the host-built and the QNX-built monitors: every verdict must match.
 $ RULESMITH_EQUIV_TRACES=1000 RULESMITH_EQUIV_FORMULA_TRACES=10 RULESMITH_EQUIV_OUT=build/qnx-equiv-short.txt node --no-warnings tests/ts/qnx_equiv.ts 2>/dev/null | grep -E "identical at every tick|TOTAL|differ$|DONE"
@@ -27,7 +27,7 @@ random formulas: 3000 traces, 180000 ticks, host and QNX verdicts identical at e
 hand-written formulas: 40 traces, 2400 ticks, host and QNX verdicts identical at every tick, 0 differ
 TOTAL: 7040 traces, 7665400 ticks, 308 generated monitors: the QNX-built C, the host-built C and the
        TypeScript streaming monitor give the same verdict at every tick; 0 differ
-DONE (0.4 min)
+DONE (0.3 min)
 
 ## The full run, 10,000 traces per rule, is in evidence/qnx-equivalence.txt:
 $ tail -n 3 evidence/qnx-equivalence.txt
