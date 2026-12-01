@@ -1,11 +1,9 @@
 # Voiceover script
 
-The narration for the video, timed per scene. It is written to be spoken by
-one person, the way you would explain the project to a friend who builds
-software: whole sentences, no slogans, and each scene handing over to the
-next. It runs to 419 words, which is about 2:47 at an easy
-speaking pace (150 words a minute); the
-hard limit is 3:00. It goes with the shots in
+The narration for the video, timed per scene. It is written in a formal,
+explanatory register for one speaker: whole sentences, no slogans, and each
+scene leading into the next. It runs to 420 words, which is about 2:54 at a
+speaking pace of 145 words a minute; the hard limit is 3:00. It goes with the shots in
 [video-script.md](video-script.md), which names the capture in `video/clips/`
 for each scene.
 
@@ -16,64 +14,63 @@ Windows 11 desktop: one guest, idle PC (the quiet-machine run of 2026-12-01).
 Never say "proved", "certified" or "guaranteed". Say what was checked and
 against what.
 
-## Scene 1 — the problem (0:00–0:24)
+## Scene 1 — the problem (0:00–0:27)
 
-Picture someone asleep in a hospital bed with an infusion pump beside them,
-and the line to their arm gets kinked. What protects them is an alarm, and
-whether it sounds in time comes down to one sentence in a requirements
-document. I built Rulesmith to turn a sentence like that into something that
-watches the pump while it runs.
+In the requirements for an open infusion pump, one clause states that a downstream
+occlusion alarm shall be triggered if the pressure exceeds ten psi. The sentence does
+not say how quickly the alarm must sound, and for a sleeping patient whose line has
+become kinked that omission matters. Rulesmith converts a sentence like this into a
+monitor that checks the pump while it is running.
 
-*The patient is an illustration, not a reported case. Nothing here is measured.*
+*The patient is an illustration, not a reported case. Nothing here is measured. The clause is
+Open PCA Pump requirement R7.2.0(5); `evidence/demo-drafted-rule.txt` shows the same text (ten psi).*
 
-## Scene 2 — from sentence to C (0:24–1:06)
+## Scene 2 — from sentence to C (0:27–1:07)
 
-Here is a real one from the Open PCA Pump requirements, which says an
-occlusion alarm shall be triggered when the pressure goes above ten psi. It
-never says how quickly, so when the model drafts the rule it picks one second
-and writes that down as an assumption. Since most of us judge examples better
-than formulas, Rulesmith draws six short timelines for you to approve,
-including one where the alarm arrives a single step late and has to fail.
-After that an ordinary generator with no AI writes the C, which here
-needs a hundred and sixteen bytes of fixed state.
+A model drafts a formal rule from the sentence and records an assumption wherever the
+text is silent; here it chose an alarm latency of one second and marked it as assumed.
+Because examples are easier to judge than formulas, Rulesmith then draws six timelines
+for an engineer to approve, including one in which the alarm arrives a single step late
+and must fail. An ordinary generator with no AI then writes the C code, which needs 116
+bytes of fixed state. This demonstration replays a saved model reply, so no model call
+is made.
 
 *Source: `evidence/demo-drafted-rule.txt` (the sentence, "alarm_latency = 1s
 (assumed)", 6 of 6 timelines, state 116 bytes). The sentence is t16 in
 `host/eval/translation_check/sentences.v2.json`.*
 
-## Scene 3 — live on QNX (1:06–1:36)
+## Scene 3 — live on QNX (1:07–1:40)
 
-So let me show you that monitor on QNX. It lives inside a resource manager,
-which means the rule shows up as a file you can read to get the current
-verdict. I'm starting a watcher, and then a simulated pump that blocks its
-line and never raises the alarm. One second after the pressure crosses the
-limit the verdict changes to violated, the watcher hears right away, and the
-system log records which rule broke and when.
+The generated monitor was then run on QNX. It lives inside a resource manager, a server
+process that presents itself as a file, so the current verdict can be read from a path.
+A watcher is started, followed by a simulated pump that blocks its line and never raises
+the alarm. About one second after the pressure crosses the limit, the verdict changes to
+violated, the watcher is notified, and the system log records which rule was broken and
+when.
 
 *Source: `evidence/demo-drafted-rule.txt` (broken at tick 1974, reported at
 tick 2075, 10 ms ticks; the log line).*
 
-## Scene 4 — what is QNX-specific (1:36–2:01)
+## Scene 4 — what is QNX-specific (1:40–2:10)
 
-Nearly all of that is QNX doing the work. The file comes from the path
-namespace, the steps come from timer pulses at a fixed real-time priority,
-the watcher uses ionotify, and the log is slogger2. The guest taught me that
-QNX timers fire on the clock tick, so the monitor now steps by the
-clock and counts every late step.
+QNX supplies most of this. The file comes from the path namespace, timer pulses at a
+fixed real-time priority drive the steps, the watcher is woken through ionotify, which
+delivers an event to a waiting process, and the log entry is written by slogger2, the
+QNX system logger. One finding changed the design: QNX timers fire on the clock tick, so
+the monitor now steps by the clock and counts every late step.
 
 *Source: `evidence/pidin.txt` (one thread, priority 30f); `docs/design.md` §6.2.*
 
-## Scene 5 — the measured numbers (2:01–2:47)
+## Scene 5 — the measured numbers (2:10–2:54)
 
-So how much did I actually check? I replayed seventy thousand four
-hundred traces through the monitor built on my machine and the same code
-built for QNX, more than seventy-six million ticks, and the verdicts never
-differed. On an idle PC, a minute at a thousand steps a second had
-sixty-four steps run late, about one in a thousand, and nothing on the host
-explains them. That is QNX in a virtual machine, not device hardware. The
-plain English step has limits too, because on twenty real pump sentences fifteen drafts were usable
-and my first attempt only managed three. That is why a person approves the
-timelines, and why no AI runs on the device.
+Three checks were made. Seventy thousand four hundred traces, more than seventy-six
+million ticks, were replayed through the monitor built on the host computer and through
+the same code built for QNX, and the verdicts never differed. On an idle PC, a minute at
+a thousand steps a second included sixty-four late steps, about one in a thousand, which
+nothing on the host explains; this is a QNX virtual machine and not device hardware.
+Finally, of twenty real pump sentences, fifteen drafts were usable, whereas a first
+attempt produced only three, which is why a person approves the timelines and no AI runs
+on the device.
 
 *Sources: `evidence/qnx-equivalence.txt` (70,400 traces, 76,654,000 ticks,
 308 monitors, 0 differ); `evidence/timer-jitter-quiet.txt` (one guest, idle PC: late steps 64 of
@@ -82,13 +79,13 @@ timelines, and why no AI runs on the device.
 
 ## Rules for changing this text
 
-- Keep it sounding like a person talking: complete sentences, no lists read
-  aloud, no three-part slogans, and a spoken link from each scene to the
-  next.
+- Keep the formal, explanatory register: complete sentences, no first person,
+  no lists read aloud, no three-part slogans, and a spoken link from each
+  scene to the next.
 - A number changes here only after the file it comes from changes.
 - Both translation attempts stay together: never "fifteen of twenty" without
   the first attempt's three.
-- "QNX in a virtual machine" stays next to the late-step counts.
+- The words "a QNX virtual machine" stay next to the late-step counts.
 - The demo in scenes 2 and 3 replays a saved model reply, and the capture
   says so on screen ("no model is called"). Do not call it a live
   translation.
