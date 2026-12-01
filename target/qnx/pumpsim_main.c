@@ -78,7 +78,7 @@ static int signal_index(const char *line, const char *name)
 static void usage(void)
 {
     fprintf(stderr, "usage: pumpsim --rule <name> --fault occlusion|alarm-missing|alarm-late|none "
-                    "--at <dur> --for <dur>\n");
+                    "--at <dur> --for <dur> [--pressure <signal>] [--alarm <signal>]\n");
 }
 
 static double seconds(uint64_t us)
@@ -92,6 +92,8 @@ int main(int argc, char **argv)
     const char *fault_text = NULL;
     const char *at_text = NULL;
     const char *for_text = NULL;
+    const char *pressure_name = "pressure";
+    const char *alarm_name = "alarm";
     char path[PATH_MAX_BYTES];
     char status[STATUS_MAX];
     static ps_state_t state;
@@ -124,6 +126,10 @@ int main(int argc, char **argv)
             at_text = argv[i + 1];
         } else if (strcmp(argv[i], "--for") == 0) {
             for_text = argv[i + 1];
+        } else if (strcmp(argv[i], "--pressure") == 0) {
+            pressure_name = argv[i + 1];
+        } else if (strcmp(argv[i], "--alarm") == 0) {
+            alarm_name = argv[i + 1];
         } else {
             usage();
             return 2;
@@ -160,10 +166,10 @@ int main(int argc, char **argv)
         fprintf(stderr, "pumpsim: read %s: %s\n", path, strerror(errno));
         return 1;
     }
-    sig_pressure = signal_index(status, "pressure");
-    sig_alarm = signal_index(status, "alarm");
+    sig_pressure = signal_index(status, pressure_name);
+    sig_alarm = signal_index(status, alarm_name);
     if (sig_pressure < 0 || sig_alarm < 0) {
-        fprintf(stderr, "pumpsim: %s has no pressure and alarm signals: %s", path, status);
+        fprintf(stderr, "pumpsim: %s has no %s and %s signals: %s", path, pressure_name, alarm_name, status);
         return 1;
     }
 
