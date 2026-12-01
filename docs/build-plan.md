@@ -2,7 +2,8 @@
 
 32 tasks: 21 [MAC], 11 [WIN]. Done: 19 of 21 [MAC], 11 of 11 [WIN]. The two
 open tasks are M-20 (build the video from the captures in `video/clips/`)
-and M-21 (submit).
+and M-21 (submit). The one open item of the QNX phase is the quiet-machine
+timer rerun (Status, "Still to do").
 
 ## Status: resume here (2026-11-30, end of the QNX phase)
 
@@ -25,7 +26,8 @@ Everything in this list was run, and the output is in the file named.
   `evidence/day1-probes.txt`, `evidence/day1-probes-output.txt`.
 - **Tests on QNX**: the C runtime and pump simulator tests, cross-built and
   run on the guest: 169/169 and 4064/4064 (`evidence/qnx-tests.txt`).
-- **`rulesmithd` on the guest** (W-7, W-9, W-10): three rules served under
+- **`rulesmithd` on the guest, as an ordinary user** (W-7, W-9, W-10; all
+  scripts start it with `-u 1000:1000`): three rules served under
   `/dev/rulesmith/`; a good write exits 0, a wrong name or value exits 1
   with "Invalid argument"; `rswatch` printed `PENDING -> SAT`, `SAT -> VIOL`
   about 3 s after the fault began (5.56 s into the pump run: its first high
@@ -38,25 +40,76 @@ Everything in this list was run, and the output is in the file named.
   traces, 76,654,000 ticks, 308 generated monitors; the two builds and the
   TypeScript streaming monitor gave the same verdict at every tick, 0
   differ (`evidence/qnx-equivalence.txt`).
-- **1 ms timer** (W-8, development numbers, five other guests running on the
-  PC): `p5_timer`, 60,000 gaps, idle guest mean 1006.4 µs, p99 1292, max
-  7889, 117 over 2 ms; loaded guest mean 1000.2, p99 1049, max 2000, 1 over
-  2 ms. `rulesmithd` steps that ran a tick late: 20 in 60,006 idle, 1 in
-  60,648 loaded (`evidence/timer-jitter.txt`, `media/timer-gaps.csv`). These
-  move a lot from run to run on this shared PC (idle overruns were 80 and 20
-  in two runs an hour apart). Inferred, not shown: the idle guest does worse
-  than the loaded one because the host deschedules an idle virtual CPU.
-- **A rule drafted from a real requirement runs on QNX**: sentence t16 (Open
-  PCA R7.2.0(5)), the model reply saved on 2026-11-30 and replayed with no
-  model call, six timelines, generated C, qcc, `rulesmithd-demo` on the
-  guest, `SAT -> VIOL` one second after the pressure crossed 10 psi
-  (`evidence/demo-drafted-rule.txt`).
-- **Captures for the video** (W-12): four asciinema casts with plain-text
+- **1 ms timer** (W-8): three development runs are kept side by side, all
+  on QNX 8.0 in a QEMU/KVM guest with other guests running on the same PC
+  (`scripts/qnx/measure.sh`). `p5_timer` (60,000 gaps; mean / p99 / max in
+  µs, gaps over 2 ms) and `rulesmithd` steps that ran a tick late:
+
+  | Run | Other guests | p5_timer idle | p5_timer loaded | Late steps idle | Late steps loaded |
+  |---|---|---|---|---|---|
+  | 1 `evidence/timer-jitter-run1.txt` | 5 | 1006.4 / 1292 / 7889, 117 | 1000.2 / 1049 / 2000, 1 | 20 of 60,006 | 1 of 60,648 |
+  | 2 `evidence/timer-jitter-run2.txt` | 7 | 1012.2 / 1673 / 5131, 268 | 1018.8 / 1799 / 7354, 338 | 85 of 60,007 | 448 of 60,646 |
+  | 3 `evidence/timer-jitter.txt` | 6 | 1000.4 / 1088 / 3023, 8 | 1000.3 / 1029 / 2940, 5 | 15 of 60,006 | 5 of 60,609 |
+
+  Late steps ranged from 1 to 448 per about 60,000, under 1% (0.74%) in the
+  worst run. **To be replaced by the quiet-machine run.** (`media/timer-gaps.csv`,
+  `-run1.csv` and `-run2.csv` hold the gap histograms; `media/overruns.csv`
+  the late-step counts.) What was measured about the long gaps: with one busy
+  loop per virtual CPU so that the virtual CPUs never halt
+  (`scripts/qnx/idle-test.sh`; `evidence/timer-idle-test.txt` and
+  `timer-idle-test-run2.txt`, two runs of five rounds, 200,000 gaps per
+  case), the p99 gap was lower in 8 of 10 rounds (1056 to 1093 µs against
+  1099 to 1240 in the same rounds), but gaps over 2 ms still happened (289 and 184 with the
+  loops, 74 and 138 idle) and came in bursts that hit both cases. The cause on
+  the host was not identified. QEMU's `-overcommit cpu-pm=on`, the switch
+  that stops the guest halting a virtual CPU, cannot run under this PC's
+  nested KVM: "KVM: entry failed, hardware error 0x0", the guest never starts
+  (`evidence/timer-idle-test-cpu-pm.txt`). `measure.sh` now samples the host
+  once a second beside the guest run (`scripts/qnx/hostwatch.sh`,
+  `attribute.sh`); `evidence/timer-jitter-hostlog.txt` is one development
+  run that shows it working. A fourth development run, made only to test the host log
+  (`evidence/timer-jitter-hostlog.txt`, `timer-jitter-hostlog-host.csv`, host load
+  average about 6, four other guests), is inside the same range: idle 353 late
+  steps of 60,413 (0.58%), loaded 106 of 60,405 (0.18%); `p5_timer` idle 189 gaps
+  over 2 ms, loaded 8. The log lists every second that held a late event next
+  to the host's steal and irq ticks, busy share, load average, the CPU of this
+  guest's QEMU and its two busiest threads, and the CPU of the other QEMUs.
+  What it showed in this run: steal read 0 in every second; the host's busy
+  share was 26.6% in the idle `p5_timer` seconds with a gap over 2 ms against
+  19.4% in the others, and 23.7% against 21.4% when loaded, 26.0% against 23.5%
+  for the idle late steps and 36.7% against 36.8% for the loaded ones; the
+  guest's own QEMU used more CPU in the late seconds of the idle phases (25%
+  against 11%), which fits the catch-up work after a late step and cannot be told
+  from a cause. So in this run no single host-side figure separated the late
+  seconds; the quiet-machine run, with the other guests stopped, is the one that
+  can.
+- **`rulesmithd` does not run as root**: started by root with `-u 1000:1000`
+  it keeps `PROCMGR_AID_PATHSPACE` only (and `PROCMGR_AID_PRIORITY` above
+  priority 63), then becomes uid 1000 before it creates anything. `pidin`
+  shows uid, euid and suid 1000; the same user without the ability is refused
+  by `resmgr_attach`; priority 63 works without `PRIORITY` and 64 does not
+  (`evidence/unprivileged.txt`, design.md §6.1).
+- **Two rules drafted from real requirements run on QNX**: sentence t16
+  (Open PCA R7.2.0(5)), the occlusion alarm, and sentence t15 (R6.4.0(8)),
+  "if the pump gets overheated to more than 55 C, the pump shall issue an
+  pump overheated alarm". Each: the model reply saved on 2026-11-30 and
+  replayed with no model call, six timelines, generated C, qcc,
+  `rulesmithd-demo` on the guest. t16: `SAT -> VIOL` one second after the
+  pressure crossed 10 psi; t15 (116 bytes, 6 of 6 timelines): the pump heats
+  from about 38 C to 62 C with a late alarm, `rswatch` prints `SAT -> VIOL`
+  and then `VIOL -> SAT` when the alarm sounds, and slogger2 names
+  `pump_overheat_alarm` (`evidence/demo-drafted-rule.txt`,
+  `video/clips/05-second-requirement.txt`). How the two were chosen is under
+  "Disclosed facts".
+- **Captures for the video** (W-12): five asciinema casts with plain-text
   transcripts in `video/clips/`, chart data in `media/`, narration in
   [voiceover-script.md](voiceover-script.md).
 - **Host gate in WSL2**: `make test` exits 0 with typecheck clean, TS 83/83,
-  Py 10/10, C 169/169 and 4064/4064 (run at b03781e; only `target/qnx` and
-  docs changed after it, and `make test-c` was rerun after the change).
+  Py 10/10, C 169/169 and 4064/4064 (run again on 2026-12-01 at 9b04a1b plus the
+  documentation and script changes of the final session, which touch no code
+  under `host/`, `target/` or `tests/`). On the guest the same session ran
+  `test_runtime` 169/169 and `test_pumpsim` 4064/4064 (`evidence/qnx-tests.txt`
+  holds the earlier full run).
 
 One bug found on the guest and fixed: `rulesmithd` booked timer jitter as
 overruns (5,396 in 60,606 ticks in one loaded run, while the timer probe
@@ -66,14 +119,21 @@ flapped 0, 2, 0, 2. Fix and explanation: design.md §6.2, commit 4b98d62.
 
 **Still to do**
 
-1. Repeat the timer measurement on a quiet machine: with no other guest
-   running, `scripts/qnx/deploy.sh && scripts/qnx/measure.sh quiet` (about 5
-   minutes; writes `evidence/timer-jitter-quiet.txt` and
-   `media/timer-gaps-quiet.csv`). Then replace the two late-step counts in
-   the voiceover, the form and the README with the quiet ones.
-2. M-20: build the video from `video/clips/`, `media/` and
-   `docs/voiceover-script.md`.
-3. M-21: submit. The repo is private; publishing it needs the owner's yes.
+One open item of this phase, done by the coordinator on a quiet PC (the
+numbers cannot be produced while other guests are running): repeat the
+timer measurement with no other guest running, and record clip 03 again.
+
+```
+scripts/qnx/deploy.sh && scripts/qnx/measure.sh quiet && scripts/qnx/record.sh 03
+```
+
+It writes `evidence/timer-jitter-quiet.txt`,
+`evidence/timer-jitter-quiet-host.csv` (the host log, so each late step can
+be attributed) and `media/timer-gaps-quiet.csv`. Then replace the three
+development runs in the voiceover (scene 5), the form, the README and
+`media/overruns.csv` with the quiet ones
+([windows-runbook.md](windows-runbook.md) section 7). M-20 (build the video)
+and M-21 (submit) are later tasks of the plan, in the tables below.
 
 To rerun the host gate in WSL2: `make test PYTHON_BOOT="$(~/.local/bin/uv
 python find 3.12)"` with an official Node 23.6+ first on `PATH` (Ubuntu's
@@ -101,7 +161,7 @@ per rule; `make diff-full` on **10,000**, written to `evidence/diff-full.txt`.
 | Check | Result |
 |---|---|
 | `make typecheck` | clean (`tsc --noEmit`) |
-| `make test-ts` | 75/75 tests (81/81 in WSL on 2026-11-30, after 6 new tests) |
+| `make test-ts` | 75/75 tests (83/83 in WSL on 2026-12-01, after 8 new tests) |
 | `make test-py` | 10/10 tests |
 | `make test-c` | 169/169 runtime checks, 4064/4064 pump simulator checks |
 | `make diff-full` (10,000 traces per rule) | 0 disagreements, DONE in 41.6 min (2026-11-29; limits raised for a low-memory Mac) |
@@ -158,7 +218,7 @@ All eleven are done (2026-11-30). The plan named a VMware guest; the guest that 
 | W-8 | Measure 1 kHz timer behavior, idle and under load, against our own bound | `evidence/timer-jitter.txt` | File holds min, mean, p99 and max interval over 60,000 ticks, both cases, plus `overruns=` from the status line. Report it against our bound (a step is late only if it misses the next 1 ms tick, counted as an overrun), not as a bare QNX timing number, and say "QEMU/KVM guest" next to the first number. **Done 2026-11-30:** `scripts/qnx/measure.sh` wrote the file, with p50 and p99.9 as well; "QEMU/KVM guest" is in its header; development numbers, quiet-machine rerun open (Status) |
 | W-9 | Pulse demo: `rswatch` prints every verdict change | `evidence/rswatch.txt` | With `pumpsim --fault alarm-missing` running, `rswatch` prints `PENDING -> SAT` at start, then `SAT -> VIOL` about 3 s after the fault begins (the 2 s hold, then the 1 s deadline must run out before the verdict is final). **Done 2026-11-30:** `PENDING -> SAT tick=1001`, `SAT -> VIOL tick=7562`, `VIOL -> SAT tick=15544`, then the late alarm `SAT -> VIOL tick=41974`, `VIOL -> SAT tick=42474`; two watchers printed the same |
 | W-10 | `slog2info` shows the violation line | `evidence/slog2info.txt` | `slog2info \| grep "rule occlusion_alarm broken at tick"` prints a line with the window and the recent inputs. **Done 2026-11-30:** the line is in `evidence/slog2info.txt`, read with `slog2info -b rulesmithd` |
-| W-12 | Record the video footage on the guest | raw footage outside the repo | Every shot in `docs/video-script.md` captured; editing is M-20. **Done 2026-11-30:** captured as terminal recordings, in the repo: `video/clips/01`–`04` (`.cast` and `.txt`) by `scripts/qnx/record.sh`; shots are mapped in `docs/video-script.md`. The animated video itself is M-20 |
+| W-12 | Record the video footage on the guest | raw footage outside the repo | Every shot in `docs/video-script.md` captured; editing is M-20. **Done 2026-11-30:** captured as terminal recordings, in the repo: `video/clips/01`–`05` (`.cast` and `.txt`) by `scripts/qnx/record.sh`; shots are mapped in `docs/video-script.md`. The animated video itself is M-20 |
 
 ## Schedule (planned backward from the deadline)
 
@@ -175,30 +235,41 @@ If the Windows phase starts earlier, keep the order and pull the dates in.
 If it starts later than Dec 5, drop the idle-vs-load split in W-8 and show
 only `occlusion_alarm` on the guest, in that order.
 
-## Known gaps
+## Disclosed facts
+
+Each is measured and explained; none is open work.
 
 - Every QNX number comes from a virtual machine (QEMU/KVM nested under
-  Hyper-V) on a desktop PC that was running four other guests. The timer
-  numbers are development numbers until the quiet-machine run is done, and
-  even then they are not device-hardware numbers.
+  Hyper-V) on a desktop PC that was running other guests. The timer numbers
+  are development numbers until the quiet-machine run is done, and even then
+  they are not device-hardware numbers. The long timer gaps happen with the
+  virtual CPUs never halting too; their cause on the host was not identified
+  (Status, 1 ms timer).
 - The questions the Mac phase left open were answered on the guest:
   `iofunc_notify` followed by a one-part reply works; the default read and
   notify handling needed no separate 64-bit handlers for `cat`, `echo`,
   `ionotify` and `devctl` clients; two watchers on one rule both get every
   change; the timer's pulse needs no `MsgRegisterEvent`; and `instant = tick
-  − 1 − D` in the status line matches the tick in the violation line. qcc
+  - 1 - D` in the status line matches the tick in the violation line. qcc
   accepts `-ffp-contract=off`.
 - `watchdog_alarm` reads `VIOL` from tick 0 when nothing feeds it, because
   inputs start at 0. That is the rule working (no heartbeat), but it is the
   first line in `slog2info` and should not be mistaken for a fault.
-- `rulesmithd` runs as root; dropping root with `procmgr_ability` is not
-  done.
+- `rulesmithd` runs as uid 1000 with one kept ability, so its device files are
+  mode 0660 owned by that user: clients must be root or uid/gid 1000 (the
+  demo clients run as root). A system with a security policy would use
+  `secpol_resmgr_attach()`; that was not tried here.
 - The host-against-QNX comparison shows the two builds of the generated C
   agree with each other and with the TypeScript monitor on the traces that
-  were run. It is a test on 70,400 traces, not a proof.
-- The demo rule from a real requirement replays one saved model reply (t16,
-  usable as drafted). It is one of the 15 good drafts, chosen because the
-  pump simulator can drive it; it is not a random pick.
+  were run. It is a test on 70,400 traces, not a proof. `pump_overheat_alarm`
+  is not in that comparison (so the totals stay 70,400 traces and 308
+  monitors); it ran on the guest in its own demo.
+- The two demo sentences were not picked at random. Of the 15 usable drafts,
+  t16 and t15 are the two whose signals are one real-valued measurement and
+  one alarm flag, which is what the pump simulator can drive; both have the
+  same shape (a threshold, then an alarm within an assumed 1 s). The other
+  13 need signals the simulator does not have (key presses, battery,
+  reservoir, bolus state), so they were not run on QNX.
 - The Makefile assumes a POSIX shell, `make`, a C compiler and
   `.venv/bin/python`. Under WSL2 this holds and is where the build runs. On
   native Windows there is no `make` or compiler.

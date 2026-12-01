@@ -103,10 +103,11 @@ the guest, and writes `evidence/day1-probes-output.txt`, `qnx-tests.txt`,
 To do the demo by hand, open three ssh sessions (`qnx-guest.sh ssh
 rulesmith`) and `cd /data/rs`:
 
-Session A, the monitor (root, SCHED_FIFO priority 30):
+Session A, the monitor (started as root, it becomes uid 1000 before it
+creates anything; SCHED_FIFO priority 30):
 
 ```
-./rulesmithd -p 30 &
+./rulesmithd -p 30 -u 1000:1000 &
 ls /dev/rulesmith
 cat /dev/rulesmith/occlusion_alarm
 echo "pressure=5" > /dev/rulesmith/occlusion_alarm
@@ -163,23 +164,36 @@ About five minutes. It writes `evidence/timer-jitter.txt` and
 priority 30, idle and with one busy loop per virtual CPU, and the number of
 steps `rulesmithd` ran a whole tick late over 60,000 ticks, idle and loaded.
 
-**The committed numbers are development numbers**: they were taken while
-four other QEMU guests and their builds were running on the same PC. For the
-numbers that go in the video and the form, the coordinator runs this once
-more with only this guest up:
+**The committed numbers are development numbers**: three runs are kept side
+by side (`evidence/timer-jitter-run1.txt`, `timer-jitter-run2.txt`,
+`timer-jitter.txt`), all taken while four to seven other QEMU guests and their
+builds were running on the same PC. While it runs, the script also samples the
+host once a second (`scripts/qnx/hostwatch.sh`: steal and irq ticks of the
+WSL2 CPUs, busy share, load average, the CPU of this guest's QEMU process and
+its two vCPU threads, the CPU of every other QEMU) into
+`evidence/timer-jitter-<label>-host.csv`, and prints each second that held a
+gap over 2 ms or a late step next to the host sample for that second
+(`scripts/qnx/attribute.sh`; the alignment is a few tenths of a second). The
+file `evidence/timer-jitter-hostlog.txt` is one development run that shows
+this working.
+
+For the numbers that go in the video and the form, the coordinator runs this
+once more with only this guest up. This is the one command:
 
 ```
 qnx-guest.sh status                 # stop every guest except rulesmith
 qnx-guest.sh start rulesmith 2304   # if it is not running
-cd ~/qnx/rulesmith && source ~/qnx800/qnxsdp-env.sh
-scripts/qnx/deploy.sh && scripts/qnx/measure.sh quiet
+cd ~/qnx/rulesmith && source ~/qnx800/qnxsdp-env.sh && export PATH=$HOME/bin:$PATH
+scripts/qnx/deploy.sh && scripts/qnx/measure.sh quiet && scripts/qnx/record.sh 03
 ```
 
-That writes `evidence/timer-jitter-quiet.txt` and
-`media/timer-gaps-quiet.csv` next to the development files. Then replace the
-timer numbers in [voiceover-script.md](voiceover-script.md),
-[video-script.md](video-script.md), [submission-form.md](submission-form.md)
-and the README with the quiet ones, and say which file they come from.
+That writes `evidence/timer-jitter-quiet.txt`,
+`evidence/timer-jitter-quiet-host.csv` and `media/timer-gaps-quiet.csv` next
+to the development files, and records clip 03 again so that its overrun count
+comes from the quiet machine. Then replace the timer numbers in
+[voiceover-script.md](voiceover-script.md), [video-script.md](video-script.md),
+[submission-form.md](submission-form.md) and the README with the quiet ones,
+and say which file they come from.
 
 ## 8. Video captures (W-12)
 
@@ -187,7 +201,7 @@ and the README with the quiet ones, and say which file they come from.
 scripts/qnx/record.sh
 ```
 
-Records the four scenes of `scripts/qnx/demo.sh` with asciinema into
+Records the five scenes of `scripts/qnx/demo.sh` with asciinema into
 `video/clips/NN-name.cast`, each with a plain-text transcript
 `NN-name.txt`. Play one with `asciinema play video/clips/02-qnx-catches-violation.cast`.
 The shot list is in [video-script.md](video-script.md) and the narration in
@@ -203,7 +217,7 @@ Both results are in `evidence/translation-check.txt` and
 replays them:
 
 ```
-make qnx-demo      # drafts the demo rule from the saved reply for sentence t16
+make qnx-demo      # drafts the two demo rules from the saved replies for sentences t16 and t15
 ```
 
 ## 10. Before recording or submitting
