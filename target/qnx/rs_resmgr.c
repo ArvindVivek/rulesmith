@@ -134,12 +134,24 @@ static int on_tick(message_context_t *ctp, int code, unsigned flags, void *handl
 {
     rs_rule_t *r = handle;
     uint64_t now = clock_gettime_mon_ns();
-    uint64_t due = (now - r->start_ns) / r->period_ns;
+    uint64_t elapsed = now - r->start_ns;
+    uint64_t due = elapsed / r->period_ns;
     uint32_t steps = 0;
 
     (void)ctp;
     (void)code;
     (void)flags;
+    /* Timer pulses arrive on the system clock tick, whose phase against
+       start_ns is arbitrary and (measured on the 8.0 guest) drifts slowly.
+       When that phase sits just before a period boundary, jitter of a few
+       microseconds would make the count below go 0, 2, 0, 2 and every "2"
+       would be booked as an overrun although nothing ran a tick late. So a
+       pulse that comes within half a period before its tick is due steps it
+       now; a pulse with nothing due and less than half a period gone (a
+       queued pulse after a catch-up) still does nothing. */
+    if (due == r->rt.tick && elapsed % r->period_ns >= r->period_ns / 2u) {
+        due++;
+    }
     while (r->rt.tick < due && steps < RS_MAX_CATCHUP) {
         rs_runtime_tick(&r->rt);
         steps++;
