@@ -1,0 +1,150 @@
+Rulesmith: 1 ms timer behavior on the QNX guest (hostlog numbers)
+Run 2026-12-01T06:44:57Z at commit 9b04a1b (with uncommitted changes) by scripts/qnx/measure.sh hostlog
+QNX guest: QNX rulesmith 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+           QEMU 10.2.1 with KVM, inside WSL2 (6.6.87.2-microsoft-standard-WSL2) on Windows 11, so KVM is nested under Hyper-V;
+           CPU:X86_64 Release:8.0.0 FreeMem:854MB/1023MB BootTime:Dec 01 06:34:31 UTC 2026; 2 virtual CPUs
+Other QEMU guests running on the same PC during this run: 4 (budgetd ntoflame scratch valkey-qnx )
+This is a virtual machine on a desktop PC, not device hardware. Read every number as "QNX 8.0 in a QEMU/KVM
+guest"; the host can take the virtual CPU away at any time, which no guest priority can prevent.
+
+1. p5_timer: gaps between 60000 pulses of a 1 ms CLOCK_MONOTONIC timer, SCHED_FIFO priority 30
+  idle guest:   ./p5_timer -n 60000 -p 30
+    p5_timer: period_us=1000 ticks=60000 min_us=15 mean_us=1009.4 p99_us=1558 max_us=5364 late_over_2ms=189
+    gaps=60000 min_us=15 p50_us=999 mean_us=1009.4 p99_us=1558 p99.9_us=2603 max_us=5364
+    within 50 us of 1 ms: 75.11%; within 100 us: 87.82%; over 1.5 ms: 688; over 2 ms: 189
+  gaps over 2 ms by second of the run, with the host at that moment:
+    second  events  | host at that second: steal irq busy% load1 guest_cpu thread1 thread2 others_cpu | largest of +-1 s: steal guest_cpu others_cpu
+         1       4  |     0   32  46.3  6.66        40    21    18        389 |     0        40        407
+         2       1  |     0   48  43.5  6.66        19    13     6        355 |     0        40        389
+         3       3  |     0   48  38.7  6.93        19    13     6        253 |     0        19        355
+         5       3  |     0    5  39.7  6.93        19    13     5        300 |     0        22        373
+         6       3  |     0   13  44.9  6.93        22    15     6        373 |     0        29        400
+         7      10  |     0    6  27.6  6.70        29    22     7        400 |     0        29        419
+         8       6  |     0   10  24.6  6.70        28    21     7        419 |     0        29        419
+         9       5  |     0    8  20.7  6.70        25    19     6        393 |     0        28        419
+        11       2  |     0    1  16.1  6.70        10     7     3        286 |     0        13        328
+        25       3  |     0    9  25.2  5.96        13     9     4        497 |     0        13        497
+        28       1  |     0    7  22.8  5.88        10     8     3        441 |     0        11        453
+        29       5  |     0    0  26.4  5.88        11     6     3        435 |     0        20        528
+        30       2  |     0    3  26.3  5.88        20    16     5        528 |     0        29        611
+        31       4  |     0    3  26.8  5.88        29    21     8        611 |     0        29        637
+        32       4  |     0    5  27.3  5.88        27    20     7        637 |     0        29        637
+        33       6  |     0    6  25.6  5.97        27    20     7        555 |     0        35        637
+        34       8  |     0    8  22.3  5.97        35    27     8        507 |     0        35        555
+        35      13  |     0    3  22.9  5.97        33    25     9        510 |     0        40        564
+        36      17  |     0    3  24.8  5.97        40    30    10        564 |     0        42        564
+        37      18  |     0   12  25.4  5.97        42    32    11        546 |     0        43        564
+        38      25  |     0    0  22.6  5.89        43    31    11        528 |     0        43        546
+        39      16  |     0   18  25.6  5.89        43    32    12        535 |     0        43        535
+        40      14  |     0    2  24.2  5.89        43    31    11        531 |     0        43        535
+        41       9  |     0    5  24.2  5.89        34    24     9        534 |     0        43        643
+        45       3  |     0   10  22.6  5.98        11     8     3        524 |     0        12        526
+        48       1  |     0    9  17.5  5.98        10     7     3        352 |     0        11        509
+        53       1  |     0   15  22.8  5.90        11     8     3        526 |     0        13        529
+        54       1  |     0   19  23.3  5.90        13     9     3        523 |     0        13        526
+        60       1  |     0    9  10.6  5.59         9     6     3        225 |     0         9        233
+    seconds with a late event: 29 of 61 (189 events in all)
+    mean host values, seconds with a late event vs the others: steal 0.0 vs 0.0; busy% 26.6 vs 19.4; rulesmith QEMU cpu 25 vs 11; other QEMU cpu 458 vs 389
+  loaded guest (2 busy loops at priority 10):   ./p5_timer -n 60000 -p 30
+    p5_timer: period_us=1000 ticks=60000 min_us=222 mean_us=1000.4 p99_us=1064 max_us=2841 late_over_2ms=8
+    gaps=60000 min_us=222 p50_us=1000 mean_us=1000.4 p99_us=1064 p99.9_us=1217 max_us=2841
+    within 50 us of 1 ms: 96.79%; within 100 us: 99.55%; over 1.5 ms: 30; over 2 ms: 8
+  gaps over 2 ms by second of the run, with the host at that moment:
+    second  events  | host at that second: steal irq busy% load1 guest_cpu thread1 thread2 others_cpu | largest of +-1 s: steal guest_cpu others_cpu
+         1       1  |     0   10  27.7  5.58       201   100   100        433 |     0       201        436
+         3       1  |     0    2  19.1  5.69       200   100   100        263 |     0       200        344
+        10       3  |     0   16  22.3  5.56       200   100   100        289 |     0       201        443
+        12       1  |     0    4  25.4  5.51       200    99    99        372 |     0       201        443
+        22       1  |     0   20  25.6  5.67       200   100    99        393 |     0       200        447
+        43       1  |     0   17  22.0  5.19       201   100    99        295 |     0       201        512
+    seconds with a late event: 6 of 61 (8 events in all)
+    mean host values, seconds with a late event vs the others: steal 0.0 vs 0.0; busy% 23.7 vs 21.4; rulesmith QEMU cpu 200 vs 200; other QEMU cpu 341 vs 291
+
+2. rulesmithd -p 30 -u 1000:1000 (not root): steps of the 1 ms rule (occlusion_alarm) that ran a whole tick late, from the status line
+   Our bound: a step is late only if it misses the next 1 ms tick; rulesmithd catches up and counts it.
+  idle guest:
+    ticks=60413 overruns=353 (0.584% of steps ran a tick late; status before: tick=2004 overruns=1, after: tick=62417 overruns=354)
+  late steps by second of the run, with the host at that moment:
+    second  events  | host at that second: steal irq busy% load1 guest_cpu thread1 thread2 others_cpu | largest of +-1 s: steal guest_cpu others_cpu
+         2       1  |     0    0  17.5  5.41        11     7     2        327 |     0        11        327
+         3       1  |     0    5  17.4  5.41        10     7     3        319 |     0        11        432
+         6       9  |     0    5  25.6  5.38        10     8     2        616 |     0        11        616
+         7       2  |     0   13  22.8  5.38        11     7     3        534 |     0        11        616
+         8       1  |     0    9  22.4  5.38        11     8     3        533 |     0        11        534
+         9       5  |     0    4  21.4  5.35         9     7     3        512 |     0        11        533
+        10       2  |     0   10  22.1  5.35        11     8     3        524 |     0        11        524
+        11       1  |     0   17  22.5  5.35        11     8     3        512 |     0        11        524
+        12       1  |     0    3  21.6  5.35        10     7     3        520 |     0        11        520
+        13       1  |     0   19  22.5  5.35        11     7     2        517 |     0        11        520
+        15       1  |     0    3  13.2  5.32        10     7     2        315 |     0        11        428
+        18       1  |     0    4  22.1  5.32         9     8     3        514 |     0        11        514
+        21       1  |     0   11  22.6  5.29        10     7     3        514 |     0        12        515
+        24       2  |     0   11  25.8  5.29        12     8     3        527 |     0        13        527
+        25       2  |     0   21  27.1  5.35        13     9     5        524 |     0        13        586
+        26       2  |     0   17  29.8  5.35        13     8     3        586 |     0        14        619
+        27       9  |     0    8  31.5  5.35        14    10     5        619 |     0        14        619
+        28       4  |     0    6  29.5  5.35        12     9     4        532 |     0        14        619
+        30       1  |     0   14  23.5  5.40        12     8     3        525 |     0        13        528
+        32       3  |     0   16  21.2  5.40        14    10     4        423 |     0        14        464
+        33       3  |     0   16  19.8  5.40        13     8     5        434 |     0        14        509
+        34       3  |     0    7  22.4  5.37        13     9     4        509 |     0        13        515
+        37       1  |     0    9  23.2  5.37        11     7     3        513 |     0        12        514
+        39       1  |     0    7  25.4  5.50        12     8     4        583 |     0        14        704
+        40       1  |     0   43  31.9  5.50        14    10     4        704 |     0        17        704
+        41       5  |     0   33  32.7  5.50        17    13     6        699 |     0        17        704
+        43       6  |     0   26  29.9  5.50        14    10     5        642 |     0        15        689
+        44       6  |     0   19  30.7  5.70        15    11     5        689 |     0        15        699
+        45       6  |     0   28  31.2  5.70        13     9     4        699 |     0        16        699
+        47       3  |     0   36  32.5  5.70        16    11     6        699 |     0        16        699
+        48       3  |     0   18  30.6  5.70        14    10     4        685 |     0        16        705
+        50       7  |     0   25  31.9  5.88        15    11     5        704 |     0        15        705
+        52      10  |     0    9  27.8  5.88        12     8     3        645 |     0        13        645
+        53       2  |     0    5  21.7  5.88        10     7     3        508 |     0        12        645
+        54       1  |     0    3  22.2  5.88        10     6     3        519 |     0        11        707
+        55       1  |     0    8  30.2  5.97        11     8     3        707 |     0        14        716
+        57       1  |     0    3  32.1  5.97        14    10     5        722 |     0        34        730
+        58      79  |     0    3  33.6  5.97        34    25     9        730 |     0        42        730
+        59      72  |     0   13  34.3  5.97        42    33    10        728 |     0        44        746
+        60      92  |     0    7  33.5  5.98        44    33    11        746 |     0        44        746
+    seconds with a late event: 40 of 60 (353 events in all)
+    mean host values, seconds with a late event vs the others: steal 0.0 vs 0.0; busy% 26.0 vs 23.5; rulesmith QEMU cpu 14 vs 12; other QEMU cpu 571 vs 514
+  loaded guest (2 busy loops at priority 10):
+    ticks=60405 overruns=106 (0.175% of steps ran a tick late; status before: tick=2658 overruns=13, after: tick=63063 overruns=119)
+  late steps by second of the run, with the host at that moment:
+    second  events  | host at that second: steal irq busy% load1 guest_cpu thread1 thread2 others_cpu | largest of +-1 s: steal guest_cpu others_cpu
+         1       2  |     0   24  35.2  6.28       200   100   100        609 |     0       200        609
+         4       6  |     0    2  32.0  6.28       200   100   100        566 |     0       201        587
+         5       3  |     0   23  34.3  6.28       201   100   100        587 |     0       201        587
+         7       1  |     0    8  33.6  6.26       200   100   100        597 |     0       200        597
+        10       7  |     0   24  34.3  6.26       200   100   100        586 |     0       201        604
+        14       3  |     0   10  33.7  6.48       200   100   100        580 |     0       201        584
+        16       3  |     0   18  33.9  6.60       199   100    99        579 |     0       201        584
+        17       3  |     0   26  34.6  6.60       200   101   100        571 |     0       200        585
+        18       1  |     0   16  34.1  6.60       200   100   100        585 |     0       200        585
+        20       4  |     0   25  38.0  6.71       199   100   100        635 |     0       200        751
+        22       3  |     0   23  42.1  6.71       200   100   100        754 |     0       201        754
+        23       3  |     0   14  41.0  6.71       201   100    99        751 |     0       201        754
+        24       5  |     0    8  38.5  6.71       199   100   100        705 |     0       201        751
+        27       1  |     0   13  36.3  6.82       199   101   100        650 |     0       201        650
+        29       2  |     0    4  35.3  6.82       199   100   100        628 |     0       201        696
+        30       2  |     0    7  39.1  6.82       201   101   100        696 |     0       201        778
+        33       1  |     0    9  41.1  7.23       201   100   100        685 |     0       201        737
+        37       4  |     0   16  42.3  7.45       199    99    99        765 |     0       201        768
+        41       8  |     0   27  41.6  7.74       200   101   101        770 |     0       200        770
+        43       1  |     0   23  41.0  7.74       200   100    99        656 |     0       200        755
+        44       2  |     0   18  33.5  7.74       200   100   100        562 |     0       200        656
+        45       2  |     0   24  31.3  7.76       200   100    99        520 |     0       200        562
+        47       3  |     0   15  25.5  7.76       199   101   101        397 |     0       201        410
+        49       1  |     0    6  25.9  7.76       201   100   100        410 |     0       201        410
+        53       1  |     0    3  26.1  7.62       200   101   101        414 |     0       200        509
+        54       3  |     0   25  34.8  7.62       200   100   100        509 |     0       200        576
+        55       7  |     0   24  37.4  7.62       200    99    99        576 |     0       201        576
+        56       4  |     0   31  37.1  7.73       201   101   100        561 |     0       201        576
+        57       2  |     0   23  33.9  7.73       200   101   100        497 |     0       201        561
+        58       7  |     0   24  32.0  7.73       200   100   100        418 |     0       201        497
+        60      11  |     0   11  78.7  7.73       201   102   101        471 |     0       201        471
+    seconds with a late event: 31 of 60 (106 events in all)
+    mean host values, seconds with a late event vs the others: steal 0.0 vs 0.0; busy% 36.7 vs 36.8; rulesmith QEMU cpu 200 vs 200; other QEMU cpu 590 vs 605
+
+Host samples, one per second, with the phase marks: evidence/timer-jitter-hostlog-host.csv
+Gap histogram (20 us bins) for charts: media/timer-gaps-hostlog.csv
