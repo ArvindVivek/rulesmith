@@ -53,7 +53,7 @@ export const RULES: [string, string][] = [
 export const CHECKS = [RANDOM, ...RULES.map(([name]) => name)];
 
 // One independent generator per case.
-function caseRng(check: string, i: number): () => number {
+export function caseRng(check: string, i: number): () => number {
   let h = 2166136261;
   for (let k = 0; k < check.length; k++) h = Math.imul(h ^ check.charCodeAt(k), 16777619);
   return rng((h ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0);

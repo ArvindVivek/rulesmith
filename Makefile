@@ -4,8 +4,13 @@
 #               streaming monitor), Python oracle tests, C runtime and pump
 #               simulator tests.
 #   make gen    write the C monitors for rules/*.json into build/gen.
-#   make qnx    cross-build the QNX target (Windows host with the QNX SDP 8.0
-#               environment loaded; see docs/windows-runbook.md).
+#   make qnx    cross-build the QNX target (QNX SDP 8.0 environment loaded,
+#               in WSL2 on the Windows host; see docs/windows-runbook.md).
+#   make qnx-test   cross-build the C runtime and pump simulator tests for QNX.
+#   make qnx-demo   the rule drafted from a real requirement (a saved model
+#               reply), its C, and a rulesmithd that serves it too.
+#   make qnx-equiv  replay the same traces through the host-built and the
+#               QNX-built monitors and compare every verdict (needs the guest).
 # Paths stay relative: the checkout path contains spaces.
 
 PYTHON_BOOT ?= python3.12
@@ -16,7 +21,7 @@ CC          ?= cc
 CFLAGS_MAC  := -std=c11 -Wall -Wextra -Werror -O2 -ffp-contract=off -Itarget/core
 BUILD       := build
 
-.PHONY: test typecheck test-ts test-py test-c diff-full gen qnx clean
+.PHONY: test typecheck test-ts test-py test-c diff-full gen qnx qnx-test qnx-demo qnx-equiv clean
 
 test: typecheck test-ts test-py test-c
 
@@ -70,6 +75,27 @@ qnx: gen
 	$(QCC) $(QNX_TARGET_FLAGS) target/qnx/rs_resmgr.c target/qnx/rs_qnx_platform.c target/core/rs_runtime.c $(GEN_SRC) -lm -lslog2 -o $(BUILD)/qnx/rulesmithd
 	$(QCC) $(QNX_TARGET_FLAGS) target/qnx/pumpsim_main.c target/core/pumpsim/pumpsim.c -lm -o $(BUILD)/qnx/pumpsim
 	$(QCC) $(QNX_TARGET_FLAGS) target/qnx/rswatch.c -o $(BUILD)/qnx/rswatch
+
+# The host C tests, built for QNX. Run them on the guest (scripts/qnx/deploy.sh).
+qnx-test: gen
+	mkdir -p $(BUILD)/qnx
+	$(QCC) $(QNX_TARGET_FLAGS) target/core/rs_runtime.c tests/c/test_runtime.c -lm -o $(BUILD)/qnx/test_runtime
+	$(QCC) $(QNX_TARGET_FLAGS) target/core/pumpsim/pumpsim.c tests/c/test_pumpsim.c $(BUILD)/gen/rs_occlusion_alarm.c -lm -o $(BUILD)/qnx/test_pumpsim
+
+# The demo rule: a real requirement (OpenPCA R7.2.0(5), sentence t16 of the
+# second translation check) drafted by the model. The saved reply is replayed;
+# nothing calls the model. rulesmithd-demo serves it next to the three rules.
+DEMO          := $(BUILD)/demo
+DEMO_SENTENCE := A downstream occlusion alarm shall be triggered if the pump senses a downstream (patient side) occlusion exceeding Pdo = 10 psi.
+DEMO_RULE     := $(DEMO)/downstream_occlusion_alarm.json
+qnx-demo: node_modules/.package-lock.json
+	RULESMITH_AI=fixture node --no-warnings host/rulesmith/src/cli.ts translate "$(DEMO_SENTENCE)" --prompt translate.v2.md --fixtures evidence/translation-check-v2-replies --out $(DEMO_RULE)
+	node --no-warnings host/rulesmith/src/cli.ts emit $(RULE_FILES) $(DEMO_RULE) --out $(DEMO)/gen
+	mkdir -p $(BUILD)/qnx
+	$(QCC) $(QNX_TARGET_FLAGS) target/qnx/rs_resmgr.c target/qnx/rs_qnx_platform.c target/core/rs_runtime.c $(DEMO)/gen/*.c -lm -lslog2 -o $(BUILD)/qnx/rulesmithd-demo
+
+qnx-equiv: node_modules/.package-lock.json
+	node --no-warnings tests/ts/qnx_equiv.ts
 
 clean:
 	rm -rf build
