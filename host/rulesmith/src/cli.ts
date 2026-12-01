@@ -7,7 +7,7 @@
 //                                  write the C monitors and the rule table
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { analyzeRule } from './analyze.ts';
 import { emitRule, emitTable } from './codegen.ts';
 import { mutationCheck } from './mutate.ts';
@@ -39,7 +39,8 @@ async function main(argv: string[]): Promise<number> {
       mkdirSync(out, { recursive: true });
       const rules = paths.map((p) => ({ p, rule: load(p).rule }));
       for (const { p, rule } of rules) {
-        const f = emitRule(rule, relative(process.cwd(), p));
+        // Forward slashes on every host, so Windows and Linux emit the same bytes.
+        const f = emitRule(rule, relative(process.cwd(), p).split(sep).join('/'));
         writeFileSync(join(out, f.name), f.text);
         console.log(`wrote ${join(out, f.name)}`);
       }
