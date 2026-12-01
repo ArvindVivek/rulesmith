@@ -37,7 +37,7 @@ hogs_start() {
   sleep 2
   [ "$(g "wc -l < $D/hog.pids" | tr -d ' ')" = "$NCPU" ] || { echo "measure.sh: the load loops did not start" >&2; exit 1; }
 }
-hogs_stop() { g "cd $D; kill \$(cat hog.pids) 2>/dev/null; rm -f hog.pids; true"; }
+hogs_stop() { g "cd $D; kill \$(cat hog.pids 2>/dev/null) 2>/dev/null; rm -f hog.pids; true"; }
 
 # Percentiles and counts from one file of gaps in nanoseconds.
 stats() {
