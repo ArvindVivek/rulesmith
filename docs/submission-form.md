@@ -1,7 +1,10 @@
 # Submission form (Devpost)
 
-Every field, ready to paste. Numbers in `[brackets]` come from `evidence/`
-before submitting (task W-13 in [build-plan.md](build-plan.md)). Never claim
+Every field, ready to paste. Every number is in a file under `evidence/`.
+The two late-step counts are development numbers; if the quiet-machine run
+is done ([build-plan.md](build-plan.md), "Still to do"), replace them from
+`evidence/timer-jitter-quiet.txt`. Only the repository and video links are
+still in `[brackets]`. Never claim
 proof or certification: say what was checked and against what (the
 banned-word check is in build-plan.md M-19). Deadline:
 **2026-12-15, 2:00 pm ET**; submit by noon.
@@ -12,7 +15,7 @@ Rulesmith
 
 ## Tagline (elevator pitch)
 
-Write a timing rule, approve six example timelines, and get
+Write a timing rule in plain English, approve six example timelines, and get
 a small fixed-size C monitor that watches your device live on QNX.
 
 ## Category
@@ -49,9 +52,11 @@ device's own real-time OS.
    one fixed block of state (1,024 bytes for the occlusion rule), no memory
    allocation, a known verdict delay (1,000 ticks).
 4. **Checks.** Our TypeScript evaluators are compared against RTAMT on 10,000
-   random traces per rule ([instants] instants, no disagreements); the
-   generated C is compared with our streaming monitor at every tick (772,020
-   ticks, no disagreements); and twenty small
+   random traces per rule (58,527,008 instants for the occlusion rule, no
+   disagreements); the generated C is compared with our streaming monitor at
+   every tick; the same C built for QNX and run on the guest is compared
+   with the host build (70,400 traces, 76,654,000 ticks, 308 generated
+   monitors, no verdict differs); and twenty small
    changes to the rule are run against the timelines to see whether they
    would notice (19 of 20 caught; the one survivor is shown, not hidden).
 5. **On QNX 8.0.** `rulesmithd` is a resource manager: each rule is a file at
@@ -59,7 +64,9 @@ device's own real-time OS.
    priority. Device processes write values with `write()` or `devctl()`;
    watchers subscribe with `ionotify` and get a pulse when the verdict
    changes; every violation goes to slogger2 with the tick, the window and
-   the recent inputs.
+   the recent inputs. We ran it on QNX 8.0 in a QEMU/KVM guest: a simulated
+   pump blocks its line, the alarm never sounds, and the watcher prints
+   `SAT -> VIOL`.
 
 No AI runs on the device.
 
@@ -71,15 +78,18 @@ No AI runs on the device.
   mutation check, the C generator and the AI client.
 - **RTAMT 0.4.10 in Python** as an independent reference, driven over JSON.
 - **Portable C11 runtime** (`target/core`) behind a small platform interface,
-  tested on macOS with 169 checks.
+  tested on macOS and Linux with 169 checks, and again on QNX (169/169, and
+  4064/4064 for the pump simulator).
 - **QNX layer** (`target/qnx`): dispatch, `resmgr_attach`, `iofunc_*`
   handlers, `timer_create` with a `SIGEV_PULSE`, `ionotify` with
   `iofunc_notify_trigger`, `slog2f`, built with `qcc -Vgcc_ntox86_64`
-  and run in a QNX 8.0 x86_64 VMware guest.
+  (GCC 12.2, warnings as errors) and run in a QNX 8.0 x86_64 guest under
+  QEMU/KVM inside WSL2 on Windows 11.
 - **The AI step** uses Claude through the Anthropic API at design time only,
   with saved replies so every test runs with no key and no network.
-- Everything on the Mac side was built and tested before the QNX work, so
-  the QNX days were build, run and measure.
+- Everything on the host side was built and tested before the QNX work. The
+  QNX code then compiled with qcc with no source change, and the guest found
+  two things the documents had not told us (see Challenges).
 
 ### Challenges we ran into
 
@@ -95,22 +105,36 @@ No AI runs on the device.
   no-op, `TIMER_PRECISE` has no effect and clients must call
   `MsgRegisterEvent` before `ionotify`. We designed around the 8.0
   documentation from the start.
+- **What the guest taught us.** A slogger2 line shows at most 505
+  characters, not 512, so the violation line is now built to fit. And timer
+  pulses arrive on the clock tick, whose phase drifts against the monotonic
+  clock: our first late-step counter booked plain jitter as lateness (5,396
+  "late" steps in a minute while a timer probe showed none). The monitor now
+  steps by the clock and counts a step as late only when it really ran a
+  tick late.
 - **No hardware.** The pump is a simulator that writes pressure and alarm
-  values to the device file, with faults on command.
+  values to the device file, with faults on command. The QNX target is a
+  virtual machine, so we report timing as "QNX in a QEMU/KVM guest".
 
 ### Accomplishments that we're proud of
 
 - A monitor whose memory and delay are known before it runs, and printed:
   "looks ahead 1000 ticks (1000 ms), monitor state 1024 bytes".
 - Agreement with RTAMT at every compared instant on 10,000 traces per rule,
-  and generated C that matches our streaming monitor at every tick.
+  and generated C that gives the same verdict at every one of 76,654,000
+  ticks whether it is built on the host or built with qcc and run on QNX
+  (`evidence/qnx-equivalence.txt`).
+- A rule drafted by the model from a real requirement (Open PCA Pump
+  R7.2.0(5)) running on QNX and catching a missing alarm one second after
+  the pressure crossed the limit (`evidence/demo-drafted-rule.txt`).
 - Showing the honest mutation result, 19 of 20, and explaining the
   survivor.
-- 1 kHz ticks that stay inside our own bound: a step is late only if it misses
-  the next 1 ms tick, and the status line counts those as overruns
-  (`[overruns]` in `evidence/timer-jitter.txt`; 99% of intervals within
-  `[p99]` µs of 1 ms). All QNX numbers come from a QNX 8.0 VMware guest on
-  a desktop PC, not from device hardware.
+- 1 kHz ticks counted against our own bound: a step is late only if it
+  misses the next 1 ms tick, and the status line counts those as overruns.
+  In 60,000 ticks, 20 steps ran a tick late on an idle guest and 1 with two
+  busy loops running (`evidence/timer-jitter.txt`). These are development
+  numbers from QNX 8.0 in a QEMU/KVM guest on a desktop PC that was running
+  other virtual machines, not from device hardware.
 - The translation check on 20 real pump sentences from two public
   requirement sets, reported as two attempts. First: 3 of 20 usable with at
   most one edit (10 were needed); 11 of the 17 failures were surface errors
@@ -138,7 +162,7 @@ No AI runs on the device.
 ## Built with
 
 TypeScript, Node.js, C, Python, QNX SDP 8.0, QNX Neutrino RTOS 8.0, qcc,
-slogger2, RTAMT, Claude (Anthropic API), VMware, Make
+slogger2, RTAMT, Claude (Anthropic API), QEMU, KVM, WSL2, asciinema, Make
 
 ## Try it out
 
@@ -146,11 +170,19 @@ slogger2, RTAMT, Claude (Anthropic API), VMware, Make
 
 ## Video
 
-- `[video URL]` (under 3 minutes; script in [video-script.md](video-script.md))
+- `[video URL]` (under 3 minutes; shots in [video-script.md](video-script.md),
+  narration in [voiceover-script.md](voiceover-script.md))
 
 ## Image gallery
 
-1. The opening split screen: the English sentence and the live status line.
-2. The six timelines with the boundary cases marked.
-3. The `diff-full` summary and the mutation result.
-4. `rswatch` showing `SAT -> VIOL` and the slogger2 line.
+Stills from the captures in `video/clips/` (play with `asciinema play`):
+
+1. `01-sentence-to-c`: the requirement, the drafted rule with its stated and
+   assumed limits, and the six timelines all "ok".
+2. `01-sentence-to-c`: the generated state struct, "state 116 bytes", and the
+   qcc line.
+3. `02-qnx-catches-violation`: `ls -l /dev/rulesmith`, then `SAT -> VIOL`
+   and the slogger2 line.
+4. `04-qnx-checks`: 169/169 and 4064/4064 on QNX, and the host-against-QNX
+   total with "0 differ".
+5. A chart of `media/timer-gaps.csv`, labeled "QNX 8.0 in a QEMU/KVM guest".
