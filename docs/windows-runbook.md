@@ -1,301 +1,216 @@
 # Windows runbook
 
-Exact steps for the Windows host and the QNX 8.0 guest, in order. Each step
-says what you should see. Lines marked **check on day 1** are things we could
-not confirm from the Mac; if one is wrong, fix this file first, then go on.
+Exact steps for the Windows 11 build machine and the QNX 8.0 guest, as they
+were actually run on 2026-11-30. Everything happens inside **WSL2 (Ubuntu)**:
+the host tests, the cross-build with the Linux-host QNX SDP, and the guest
+itself, which is **QEMU with KVM inside WSL2**. Because Windows runs WSL2 on
+Hyper-V, KVM is nested under Hyper-V. Say so next to every measured number.
+
+The first plan was a VMware guest built from Git Bash. VMware Workstation
+could not boot QNX on this PC with Hyper-V on, and it was removed; nothing
+in this repo uses it.
 
 Task IDs (W-n) refer to [build-plan.md](build-plan.md). The probes (P-n) are
-in [day1-probes.md](day1-probes.md); run them where this file says to.
-
-Order on Day 0, the first Windows day: step 11 (W-11, the live translation
-check) in the first hour, since it needs no VM and decides the pitch; then
-steps 1 and 6 (W-1, W-2) on the shared install and guest image; then the
-probes (step 7). Steps 2 and 5 (W-3) are needed only if you build from Git
-Bash on the Windows host; if Day 0 sets up the shared WSL2 build with the
-Linux-host SDP, the repo's Makefile runs there as on the Mac and W-3 is
-dropped.
+in [day1-probes.md](day1-probes.md).
 
 Ground rules:
 
-- Never copy QNX SDP files, license files or keys into the repo. The SDP and
-  its license stay under your user folder; the API key lives only in one
-  shell's memory (step 9).
-- Run every repo command from **Git Bash started inside the SDP shell**
-  (step 3), so `qcc`, `make`, `bash` tools and the QNX variables are all on
-  the path.
-- `<repo>` below means the folder you cloned into, for example
-  `C:\work\rulesmith` (Git Bash: `/c/work/rulesmith`). `<guest>` means the
-  guest's IP address.
+- Never copy QNX SDP files, images, license files or keys into the repo. The
+  SDP lives in `~/qnx800`, the guest image in `~/qnx-vm/rulesmith`, both
+  outside the clone.
+- Work in a clone under the WSL home folder (`~/qnx/rulesmith`), not under
+  `/mnt/c`: builds there are slow and file modes get lost.
+- No step below calls the AI model. The translation check (step 9) is
+  settled; demos replay the saved replies.
 
-## 1. Install the QNX SDP 8.0 and license (W-1)
+## 1. What must be installed (W-1, W-3)
 
-1. Sign in at myQNX and get the free non-commercial license for QNX SDP 8.0.
-2. Install the **QNX Software Center** for Windows and sign in with the same
-   account.
-3. In the Software Center, add the license key, then install
-   **QNX Software Development Platform 8.0**. Default folder:
-   `C:\Users\<you>\qnx800`. **Check on day 1:** the exact package name and
-   folder.
-4. The license is stored by the Software Center under your user profile
-   (**check on day 1:** `%USERPROFILE%\.qnx\license`). Do not move it.
+| Thing | Where | Check |
+|---|---|---|
+| QNX SDP 8.0, Linux host, with its license (installed through the QNX Software Center) | `~/qnx800` | `source ~/qnx800/qnxsdp-env.sh; qcc -V` lists `gcc_ntox86_64` |
+| An official Node 23.6 or newer (Ubuntu's own Node has no TypeScript support) | on `PATH` (here `/opt/node-v24.23.0-linux-x64/bin`) | `node --version` |
+| Python 3.12 (Ubuntu 26.04 ships 3.14, too new for RTAMT 0.4.10) | `uv python install 3.12` | `uv python find 3.12` |
+| gcc, make, git | apt | `cc --version` |
+| QEMU with KVM | apt `qemu-system-x86`; the user is in the `kvm` group | `ls -l /dev/kvm` is writable |
+| asciinema (for the video captures only) | apt | `asciinema --version` |
 
-Expected: `C:\Users\<you>\qnx800\qnxsdp-env.bat` exists.
-
-## 2. Install Git, Node and Python (W-3)
-
-In PowerShell:
+## 2. Host gate (W-3, probe P8)
 
 ```
-winget install --id Git.Git -e
-winget install --id OpenJS.NodeJS -e
-winget install --id Python.Python.3.12 -e
-```
-
-Node must be 23.6 or newer (the repo runs TypeScript directly). Python must
-be 3.12, because RTAMT 0.4.10 does not install on 3.13 or newer.
-
-What the first Windows session found (2026-11-30,
-`evidence/host-gate-windows-wsl.txt`): the gate was run in WSL2, where it is
-green, because native Windows has no `make` or C compiler. In Ubuntu 26.04
-use an official Node build (the distro's Node 22 has no TypeScript support)
-and a separate Python 3.12 (the distro has 3.14). Node 22.x on Windows works
-for the TS tests with `--experimental-strip-types`. The repo's
-`.gitattributes` now forces LF, so the `core.autocrlf=false` option below is
-no longer required.
-
-Expected, in a new PowerShell:
-
-```
-node --version      # v23.6.0 or newer
-py -3.12 --version  # Python 3.12.x
-git --version
-```
-
-## 3. Open the build shell
-
-In `cmd.exe`:
-
-```
-C:\Users\<you>\qnx800\qnxsdp-env.bat
-"C:\Program Files\Git\bin\bash.exe"
-```
-
-Git Bash inherits the SDP variables. In it:
-
-```
-echo $QNX_TARGET
-qcc -V 2>&1 | head
-command -v make
-```
-
-Expected: `QNX_TARGET` points into `qnx800\target\qnx`, `qcc -V` lists
-`gcc_ntox86_64`, and `make` is found. **Check on day 1:** whether the SDP
-ships `make.exe`; if not, `winget install --id ezwinports.make -e` and reopen
-the shell. This is probe **P1**.
-
-Use this shell for every step below.
-
-## 4. Get the repo onto Windows
-
-The repo has no remote. On the Mac, after the last commit:
-
-```
-git -C "/Users/arvind/Documents/Hackathons/QNX Global Hackathon 2026/rulesmith" bundle create /Users/arvind/Desktop/rulesmith.bundle --all
-```
-
-Copy `rulesmith.bundle` to Windows (USB drive or a shared folder). In the
-build shell:
-
-```
-git clone -c core.autocrlf=false /c/Users/<you>/Downloads/rulesmith.bundle /c/work/rulesmith
-git -C /c/work/rulesmith log --oneline | head -3
-```
-
-`core.autocrlf=false` keeps line endings exactly as on the Mac; the saved AI
-replies and the rule files are compared byte for byte.
-
-## 5. Run the Mac gate on Windows (W-3, probe P8)
-
-```
-make -C /c/work/rulesmith test PYTHON_BOOT="py -3.12" PY=.venv/Scripts/python.exe
+cd ~/qnx/rulesmith
+make test PYTHON_BOOT="$(uv python find 3.12)"
 ```
 
 The first run creates `.venv`, installs RTAMT 0.4.10 and runs `npm ci`.
+Expected: typecheck clean, then the counts in the gate table of
+[build-plan.md](build-plan.md).
 
-Expected: typecheck clean, then the same counts as the Mac gate in
-[build-plan.md](build-plan.md) (TS tests, 8/8 Python, C checks). The C tests
-need a host C compiler; **check on day 1** whether `cc` exists in Git Bash.
-If not, run the other three targets and leave `test-c` to the Mac:
+## 3. Build and boot the guest (W-2, probe P2)
 
-```
-make -C /c/work/rulesmith typecheck test-ts test-py PYTHON_BOOT="py -3.12" PY=.venv/Scripts/python.exe
-```
-
-## 6. Build the QNX guest (W-2, probes P2 and P3)
-
-1. Install VMware Workstation Pro (free for personal use).
-2. In the build shell, make an empty folder and build an image with the SDP's
-   `mkqnximage` tool:
-
-   ```
-   mkdir -p /c/work/qnxvm
-   cd /c/work/qnxvm
-   mkqnximage --type=vmware --arch=x86_64 --ip=dhcp --ssh-ident=none --build
-   ```
-
-   **Check on day 1:** the exact options (`mkqnximage --help`), and whether
-   the Software Center also offers a ready-made VMware image.
-3. Open the generated `.vmx` in VMware, set the network to NAT, and boot.
-4. Log in on the console as `root`. **Check on day 1:** the default password
-   that `mkqnximage` sets.
-5. On the guest: `ifconfig` and note the address as `<guest>`.
-
-From the build shell:
+`mkqnximage` from the SDP builds the image; QEMU boots it. The helper
+`~/bin/qnx-guest.sh` (outside this repo, shared by all entries on this PC)
+wraps both:
 
 ```
-ssh root@<guest> uname -a
+qnx-guest.sh build rulesmith      # mkqnximage --type=qemu --arch=x86_64 --cpu=2 --ram=1G
+                                  #   --secure-procfs=no --graphics=no --ssh-ident=~/.ssh/id_ed25519.pub
+qnx-guest.sh start rulesmith 2304 # qemu-system-x86_64 -smp 2 -enable-kvm -cpu host -m 1G ..., ssh on port 2304
+qnx-guest.sh ssh rulesmith uname -a
 ```
 
-Expected: a line starting `QNX` with release `8.0.x` and `x86_64`.
+Expected: `QNX rulesmith 8.0.0 ... x86pc x86_64`. Without the helper, the
+same thing by hand is `mkqnximage` with the options above in an empty folder,
+then `qemu-system-x86_64 -smp 2 -enable-kvm -cpu host -m 1G -drive
+file=output/disk-qemu.vmdk,if=ide,id=drv0 -netdev
+user,id=net0,hostfwd=tcp:127.0.0.1:2304-:22 -device
+virtio-net-pci,netdev=net0 -kernel output/ifs.bin -display none`.
 
-## 7. Day-1 probes (W-4)
+Facts about this guest that the scripts rely on:
 
-Follow [day1-probes.md](day1-probes.md) top to bottom and write each result
-into `evidence/day1-probes.txt`. Do not start step 8 until P1–P7 pass or a
-STOP decision is written down.
+- The root file system is a small read-only image and `/tmp` is not a place
+  to keep programs. `/data` is writable (63 MB) and survives a reboot, so
+  everything is copied to `/data/rs`.
+- Log in as `root` with the ssh key; there is no password prompt.
+- `slogger2` is already running. `slay`, `pidin`, `slog2info` are present.
+- `qnx-guest.sh stop rulesmith` shuts it down. Stop it when you are done.
 
-## 8. Cross-build and deploy (W-5, W-6)
-
-```
-make -C /c/work/rulesmith qnx
-file /c/work/rulesmith/build/qnx/rulesmithd
-```
-
-Expected: three binaries in `build/qnx/` (`rulesmithd`, `pumpsim`,
-`rswatch`); `file` reports `ELF 64-bit LSB executable, x86-64`. If the link
-fails on `slog2_*`, the `-lslog2` flag is missing from the `qnx` target.
-
-```
-ssh root@<guest> mkdir -p /tmp/rs
-scp /c/work/rulesmith/build/qnx/rulesmithd /c/work/rulesmith/build/qnx/pumpsim /c/work/rulesmith/build/qnx/rswatch root@<guest>:/tmp/rs/
-ssh root@<guest> ls -l /tmp/rs
-```
-
-**Check on day 1:** whether `/tmp` survives a guest reboot. If not, copy
-again after each boot.
-
-## 9. Run the demo on the guest (W-7, W-9, W-10)
-
-Open three ssh sessions to the guest.
-
-Session A, the monitor (runs as root, SCHED_FIFO priority 30):
+## 4. Cross-build and deploy (W-5, W-6)
 
 ```
-/tmp/rs/rulesmithd -p 30 &
+source ~/qnx800/qnxsdp-env.sh
+scripts/qnx/deploy.sh
+```
+
+This runs `make qnx qnx-test qnx-demo` and `make -C probes`, then copies 13
+programs to `/data/rs` on the guest: `rulesmithd`, `rulesmithd-demo`,
+`pumpsim`, `rswatch`, `test_runtime`, `test_pumpsim` and the five probes.
+Every file is compiled with `qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra
+-Werror -O2` (plus `-ffp-contract=off` for the monitors).
+
+The scripts read `QNX_SSH_PORT` (2304), `QNX_SSH_KEY` (`~/.ssh/id_ed25519`)
+and `QNX_DIR` (`/data/rs`) from the environment if yours differ.
+
+## 5. Probes, tests and the demo flow (W-4, W-7, W-9, W-10)
+
+```
+scripts/qnx/collect.sh
+```
+
+It runs probes P3 to P7, the two C test programs, and the whole demo flow on
+the guest, and writes `evidence/day1-probes-output.txt`, `qnx-tests.txt`,
+`qnx-demo.txt`, `rswatch.txt`, `slog2info.txt`, `status.txt` and `pidin.txt`.
+
+To do the demo by hand, open three ssh sessions (`qnx-guest.sh ssh
+rulesmith`) and `cd /data/rs`:
+
+Session A, the monitor (root, SCHED_FIFO priority 30):
+
+```
+./rulesmithd -p 30 &
 ls /dev/rulesmith
 cat /dev/rulesmith/occlusion_alarm
-```
-
-Expected: `occlusion_alarm` is listed, and the status line reads
-`rule=occlusion_alarm verdict=PENDING tick=... signals=pressure,alarm`
-(PENDING for the first 1000 ticks, then SAT while inputs hold).
-
-Input checks (W-7):
-
-```
 echo "pressure=5" > /dev/rulesmith/occlusion_alarm
 echo "nope=1" > /dev/rulesmith/occlusion_alarm
 ```
 
-Expected: the first succeeds silently; the second fails with
-`Invalid argument` and changes nothing.
+Expected: three rules listed; the status line reads `rule=occlusion_alarm
+verdict=PENDING ...` for the first 1000 ticks and `SAT` after; the first
+write succeeds silently; the second fails with exit status 1 and changes
+nothing.
 
-Session B, the watcher (W-9):
-
-```
-/tmp/rs/rswatch /dev/rulesmith/occlusion_alarm
-```
+Session B, the watcher: `./rswatch /dev/rulesmith/occlusion_alarm`
 
 Session C, the pump with a missing alarm:
 
 ```
-/tmp/rs/pumpsim --rule occlusion_alarm --fault alarm-missing --at 2s --for 10s
+./pumpsim --rule occlusion_alarm --fault alarm-missing --at 2s --for 10s
 ```
 
-Expected in session B: `PENDING -> SAT` near the start, then `SAT -> VIOL`
-about 3 s after the fault begins. Then, in session A:
+Expected in session B: `SAT -> VIOL` about 3 s after the fault begins (the
+2 s hold, then the 1 s deadline), and `VIOL -> SAT` after it ends. Then in
+session A:
 
 ```
-slog2info | grep "rule occlusion_alarm broken at tick"
+slog2info -b rulesmithd | grep "rule occlusion_alarm broken at tick"
 ```
 
-Expected: one line, `rule occlusion_alarm broken at tick N (N/1000 s);
-window ticks a..b; recent inputs: pressure=...@tick ...`.
+`--fault occlusion` is the healthy pump (alarm on time; stays SAT) and
+`--fault alarm-late` sounds the alarm half a second late.
 
-Then a healthy run, which must stay SAT:
+A rule that no process feeds reads every input as 0. `watchdog_alarm`
+therefore reports VIOL from tick 0 when only the pump simulator is running;
+that is the rule doing its job, not a fault.
 
-```
-/tmp/rs/pumpsim --rule occlusion_alarm --fault occlusion --at 2s --for 10s
-```
-
-`--fault occlusion` raises the pressure and sounds the alarm on time.
-
-## 10. Collect evidence
-
-From the build shell:
+## 6. Host-built against QNX-built verdicts
 
 ```
-ssh root@<guest> "slog2info" | grep rulesmith > /c/work/rulesmith/evidence/slog2info.txt
-ssh root@<guest> "cat /dev/rulesmith/occlusion_alarm" > /c/work/rulesmith/evidence/status.txt
-ssh root@<guest> "pidin -p rulesmithd" > /c/work/rulesmith/evidence/pidin.txt
+source ~/qnx800/qnxsdp-env.sh
+make qnx-equiv
 ```
 
-Save session B's output as `evidence/rswatch.txt` (copy from the terminal,
-or rerun rswatch with `| tee /tmp/rs/rswatch.txt` and `scp` it back).
+Compiles the generated monitors with `cc` and with `qcc`, replays the same
+traces on this machine and on the guest, and compares every verdict. Writes
+`evidence/qnx-equivalence.txt`; about two minutes.
 
-Timer jitter (W-8). The P5 probe program is the measuring tool:
-
-```
-scp /c/work/rulesmith/probes/build/p5_timer root@<guest>:/tmp/rs/
-ssh root@<guest> "/tmp/rs/p5_timer -n 60000 -p 30" > /c/work/rulesmith/evidence/timer-jitter.txt
-```
-
-Then under load: in another ssh session start `while true; do :; done &`
-(default priority, below 30), run the same command with `>>` instead of `>`,
-and kill the loop. Append the `overruns=` value from `status.txt`.
-
-## 11. Live translation check (W-11, Day 0)
-
-Run this on Day 0, in the first hour, before any VM work: it needs only Node,
-the repo and the key, not QNX, and its GO or STOP decides the pitch. It is
-written here last only because it uses a different shell setup. It is the
-only step that uses the AI, and the only place the key exists. In the build
-shell (or any shell with Node and the repo):
+## 7. Timer measurement (W-8), and the final quiet-machine run
 
 ```
-read -s ANTHROPIC_API_KEY
-export ANTHROPIC_API_KEY
-RULESMITH_AI=record node --no-warnings /c/work/rulesmith/host/eval/translation_check/run.ts
+scripts/qnx/measure.sh
 ```
 
-`read -s` keeps the key out of the shell history and off the screen. Close
-this shell when the run ends.
+About five minutes. It writes `evidence/timer-jitter.txt` and
+`media/timer-gaps.csv`: the gaps between 60,000 pulses of a 1 ms timer at
+priority 30, idle and with one busy loop per virtual CPU, and the number of
+steps `rulesmithd` ran a whole tick late over 60,000 ticks, idle and loaded.
 
-Expected: 20 sentences processed; `host/eval/translation_check/out/review.json`
-and `review.md` written (the `out/` folder is gitignored). Scoring is
-mechanical and needs no review: a draft is usable when it gives the verdicts
-committed in `host/eval/translation_check/expected.json` for that sentence's
-hand-written timelines, either as drafted (no edit) or after one small change
-(one edit). The last line prints the count and GO or STOP; STOP also exits 1.
+**The committed numbers are development numbers**: they were taken while
+four other QEMU guests and their builds were running on the same PC. For the
+numbers that go in the video and the form, the coordinator runs this once
+more with only this guest up:
 
-GO means at least 10 of 20 are usable with at most one edit. Copy the printed
-summary into `evidence/translation-check.txt`. STOP means the pitch drops the
-"from English" claim and leads with the timelines and the checks (see
-[video-script.md](video-script.md)).
+```
+qnx-guest.sh status                 # stop every guest except rulesmith
+qnx-guest.sh start rulesmith 2304   # if it is not running
+cd ~/qnx/rulesmith && source ~/qnx800/qnxsdp-env.sh
+scripts/qnx/deploy.sh && scripts/qnx/measure.sh quiet
+```
 
-## 12. Before recording
+That writes `evidence/timer-jitter-quiet.txt` and
+`media/timer-gaps-quiet.csv` next to the development files. Then replace the
+timer numbers in [voiceover-script.md](voiceover-script.md),
+[video-script.md](video-script.md), [submission-form.md](submission-form.md)
+and the README with the quiet ones, and say which file they come from.
 
-- `git -C /c/work/rulesmith status --short` shows only `evidence/` files and
-  the doc edits you meant to make. No SDK files, no license, no key.
-- Every number in [video-script.md](video-script.md) and
-  [submission-form.md](submission-form.md) is replaced from `evidence/`.
+## 8. Video captures (W-12)
+
+```
+scripts/qnx/record.sh
+```
+
+Records the four scenes of `scripts/qnx/demo.sh` with asciinema into
+`video/clips/NN-name.cast`, each with a plain-text transcript
+`NN-name.txt`. Play one with `asciinema play video/clips/02-qnx-catches-violation.cast`.
+The shot list is in [video-script.md](video-script.md) and the narration in
+[voiceover-script.md](voiceover-script.md).
+
+## 9. The translation check (W-11): settled, do not rerun
+
+It ran twice with the live model: 3 of 20 usable on 2026-11-29 (STOP), then
+15 of 20 on 2026-11-30 with prompt `translate.v2` on 20 new sentences (GO).
+Both results are in `evidence/translation-check.txt` and
+`evidence/translation-check-v2.txt`, and both must be reported wherever the
+"plain English" claim appears. The replies are saved; every test and demo
+replays them:
+
+```
+make qnx-demo      # drafts the demo rule from the saved reply for sentence t16
+```
+
+## 10. Before recording or submitting
+
+- `git status --short` shows only the files you meant to change. No SDK
+  files, no image, no license, no key.
+- Every number in [voiceover-script.md](voiceover-script.md),
+  [video-script.md](video-script.md) and
+  [submission-form.md](submission-form.md) is in a file under `evidence/`.
+- The guest is stopped: `qnx-guest.sh stop rulesmith`.
