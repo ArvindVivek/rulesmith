@@ -1,6 +1,6 @@
 /*
  * p7_slog.c - day-1 probe P7 (docs/day1-probes.md): do slog2_register and
- * slog2f work, and does a 511-byte line (RS_LOG_MAX minus the end byte)
+ * slog2f work, and does a 505-byte line (RS_LOG_MAX minus the end byte)
  * arrive whole? Check with: slog2info | grep rsprobe
  */
 #include <stdio.h>
@@ -8,7 +8,7 @@
 
 #include <sys/slog2.h>
 
-#define LONG_LEN 511   /* RS_LOG_MAX (512) less the terminating NUL */
+#define LONG_LEN 505   /* RS_LOG_MAX (506) less the terminating NUL; 506 or more is cut to 505 */
 
 int main(void)
 {
@@ -31,7 +31,7 @@ int main(void)
         return 1;
     }
 
-    /* "p7_slog long line " + 'x' padding + "...END", exactly 511 characters. */
+    /* "p7_slog long line " + 'x' padding + "...END", exactly 505 characters. */
     memcpy(line, head, head_len);
     memset(line + head_len, 'x', LONG_LEN - head_len - tail_len);
     memcpy(line + LONG_LEN - tail_len, tail, tail_len);

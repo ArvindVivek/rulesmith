@@ -147,7 +147,7 @@ static void test_format_limits(void)
     CHECK(rt.hist_count == RS_HISTORY);
     n = rs_format_violation(&rt, 7, line, sizeof(line));
     CHECK(n < sizeof(line) && strlen(line) == n);
-    CHECK(strstr(line, " ...") != NULL); /* 64 entries do not fit in 512 bytes */
+    CHECK(strstr(line, " ...") != NULL); /* 64 entries do not fit in RS_LOG_MAX bytes */
     n = rs_format_violation(&rt, 7, small, sizeof(small));
     CHECK(n < sizeof(small) && strlen(small) == n);
     CHECK(rs_format_violation(&rt, 7, small, 0) == 0);

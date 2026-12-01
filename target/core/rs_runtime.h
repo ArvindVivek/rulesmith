@@ -20,7 +20,7 @@ extern "C" {
 
 #define RS_MAX_SIGNALS 32   /* inputs per rule; matches the generator's limit */
 #define RS_HISTORY 64       /* input change points kept for violation reports */
-#define RS_LOG_MAX 512      /* slog2f limits a formatted line to 512 bytes */
+#define RS_LOG_MAX 506      /* measured on QNX 8.0: slog2info shows at most 505 characters of one slog2f line */
 
 #define RS_OK 0
 #define RS_EINVAL (-1)      /* bad argument: unknown signal, NaN, short state */
