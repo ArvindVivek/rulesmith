@@ -260,7 +260,9 @@ time and touches only `*state`.
   `platform.notify(ctx, from, to)`. On the first violation of a run of
   violations it formats one report and calls `platform.log(ctx, line)`.
 - `rs_format_violation(rt, tau, buf, len)`: writes, within `RS_LOG_MAX` =
-  512 bytes (the slog2f limit):
+  506 bytes (measured on the 8.0 guest with probe P7: `slog2info` shows at
+  most 505 characters of one `slog2f` line; a 511-character line came back
+  cut):
   `rule <name> broken at tick <tau> (<sec> s); window ticks <a>..<b>; recent inputs: ...`,
   newest change first, ending in ` ...` if truncated.
 - `rs_platform_t {ctx, log, notify}` is the only way the runtime reaches the
@@ -306,6 +308,18 @@ calls below are checked against the QNX 8.0 documentation pages in §6.7.
   and steps until caught up (at most 100 steps per pulse), counting each
   extra step as an overrun. Inputs are sample-and-hold, so a caught-up step
   sees the latest values. Overruns are reported in the status and logged.
+- **What the guest showed (2026-11-30).** Timer pulses arrive on the system
+  clock tick (a 2.5 ms timer fired after 3 ms), and the tick's phase against
+  `CLOCK_MONOTONIC` drifts slowly, so pulses come slightly less often than
+  once per period of clock time. Two consequences. First, stepping by the
+  clock is needed, not just careful: counting pulses would run the monitor
+  slow. Second, when a pulse lands just before a period boundary, jitter of
+  a few microseconds made the due count go 0, 2, 0, 2, and each 2 was booked
+  as an overrun though nothing ran a tick late (one run showed 8.9%). So a
+  pulse that arrives within half a period before its tick is due steps it
+  then; a pulse with nothing due and less than half a period gone does
+  nothing. An overrun now means what the status line says: a step that ran a
+  whole tick late.
 
 ### 6.3 Inputs: two write paths
 
@@ -368,7 +382,7 @@ definitions and the status struct.
   two and returns `ENOTTY` for anything else.
 - **slogger2**: `slog2_register` with one buffer set `rulesmithd`, one buffer
   `violations`. `platform.log` calls `slog2f(buf, 0, SLOG2_WARNING, "%s", line)`;
-  lines are already ≤ 512 bytes. Read with `slog2info`.
+  lines are already ≤ 505 characters. Read with `slog2info -b rulesmithd`.
 
 ### 6.5 Subscriptions: pulses on verdict change
 
@@ -450,7 +464,7 @@ LR = `https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic
 | pthread_setschedparam | pthread.h | `int pthread_setschedparam(pthread_t thread, int policy, const struct sched_param *param)` | `SCHED_FIFO` priority | LR p/pthread_setschedparam.html |
 | procmgr_ability | sys/procmgr.h | `int procmgr_ability(pid_t pid, unsigned ability, ...)` | not called yet: the demo runs `rulesmithd` as root, which holds `PATHSPACE` and `PRIORITY`; dropping root with this call is future work | LR p/procmgr_ability.html |
 | slog2_register | sys/slog2.h | `int slog2_register(slog2_buffer_set_config_t *config, slog2_buffer_t *handles, uint32_t flags)` | log buffer; link `-lslog2` | LR s/slog2_register.html |
-| slog2f | sys/slog2.h | `int slog2f(slog2_buffer_t buffer, uint16_t code, uint8_t severity, const char *format, ...)` | violation report, ≤ 512 bytes | LR s/slog2f.html |
+| slog2f | sys/slog2.h | `int slog2f(slog2_buffer_t buffer, uint16_t code, uint8_t severity, const char *format, ...)` | violation report, ≤ 505 characters | LR s/slog2f.html |
 | ChannelCreate | sys/neutrino.h | `int ChannelCreate(unsigned flags)` | client pulse channel (`_NTO_CHF_PRIVATE`) | LR c/channelcreate.html |
 | ConnectAttach | sys/neutrino.h | `int ConnectAttach(uint32_t reserved, pid_t pid, int chid, unsigned index, int flags)` | client self-connection; `reserved` = 0 | LR c/connectattach.html |
 | MsgRegisterEvent | sys/neutrino.h | `int MsgRegisterEvent(struct sigevent *event, int coid)` | client; required before arming; coid is the server fd | LR m/msgregisterevent.html |
@@ -466,10 +480,18 @@ research (the six rows from `iofunc_attr_lock` to `message_connect` were read
 from their pages on 2026-11-28, when `target/qnx` was written). The macro row
 lists where each macro is described; their values come from the SDK headers.
 Every QNX-specific name `target/qnx/*.c` uses is in this table (plain POSIX
-calls such as `pthread_self` are not). Nothing in `target/qnx` has
-been compiled yet: there is no SDK on the Mac. The day-1 compile on Windows
-(`docs/build-plan.md` W-5) is the final check, and any mismatch is fixed here
-first.
+calls such as `pthread_self` are not). The first real compile was on
+2026-11-30 with `qcc` from the Linux-host SDP 8.0 in WSL2
+(`docs/build-plan.md` W-5): `target/qnx/` and `probes/` built under `-Wall
+-Wextra -Werror` with no source change, so no signature in this table had
+to be corrected. What the guest answered about the open points:
+`iofunc_notify` returning −1 followed by a one-part reply of `msg->o` works;
+the default read and notify handlers needed no separate 64-bit versions for
+`cat`, `echo`, `ionotify` and `devctl` clients; two watchers on one rule
+both get every change; the timer's pulse to the manager's own side channel
+needs no `MsgRegisterEvent` (the client's `ionotify` event does); and the
+status line's `instant = tick − 1 − D` equals the tick in the violation
+line (`evidence/qnx-demo.txt`).
 
 ## 7. Code generation
 
@@ -520,7 +542,13 @@ Output: `rs_<name>.c` exporting `const rs_monitor_desc_t rs_rule_<name>`, plus
   and requires the C verdict to equal `online.ts` at every tick (about
   772,000 ticks per run). `online.ts` is in turn compared with RTAMT (§8).
 - Emitted C is C99, compiled on the Mac with `-std=c11 -Wall -Wextra
-  -Werror` and on Windows with `qcc -Vgcc_ntox86_64 -std=gnu11`.
+  -Werror -ffp-contract=off` and for QNX with `qcc -Vgcc_ntox86_64
+  -std=gnu11 -Wall -Wextra -Werror -O2 -ffp-contract=off`. qcc (GCC 12.2)
+  accepts `-ffp-contract=off`, and the generated `#pragma STDC FP_CONTRACT
+  OFF` is guarded so GCC never sees it.
+- `make qnx-equiv` replays the same traces through the host-built and the
+  QNX-built monitors and compares every verdict
+  (`evidence/qnx-equivalence.txt`, §8).
 
 ## 8. Checking
 
@@ -625,8 +653,8 @@ code.
 | The model translates fewer than half the sentences with at most one edit | No product | Day-1 kill check (§9); stop if under 10 of 20 |
 | Mistaken for "another infusion monitor" | Judges skip it | Title, first screen and first ten seconds show English in, monitor out (`research.md` §5) |
 | Prior art (FRET → Ogma → Copilot) | Novelty questioned | Cite it first; claim only the narrow differences in `research.md` §3.4 |
-| Timer jitter or lateness at 1 ms in the VM | Late verdicts | Clock-based catch-up and overrun count (§6.2); measured in `docs/day1-probes.md`; VM caveat stated in every number |
-| 8.0 API signature drift from the docs | Windows compile fails | Every call is in the §6.7 table; compile a probe on day 1 |
+| Timer jitter or lateness at 1 ms in the VM | Late verdicts | Clock-based catch-up and overrun count (§6.2); measured by `scripts/qnx/measure.sh` into `evidence/timer-jitter.txt`; "QEMU/KVM guest" stated next to every number |
+| 8.0 API signature drift from the docs | The qcc compile fails | Every call is in the §6.7 table; compile a probe on day 1 (done: no drift found) |
 | Generated C disagrees with RTAMT on an edge | Wrong verdicts | Two links: the TS evaluators vs RTAMT on 10,000 traces per rule (`make diff-full`), and the C vs `online.ts` at every tick (`codegen.test.ts`); `make test` fails on any disagreement in either |
 | Ties at thresholds hide disagreements | False confidence | Traces avoid exact ties; skipped ties are counted and reported |
 | Approved timelines do not pin the formula down | A misreading ships | Mutation check; survivors trigger a request for one more timeline |

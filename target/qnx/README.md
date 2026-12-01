@@ -1,8 +1,8 @@
 # target/qnx
 
 The QNX 8.0 layer. It wraps `target/core/rs_runtime.c` and the generated
-monitors. It is built only on the Windows host with `make qnx`; the Mac gate
-never compiles this folder. Every QNX call it makes is listed in
+monitors. It is built with `make qnx` where the QNX SDP 8.0 is installed
+(WSL2 on the Windows machine); the host gate never compiles this folder. Every QNX call it makes is listed in
 `docs/design.md` section 6.7.
 
 ## Files
@@ -28,9 +28,14 @@ go to slogger2 as buffer set `rulesmithd`, buffer `violations`.
 `<OLD> -> <NEW> tick=<tick>` on each change. It waits on `ionotify` pulses;
 `--poll` reads every 10 ms instead.
 
-**`pumpsim --rule <name> --fault occlusion|alarm-missing|alarm-late|none --at <dur> --for <dur>`**
+**`rulesmithd-demo`** (`make qnx-demo`) is the same program linked with one
+more monitor: the rule drafted from a real requirement by the model
+(`downstream_occlusion_alarm`, a saved reply), next to the three rule files.
+
+**`pumpsim --rule <name> --fault occlusion|alarm-missing|alarm-late|none --at <dur> --for <dur> [--pressure <signal>] [--alarm <signal>]`**
 opens `/dev/rulesmith/<name>` and sends pressure and alarm every 1 ms in one
-`RS_DCMD_SET_INPUTS`. It prints a line when the fault starts and ends, runs
+`RS_DCMD_SET_INPUTS`. The two signals are called `pressure` and `alarm`
+unless the options name them. It prints a line when the fault starts and ends, runs
 until `at + for + 5 s`, and exits 0.
 
 Never commit QNX SDP headers, libraries, images or license keys here.
