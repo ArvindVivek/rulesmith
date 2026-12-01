@@ -2,19 +2,24 @@
 // rulesmith check <rule.json>      check a rule file and its example timelines
 // rulesmith mutate <rule.json>     test whether the timelines pin the formula down
 // rulesmith rtamt <rule.json>      print the formula in RTAMT syntax
-// rulesmith translate "<sentence>" draft a rule file from English (model needed)
+// rulesmith translate "<sentence>" [--prompt FILE] [--fixtures DIR] [--out FILE]
+//                                  draft a rule file from English. By default it
+//                                  replays a saved model reply (RULESMITH_AI=fixture);
+//                                  --prompt and --fixtures pick the prompt version and
+//                                  the folder of saved replies; --out writes the rule
+//                                  file and prints a short summary instead of the JSON
 // rulesmith emit <rule.json>... --out <dir>
 //                                  write the C monitors and the rule table
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { analyzeRule } from './analyze.ts';
 import { emitRule, emitTable } from './codegen.ts';
 import { mutationCheck } from './mutate.ts';
 import { toRtamt } from './rtamt.ts';
 import { asRuleSpec, lowerSpec } from './spec.ts';
 import { checkTimelines } from './timeline.ts';
-import { translate } from './translate.ts';
+import { translate, TRANSLATE_PROMPT } from './translate.ts';
 
 function load(path: string) {
   const spec = asRuleSpec(JSON.parse(readFileSync(path, 'utf8')));
@@ -24,9 +29,13 @@ function load(path: string) {
 async function main(argv: string[]): Promise<number> {
   const [cmd, arg] = argv;
   if (!cmd || !arg) {
-    console.error('usage: rulesmith check|mutate|rtamt <rule.json>  or  rulesmith translate "<sentence>"  or  rulesmith emit <rule.json>... --out <dir>');
+    console.error('usage: rulesmith check|mutate|rtamt <rule.json>  or  rulesmith translate "<sentence>" [--prompt FILE] [--fixtures DIR] [--out FILE]  or  rulesmith emit <rule.json>... --out <dir>');
     return 2;
   }
+  const option = (name: string): string | undefined => {
+    const at = argv.indexOf(name);
+    return at > 0 ? argv[at + 1] : undefined;
+  };
   switch (cmd) {
     case 'emit': {
       const at = argv.indexOf('--out');
@@ -73,11 +82,26 @@ async function main(argv: string[]): Promise<number> {
       return 0;
     }
     case 'translate': {
-      const t = await translate(arg);
-      if (t.spec) console.log(JSON.stringify(t.spec, null, 2));
+      const fixtures = option('--fixtures');
+      const out = option('--out');
+      const t = await translate(arg, fixtures ? { fixtureDir: fixtures } : {}, option('--prompt') ?? TRANSLATE_PROMPT);
+      if (t.spec && !out) console.log(JSON.stringify(t.spec, null, 2));
       if (t.stage !== 'ok') {
         console.error(`stopped at ${t.stage}: ${t.problem}`);
         return 1;
+      }
+      if (out && t.spec && t.reply && t.analysis) {
+        mkdirSync(dirname(out), { recursive: true });
+        writeFileSync(out, JSON.stringify(t.spec, null, 2) + '\n');
+        const how = t.reply.mode === 'fixture' ? 'saved reply replayed, no model call' : `model call, mode ${t.reply.mode}`;
+        console.log(`reply   ${t.reply.fixtureKey} from ${t.reply.model} (${how})`);
+        console.log(`rule    ${t.spec.name}, period ${t.spec.period}`);
+        for (const s of t.spec.signals) console.log(`signal  ${s.name} (${s.type}${s.unit && s.unit !== 'none' ? `, ${s.unit}` : ''})`);
+        for (const p of t.spec.params) console.log(`limit   ${p.name} = ${p.value} (${p.source})`);
+        console.log(`formula ${t.spec.formula}`);
+        t.spec.assumptions.forEach((a, i) => console.log(`assumption ${i + 1}: ${a}`));
+        console.log(`checks  reply is valid JSON, formula parses, looks ahead ${t.analysis.delay} ticks, monitor state ${t.analysis.stateBytes} bytes, ${t.timelines.length} of ${t.timelines.length} example timelines get the verdict the draft gave them`);
+        console.log(`wrote   ${out}`);
       }
       return 0;
     }
