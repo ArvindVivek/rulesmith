@@ -1,0 +1,3 @@
+case,ticks,steps_a_tick_late,percent,setup,source
+idle guest,60006,20,0.033,"QNX 8.0 in QEMU/KVM under WSL2, 5 other guests running (development number)",evidence/timer-jitter.txt
+loaded guest (2 busy loops at priority 10),60648,1,0.002,"QNX 8.0 in QEMU/KVM under WSL2, 5 other guests running (development number)",evidence/timer-jitter.txt

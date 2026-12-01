@@ -1,0 +1,3 @@
+attempt,date,prompt,sentences,usable_as_drafted_or_with_one_edit,needed,result,source
+1,2026-11-29,translate.v1,20,3,10,STOP,evidence/translation-check.txt
+2,2026-11-30,translate.v2,20,15,10,GO,evidence/translation-check-v2.txt

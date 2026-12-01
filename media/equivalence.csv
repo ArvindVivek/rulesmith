@@ -1,0 +1,8 @@
+set,monitors,traces,ticks,ticks_differing_host_vs_qnx,source
+occlusion_alarm,1,10000,60100000,0,evidence/qnx-equivalence.txt
+occlusion_stop,1,10000,6100000,0,evidence/qnx-equivalence.txt
+watchdog_alarm,1,10000,5530000,0,evidence/qnx-equivalence.txt
+downstream_occlusion_alarm (drafted by the model),1,10000,3100000,0,evidence/qnx-equivalence.txt
+random formulas,300,30000,1800000,0,evidence/qnx-equivalence.txt
+hand-written formulas,4,400,24000,0,evidence/qnx-equivalence.txt
+total,308,70400,76654000,0,evidence/qnx-equivalence.txt
