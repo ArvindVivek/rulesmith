@@ -1,0 +1,50 @@
+Rulesmith: day-1 probes P1 to P8 (docs/day1-probes.md), run 2026-11-30 (UTC 2026-12-01)
+Setup: QNX SDP 8.0 (Linux host) in WSL2 Ubuntu 26.04 on Windows 11; the guest is QNX 8.0.0 x86_64 built with
+mkqnximage and run under QEMU 10.2.1 with KVM inside WSL2 (KVM nested under Hyper-V), 2 virtual CPUs, 1 GB.
+The plan named a VMware guest and Git Bash; VMware could not boot QNX on this PC and was removed.
+Everything below was run. The probe programs' own output is in evidence/day1-probes-output.txt
+(scripts/qnx/collect.sh); P1, P2 and P8 are commands run by hand and quoted here.
+
+P1 PASS  host toolchain
+    source ~/qnx800/qnxsdp-env.sh; qcc -V lists "12.2.0,gcc_ntox86_64 (default)"; make is GNU Make 4.4.1.
+    make -C probes built all five probes with -std=gnu11 -Wall -Wextra -Werror -O2 and no source change.
+    make qnx built rulesmithd, pumpsim and rswatch the same way, first try: qcc accepts -ffp-contract=off,
+    and the generated "#pragma STDC FP_CONTRACT OFF" is guarded so GCC never sees it. file reports
+    "ELF 64-bit LSB pie executable, x86-64 ... interpreter /usr/lib/ldqnx-64.so.2" for each.
+P2 PASS  guest boots with network and ssh
+    ssh -p 2304 root@127.0.0.1 uname -a  ->  QNX rulesmith 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+    pidin info  ->  CPU:X86_64 Release:8.0.0 FreeMem:861MB/1023MB; Processor1 and Processor2, 3187MHz
+    The root file system is a read-only image; /data (63 MB, qnx6) is writable, so programs go to /data/rs.
+P3 PASS  a cross-built binary runs
+    p3_hello: QNX 8.0.0 x86pc, clock period 1000000 ns, CPUs 2
+P4 PASS  attach a path and answer read()
+    /dev/rulesmith/probe is listed as a character device; cat prints "probe writes=0"; the echo succeeds;
+    cat prints "probe writes=1"; after slay the path is gone.
+P5 PASS on the mean, NOT on the late count in every run  (fallback used: keep 1 ms, report what was measured)
+    The rule was: mean between 990 and 1010 us and no gap over 2 ms, in 10,000 ticks.
+    Three runs of ./p5_timer -n 10000 -p 30 while four or five other guests were working on the same PC:
+      min_us=414 mean_us=1000.8 p99_us=1106 max_us=1945 late_over_2ms=0     (first run, 02:54 UTC)
+      min_us=339 mean_us=1000.7 p99_us=1170 max_us=2680 late_over_2ms=1
+      min_us=636 mean_us=1001.8 p99_us=1092 max_us=2280 late_over_2ms=5     (in day1-probes-output.txt)
+    The mean passes every time. A few gaps over 2 ms appear in some runs. Inferred, not shown: these are
+    moments when the host took the virtual CPU away (an idle guest shows more of them than a busy one; see
+    evidence/timer-jitter.txt), which a longer period would not cure. So the period stays 1 ms: rulesmithd
+    steps by the clock and catches up, and the video and form quote the measured overrun count with
+    "QEMU/KVM guest" next to it, not a bare timing claim. A quiet-machine run is still to be done
+    (docs/windows-runbook.md step 7).
+P6 PASS  pulses through ionotify
+    The client registered its event with MsgRegisterEvent, armed ionotify, and printed "pulse 1 value=1"
+    to "pulse 10 value=10" in order, then "p6_notify: 10 of 10 pulses". No fallback to polling.
+P7 PASS after one fix  slogger2
+    slog2_register and slog2f work and slogger2 was already running. The 511-character line did NOT
+    arrive whole: slog2info showed 505 characters of it. A sweep of lengths 496 to 520 (a scratch program,
+    not in the repo) showed every line up to 505 characters whole and every longer one cut to 505. Fix, as
+    the probe's failure note says: RS_LOG_MAX lowered from 512 to 506 in target/core/rs_runtime.h and the
+    probe now sends 505. After the fix: "message length 505, ends ...END"; make test-c still 169/169.
+P8 PASS  host side
+    make test in WSL2 (gcc 15.2, Node 24.23, Python 3.12.16, rtamt 0.4.10) exits 0 at commit b03781e:
+    typecheck clean, 83/83 TypeScript tests, 10/10 Python tests, 169/169 and 4064/4064 C checks.
+    The live model call of P8 was already made on 2026-11-29 and 2026-11-30 (evidence/translation-check.txt,
+    evidence/translation-check-v2.txt); no model was called on this day.
+
+Stop rule: no must-pass probe failed. One fallback probe (P5) used its documented fallback.

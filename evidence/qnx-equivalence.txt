@@ -1,0 +1,50 @@
+Rulesmith: host-built against QNX-built generated C, started 2026-12-01T03:26:22.666Z
+commit 177686b; node v24.23.0
+host    Linux 6.6.87.2-microsoft-standard-WSL2 x86_64; cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0; flags -std=c11 -Wall -Wextra -Werror -O2 -ffp-contract=off
+target  QNX rulesmith 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64; qcc -Vgcc_ntox86_64 (QNX SDP 8.0, GCC 12.2.0); flags -std=gnu11 -Wall -Wextra -Werror -O2 -ffp-contract=off
+        a QEMU 10.2 guest with KVM inside WSL2 on Windows 11 (nested under Hyper-V), 2 vCPUs, 1 GB
+method  308 generated monitors (rs_<rule>.c) are compiled twice from the same files and linked with tests/c/replay_main.c.
+        Each trace is replayed on the host and on the guest (stdin over ssh); the output is one letter per tick,
+        P pending, S holds, V broken. The two outputs must be the same bytes. The TypeScript streaming monitor
+        (the one make diff-full compares with RTAMT) is stepped on the same traces as a third opinion.
+
+occlusion_alarm: 10000 traces, 60100000 ticks, host and QNX verdicts identical at every tick, 0 differ
+    rules/occlusion_alarm.json; the traces of the diff-full check "occlusion_alarm"
+    verdicts: 49462692 holds, 637308 broken, 10000000 pending; 1505 traces break the rule, 8495 do not
+    TypeScript streaming monitor: identical on all 60100000 ticks
+    sha256 of the verdict output, host: 34ff6fe5bf59d4febb6bbd980f0d7b58f50fdbe054fa0c6be962f06832975672
+    sha256 of the verdict output, QNX:  34ff6fe5bf59d4febb6bbd980f0d7b58f50fdbe054fa0c6be962f06832975672  (62 s)
+occlusion_stop: 10000 traces, 6100000 ticks, host and QNX verdicts identical at every tick, 0 differ
+    rules/occlusion_stop.json; the traces of the diff-full check "s04 occlusion_stop"
+    verdicts: 4096262 holds, 3738 broken, 2000000 pending; 2801 traces break the rule, 7199 do not
+    TypeScript streaming monitor: identical on all 6100000 ticks
+    sha256 of the verdict output, host: f11110ca02d5555d3eccdcbf77524a5d0b47110a869ae54ee2832b70a0cf1f6e
+    sha256 of the verdict output, QNX:  f11110ca02d5555d3eccdcbf77524a5d0b47110a869ae54ee2832b70a0cf1f6e  (10 s)
+watchdog_alarm: 10000 traces, 5530000 ticks, host and QNX verdicts identical at every tick, 0 differ
+    rules/watchdog_alarm.json; the traces of the diff-full check "s09 watchdog_alarm"
+    verdicts: 5213068 holds, 306932 broken, 10000 pending; 4949 traces break the rule, 5051 do not
+    TypeScript streaming monitor: identical on all 5530000 ticks
+    sha256 of the verdict output, host: e946f831c086f9037536ad95f58706f5fd7ddaf0e154dbfd64857854791c0fb7
+    sha256 of the verdict output, QNX:  e946f831c086f9037536ad95f58706f5fd7ddaf0e154dbfd64857854791c0fb7  (6 s)
+downstream_occlusion_alarm: 10000 traces, 3100000 ticks, host and QNX verdicts identical at every tick, 0 differ
+    drafted by claude-opus-5-5 from sentence t16 (evidence/translation-check-v2-replies/translate.v2.0c2e7343c33747f3.json); random traces, not in diff-full
+    verdicts: 2052817 holds, 47183 broken, 1000000 pending; 1938 traces break the rule, 8062 do not
+    TypeScript streaming monitor: identical on all 3100000 ticks
+    sha256 of the verdict output, host: b0be5ad68c0e95152c00194045f99f99efb771574ee160b07c3a04bf3f34e06d
+    sha256 of the verdict output, QNX:  b0be5ad68c0e95152c00194045f99f99efb771574ee160b07c3a04bf3f34e06d  (6 s)
+random formulas: 30000 traces, 1800000 ticks, host and QNX verdicts identical at every tick, 0 differ
+    300 random formulas (gen_0..gen_299 of tests/ts/codegen.test.ts), 100 traces of 60 ticks each
+    verdicts: 730049 holds, 923651 broken, 146300 pending; 26007 traces break the rule, 3993 do not
+    TypeScript streaming monitor: identical on all 1800000 ticks
+    sha256 of the verdict output, host: 86564c9ddc7df2da50473d4850f90744be2de292766ad0c4b5045479fe8b5c88
+    sha256 of the verdict output, QNX:  86564c9ddc7df2da50473d4850f90744be2de292766ad0c4b5045479fe8b5c88  (3 s)
+hand-written formulas: 400 traces, 24000 ticks, host and QNX verdicts identical at every tick, 0 differ
+    4 formulas with constants and sums whose rounding depends on the order of additions, 100 traces of 60 ticks each
+    verdicts: 10320 holds, 12080 broken, 1600 pending; 300 traces break the rule, 100 do not
+    TypeScript streaming monitor: identical on all 24000 ticks
+    sha256 of the verdict output, host: 3eccfd8e3f0dfdc3b869342e7f9cc59084fbc53c9aee238324768b1f2ea0d6ac
+    sha256 of the verdict output, QNX:  3eccfd8e3f0dfdc3b869342e7f9cc59084fbc53c9aee238324768b1f2ea0d6ac  (0 s)
+
+TOTAL: 70400 traces, 76654000 ticks, 308 generated monitors: the QNX-built C, the host-built C and the
+       TypeScript streaming monitor give the same verdict at every tick; 0 differ
+DONE (1.6 min)

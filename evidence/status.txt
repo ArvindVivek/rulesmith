@@ -1,0 +1,3 @@
+rule=occlusion_alarm verdict=SAT tick=54615 instant=53614 violations=8482 changes=5 last_violation=41472 overruns=30 signals=pressure,alarm
+rule=occlusion_stop verdict=SAT tick=5461 instant=5260 violations=0 changes=1 last_violation=-1 overruns=0 signals=occlusion,flow,alarm
+rule=watchdog_alarm verdict=VIOL tick=54 instant=52 violations=53 changes=1 last_violation=52 overruns=0 signals=task_ok,wd_alarm

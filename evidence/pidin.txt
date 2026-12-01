@@ -1,0 +1,19 @@
+     pid tid name                         prio STATE          Blocked                     
+10264597   1 ./rulesmithd                  30f RECEIVE        1                           
+     pid tid name                         prio STATE                      code  data        stack
+10264597   1 ./rulesmithd                  30f RECEIVE                   1260K 2288K    512K/512K
+             rulesmithd                    @4a29fbe000                  16K  8192
+             ldqnx-64.so.2                 @316e776000                 224K   12K
+             libm.so.3                     @316e7b2000                 220K  4096
+             libslog2.so.1                 @316e7eb000                  20K  4096
+             libc.so.6                     @316e7f2000                 668K  8192
+             libgcc_s.so.1                 @316e8a5000                 112K  4096
+             **heap**                      @2b643a6000 (       0)             84K
+             **zero ELF**                  @316e7b1000 (       0)            4096
+             **zero ELF**                  @316e7e9000 (       0)            4096
+             **zero ELF**                  @316e7f0000 (       0)            4096
+             **zero ELF**                  @316e899000 (       0)             16K
+             **zero ELF**                  @316e89f000 (       0)             24K
+             **zero ELF**                  @316e8c1000 (       0)            4096
+             **zero ELF**                  @4a29fc4000 (       0)           2088K
+             /slogger2/rulesmithd.10264597 @5445581000 (       0)             20K

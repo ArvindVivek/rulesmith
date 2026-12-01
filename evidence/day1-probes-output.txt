@@ -1,0 +1,42 @@
+Rulesmith: output of the day-1 probes P3 to P7 on the guest (docs/day1-probes.md)
+Run 2026-12-01T03:25:11Z at commit 177686b by scripts/qnx/collect.sh
+QNX guest: QNX rulesmith 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+           QEMU 10.2.1 with KVM, inside WSL2 (6.6.87.2-microsoft-standard-WSL2) on Windows 11, so KVM is nested under Hyper-V;
+           CPU:X86_64 Release:8.0.0 FreeMem:849MB/1023MB BootTime:Dec 01 02:53:36 UTC 2026; 2 virtual CPUs
+
+== P3
+# ./p3_hello
+p3_hello: QNX 8.0.0 x86pc, clock period 1000000 ns, CPUs 2
+== P4
+# ./p4_attach > p4.out 2>&1 & sleep 1; ls -l /dev/rulesmith; cat /dev/rulesmith/probe; echo 'x=1' > /dev/rulesmith/probe; echo "echo exit status $?"; cat /dev/rulesmith/probe; slay p4_attach; sleep 1; ls /dev/rulesmith; cat p4.out
+total 0
+crw-rw----  1 root root 0,   1 2026-12-01 03:25 probe
+probe writes=0
+echo exit status 0
+probe writes=1
+ls: /dev/rulesmith: No such file or directory
+p4_attach: serving /dev/rulesmith/probe
+== P5
+# ./p5_timer -n 10000 -p 30
+p5_timer: period_us=1000 ticks=10000 min_us=636 mean_us=1001.8 p99_us=1092 max_us=2280 late_over_2ms=5
+== P6
+# ./p6_notify server > p6.out 2>&1 & sleep 1; ./p6_notify client; slay p6_notify; cat p6.out
+pulse 1 value=1
+pulse 2 value=2
+pulse 3 value=3
+pulse 4 value=4
+pulse 5 value=5
+pulse 6 value=6
+pulse 7 value=7
+pulse 8 value=8
+pulse 9 value=9
+pulse 10 value=10
+p6_notify: 10 of 10 pulses
+p6_notify: serving /dev/rulesmith/probe6
+== P7
+# slog2info -c -b rsprobe >/dev/null 2>&1; ./p7_slog; slog2info -b rsprobe | cut -c1-130; slog2info -b rsprobe | awk '{ n = length($0); sub(/^.* 0  /, ""); print "message length " length($0) ", ends " substr($0, length($0) - 5) }'
+p7_slog: wrote 2 lines (18 and 505 bytes) to buffer set rsprobe
+Dec 01 03:25:26.588                rsprobe.9863189                probe*     0  p7_slog short line
+Dec 01 03:25:26.588                rsprobe.9863189                probe      0  p7_slog long line xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+message length 18, ends t line
+message length 505, ends ...END

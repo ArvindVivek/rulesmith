@@ -1,0 +1,72 @@
+Rulesmith: rulesmithd, pumpsim and rswatch on the guest (build plan W-7, W-9, W-10)
+Run 2026-12-01T03:25:27Z at commit 177686b by scripts/qnx/collect.sh
+QNX guest: QNX rulesmith 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+           QEMU 10.2.1 with KVM, inside WSL2 (6.6.87.2-microsoft-standard-WSL2) on Windows 11, so KVM is nested under Hyper-V;
+           CPU:X86_64 Release:8.0.0 FreeMem:849MB/1023MB BootTime:Dec 01 02:53:36 UTC 2026; 2 virtual CPUs
+
+== W-7: the resource manager serves each rule as a file
+# ./rulesmithd -p 30 > rulesmithd.out 2>&1 & until [ -e /dev/rulesmith/occlusion_alarm ]; do :; done; ./rswatch /dev/rulesmith/occlusion_alarm > rswatch.out 2>&1 & ./rswatch /dev/rulesmith/occlusion_alarm > rswatch2.out 2>&1 & sleep 2; cat rulesmithd.out; ls -l /dev/rulesmith; cat /dev/rulesmith/occlusion_alarm
+rulesmithd: serving /dev/rulesmith/occlusion_alarm /dev/rulesmith/occlusion_stop /dev/rulesmith/watchdog_alarm at SCHED_FIFO priority 30
+total 0
+crw-rw----  1 root root 0,   1 2026-12-01 03:25 occlusion_alarm
+crw-rw----  1 root root 0,   1 2026-12-01 03:25 occlusion_stop
+crw-rw----  1 root root 0,   1 2026-12-01 03:25 watchdog_alarm
+rule=occlusion_alarm verdict=SAT tick=2013 instant=1012 violations=0 changes=1 last_violation=-1 overruns=9 signals=pressure,alarm
+# pidin -p rulesmithd
+     pid tid name                         prio STATE          Blocked                     
+10264597   1 ./rulesmithd                  30f RECEIVE        1                           
+# echo 'pressure=5' > /dev/rulesmith/occlusion_alarm; echo "exit status $?"
+exit status 0
+# echo 'nope=1' > /dev/rulesmith/occlusion_alarm; echo "exit status $?"
+exit status 1
+# printf 'pressure=5\nalarm=maybe\n' > /dev/rulesmith/occlusion_alarm; echo "exit status $?"
+printf: write: Invalid argument
+exit status 1
+
+== W-9: the pump blocks its line and the alarm never sounds
+# ./pumpsim --rule occlusion_alarm --fault alarm-missing --at 2s --for 10s; echo "exit status $?"
+pumpsim: rule occlusion_alarm, fault alarm-missing at 2.000 s for 10.000 s, running 17.000 s
+pumpsim: fault alarm-missing starts at 2.000 s
+pumpsim: fault alarm-missing ends at 12.000 s
+pumpsim: done after 17000 ticks
+exit status 0
+# cat /dev/rulesmith/occlusion_alarm
+rule=occlusion_alarm verdict=SAT tick=19600 instant=18599 violations=7982 changes=3 last_violation=14542 overruns=10 signals=pressure,alarm
+
+== a healthy pump: the line blocks and the alarm sounds on time
+# ./pumpsim --rule occlusion_alarm --fault occlusion --at 2s --for 10s; echo "exit status $?"
+pumpsim: rule occlusion_alarm, fault occlusion at 2.000 s for 10.000 s, running 17.000 s
+pumpsim: fault occlusion starts at 2.000 s
+pumpsim: fault occlusion ends at 12.000 s
+pumpsim: done after 17000 ticks
+exit status 0
+# cat /dev/rulesmith/occlusion_alarm
+rule=occlusion_alarm verdict=SAT tick=36812 instant=35811 violations=7982 changes=3 last_violation=14542 overruns=21 signals=pressure,alarm
+
+== the alarm sounds, but late
+# ./pumpsim --rule occlusion_alarm --fault alarm-late --at 2s --for 10s; echo "exit status $?"
+pumpsim: rule occlusion_alarm, fault alarm-late at 2.000 s for 10.000 s, running 17.000 s
+pumpsim: fault alarm-late starts at 2.000 s
+pumpsim: fault alarm-late ends at 12.000 s
+pumpsim: done after 17000 ticks
+exit status 0
+# cat /dev/rulesmith/occlusion_alarm
+rule=occlusion_alarm verdict=SAT tick=54018 instant=53017 violations=8482 changes=5 last_violation=41472 overruns=30 signals=pressure,alarm
+
+== rswatch (started with rulesmithd, waits on ionotify pulses): every verdict change
+# cat rswatch.out
+verdict=PENDING
+PENDING -> SAT tick=1001
+SAT -> VIOL tick=7562
+VIOL -> SAT tick=15544
+SAT -> VIOL tick=41974
+VIOL -> SAT tick=42474
+== a second rswatch on the same rule saw the same changes
+# cmp rswatch.out rswatch2.out && echo same
+same
+
+== W-10: the violation lines in the system log
+# slog2info -b rulesmithd | grep 'broken at tick'
+Dec 01 03:25:29.638            rulesmithd.10264597           violations      0  rule watchdog_alarm broken at tick 0 (0.000 s); window ticks 0..1; recent inputs:
+Dec 01 03:25:35.199            rulesmithd.10264597           violations      0  rule occlusion_alarm broken at tick 6561 (6.561 s); window ticks 6561..7561; recent inputs: pressure=20@4601 pressure=19.88@4600 pressure=19.7598@4598 pressure=19.6395@4597 pressure=19.5192@4597 pressure=19.3987@4596 pressure=19.2782@4595 pressure=19.1576@4594 pressure=19.0368@4593 pressure=18.9159@4592 pressure=18.795@4590 pressure=18.6739@4589 pressure=18.5528@4589 pressure=18.4316@4587 pressure=18.3102@4586 pressure=18.1887@4585 pressure=18.0672@4585 pressure=17.9455@4584 ...
+Dec 01 03:26:09.611            rulesmithd.10264597           violations      0  rule occlusion_alarm broken at tick 40973 (40.973 s); window ticks 40973..41973; recent inputs: pressure=20@39013 pressure=19.88@39012 pressure=19.7598@39011 pressure=19.6395@39010 pressure=19.5192@39009 pressure=19.3987@39008 pressure=19.2782@39007 pressure=19.1576@39006 pressure=19.0368@39005 pressure=18.9159@39004 pressure=18.795@39003 pressure=18.6739@39002 pressure=18.5528@39001 pressure=18.4316@39000 pressure=18.3102@38999 pressure=18.1887@38998 pressure=18.0672@38997 ...
