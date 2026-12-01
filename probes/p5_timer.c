@@ -1,8 +1,10 @@
 /*
  * p5_timer.c - day-1 probe P5 and the W-8 jitter tool (docs/day1-probes.md).
  *
- * Usage: p5_timer [-n <ticks>] [-p <prio>] [-u <period_us>]
+ * Usage: p5_timer [-n <ticks>] [-p <prio>] [-u <period_us>] [-o <file>]
  *        defaults: -n 10000 -p 30 -u 1000
+ *        -o writes every gap, in nanoseconds and in arrival order, one per
+ *        line, after the measurement ends (chart data for media/).
  *
  * Runs at SCHED_FIFO <prio>, arms a CLOCK_MONOTONIC timer that sends a pulse
  * every <period_us>, and measures the gap between <ticks> consecutive pulses.
@@ -70,8 +72,9 @@ int main(int argc, char **argv)
     int coid;
     int opt;
     int err;
+    const char *dump = NULL;
 
-    while ((opt = getopt(argc, argv, "n:p:u:")) != -1) {
+    while ((opt = getopt(argc, argv, "n:p:u:o:")) != -1) {
         int bad = 0;
         switch (opt) {
         case 'n':
@@ -83,12 +86,15 @@ int main(int argc, char **argv)
         case 'u':
             bad = parse_ul(optarg, 100, 1000000ul, &period_us);
             break;
+        case 'o':
+            dump = optarg;
+            break;
         default:
             bad = -1;
             break;
         }
         if (bad != 0) {
-            fprintf(stderr, "usage: p5_timer [-n <ticks>] [-p <prio>] [-u <period_us>]\n");
+            fprintf(stderr, "usage: p5_timer [-n <ticks>] [-p <prio>] [-u <period_us>] [-o <file>]\n");
             return 2;
         }
     }
@@ -149,6 +155,22 @@ int main(int argc, char **argv)
         }
         prev = now;
         got++;
+    }
+
+    if (dump != NULL) {
+        FILE *f = fopen(dump, "w");
+
+        if (f == NULL) {
+            perror("p5_timer: -o");
+            return 1;
+        }
+        for (got = 0; got < ticks; got++) {
+            fprintf(f, "%llu\n", (unsigned long long)gaps[got]);
+        }
+        if (fclose(f) != 0) {
+            perror("p5_timer: -o");
+            return 1;
+        }
     }
 
     late_ns = (uint64_t)period_us * 2000u;
