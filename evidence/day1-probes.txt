@@ -26,12 +26,15 @@ P5 PASS on the mean, NOT on the late count in every run  (fallback used: keep 1 
       min_us=414 mean_us=1000.8 p99_us=1106 max_us=1945 late_over_2ms=0     (first run, 02:54 UTC)
       min_us=339 mean_us=1000.7 p99_us=1170 max_us=2680 late_over_2ms=1
       min_us=636 mean_us=1001.8 p99_us=1092 max_us=2280 late_over_2ms=5     (in day1-probes-output.txt)
-    The mean passes every time. A few gaps over 2 ms appear in some runs. Inferred, not shown: these are
-    moments when the host took the virtual CPU away (an idle guest shows more of them than a busy one; see
-    evidence/timer-jitter.txt), which a longer period would not cure. So the period stays 1 ms: rulesmithd
-    steps by the clock and catches up, and the video and form quote the measured overrun count with
-    "QEMU/KVM guest" next to it, not a bare timing claim. A quiet-machine run is still to be done
-    (docs/windows-runbook.md step 7).
+    The mean passes every time. A few gaps over 2 ms appear in some runs. What was measured about them
+    (evidence/timer-idle-test.txt and timer-idle-test-run2.txt, two runs of five rounds, one busy loop per
+    virtual CPU against an idle guest): with the virtual CPUs never halting, p99 was lower in 8 of 10 rounds,
+    but gaps over 2 ms still happened (289 and 184 with the loops, 74 and 138 idle) and came in bursts that
+    hit both cases. The cause on the host is not identified; QEMU's cpu-pm option cannot run under this PC's
+    nested KVM (evidence/timer-idle-test-cpu-pm.txt). A longer period would not cure gaps of this size. So
+    the period stays 1 ms: rulesmithd steps by the clock and catches up, and the video and form quote the
+    measured overrun count with "QEMU/KVM guest" next to it, not a bare timing claim. The quiet-machine run
+    (docs/windows-runbook.md step 7) replaces the development numbers.
 P6 PASS  pulses through ionotify
     The client registered its event with MsgRegisterEvent, armed ionotify, and printed "pulse 1 value=1"
     to "pulse 10 value=10" in order, then "p6_notify: 10 of 10 pulses". No fallback to polling.
