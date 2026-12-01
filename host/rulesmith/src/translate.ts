@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { complete } from './ai/client.ts';
-import type { AiReply, ClientOptions } from './ai/client.ts';
+import type { AiReply, AiRequest, ClientOptions } from './ai/client.ts';
 import { analyzeRule } from './analyze.ts';
 import type { Analysis } from './analyze.ts';
 import type { Rule } from './ir.ts';
@@ -37,7 +37,12 @@ export function loadPrompt(file: string): Prompt {
   return { id, version, text: raw.slice(sep + 5).trim() };
 }
 
+// v1 is the default so the saved replies the tests replay keep their keys.
+// v2 states three surface rules the first live check tripped over (name
+// length, number-first arithmetic, a unit on every time); see
+// evidence/translation-check-v2.txt.
 export const TRANSLATE_PROMPT = 'translate.v1.md';
+export const TRANSLATE_PROMPT_V2 = 'translate.v2.md';
 
 export function translateUserMessage(sentence: string): string {
   return `Requirement:\n${sentence.trim()}\n`;
@@ -57,14 +62,16 @@ export interface Translation {
   problem: string | null;
 }
 
-export async function translate(sentence: string, opts: ClientOptions = {}): Promise<Translation> {
-  const prompt = loadPrompt(TRANSLATE_PROMPT);
+// The request for one sentence; also used to find its saved reply.
+export function translateRequest(sentence: string, promptFile: string = TRANSLATE_PROMPT): AiRequest {
+  const prompt = loadPrompt(promptFile);
+  return { promptId: prompt.id, promptVersion: prompt.version, system: prompt.text, user: translateUserMessage(sentence), schema: RULE_SPEC_SCHEMA };
+}
+
+export async function translate(sentence: string, opts: ClientOptions = {}, promptFile: string = TRANSLATE_PROMPT): Promise<Translation> {
   const t: Translation = { sentence, reply: null, spec: null, rule: null, analysis: null, timelines: [], stage: 'reply', problem: null };
   try {
-    t.reply = await complete(
-      { promptId: prompt.id, promptVersion: prompt.version, system: prompt.text, user: translateUserMessage(sentence), schema: RULE_SPEC_SCHEMA },
-      opts,
-    );
+    t.reply = await complete(translateRequest(sentence, promptFile), opts);
   } catch (e) {
     t.problem = (e as Error).message;
     return t;

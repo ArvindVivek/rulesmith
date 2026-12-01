@@ -23,10 +23,22 @@
 //
 // out/review.md and out/review.json are notes for a person who wants to read
 // the drafts; they do not feed the score.
+//
+// Options, all optional; with none the run is the first check exactly as before:
+//   --sentences FILE  --expected FILE   another sentence set (files in this folder)
+//   --prompt FILE                       another prompt (file in host/rulesmith/prompts)
+//   --fixtures DIR                      where replies are saved and replayed
+//   --resume                            with RULESMITH_AI=record: replay the replies already
+//                                       in DIR and call the model only for the missing ones,
+//                                       so a dropped connection never costs a second full run
+//   --only id,id   --out DIR
+// The second attempt (2026-11-30) is:
+//   RULESMITH_AI=record node host/eval/translation_check/run.ts --sentences sentences.v2.json //     --expected expected.v2.json --prompt translate.v2.md --fixtures evidence/translation-check-v2-replies --resume
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { aiMode, fixtureKey } from '../../rulesmith/src/ai/client.ts';
 import type { ClientOptions } from '../../rulesmith/src/ai/client.ts';
 import { analyzeExpr } from '../../rulesmith/src/analyze.ts';
 import type { Rule } from '../../rulesmith/src/ir.ts';
@@ -35,7 +47,7 @@ import { checkRule } from '../../rulesmith/src/evaluate.ts';
 import { mutants } from '../../rulesmith/src/mutate.ts';
 import type { StepSpec, TimelineSpec } from '../../rulesmith/src/spec.ts';
 import { timelineTrace } from '../../rulesmith/src/timeline.ts';
-import { translate } from '../../rulesmith/src/translate.ts';
+import { translate, TRANSLATE_PROMPT, translateRequest } from '../../rulesmith/src/translate.ts';
 import type { Stage } from '../../rulesmith/src/translate.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -52,8 +64,8 @@ export interface Sentence {
   text: string;
 }
 
-export function loadSentences(): Sentence[] {
-  const raw = JSON.parse(readFileSync(join(HERE, 'sentences.json'), 'utf8')) as { sentences: Sentence[] };
+export function loadSentences(file: string = 'sentences.json'): Sentence[] {
+  const raw = JSON.parse(readFileSync(join(HERE, file), 'utf8')) as { sentences: Sentence[] };
   return raw.sentences;
 }
 
@@ -79,8 +91,8 @@ export interface Expected {
   timelines: ExpectedTimeline[];
 }
 
-export function loadExpected(): Record<string, Expected> {
-  const raw = JSON.parse(readFileSync(join(HERE, 'expected.json'), 'utf8')) as { sentences: Record<string, Expected> };
+export function loadExpected(file: string = 'expected.json'): Record<string, Expected> {
+  const raw = JSON.parse(readFileSync(join(HERE, file), 'utf8')) as { sentences: Record<string, Expected> };
   return raw.sentences;
 }
 
@@ -251,12 +263,19 @@ export interface ReviewItem {
   outcome: Outcome;
 }
 
-export async function runCheck(sentences: Sentence[], opts: ClientOptions = {}, expected: Record<string, Expected> = loadExpected()): Promise<ReviewItem[]> {
+// optsFor, when given, picks the client options sentence by sentence (used by --resume).
+export async function runCheck(
+  sentences: Sentence[],
+  opts: ClientOptions = {},
+  expected: Record<string, Expected> = loadExpected(),
+  promptFile: string = TRANSLATE_PROMPT,
+  optsFor?: (s: Sentence) => ClientOptions,
+): Promise<ReviewItem[]> {
   const items: ReviewItem[] = [];
   for (const s of sentences) {
     const exp = expected[s.id];
-    if (!exp) throw new Error(`expected.json has no entry for ${s.id}`);
-    const t = await translate(s.text, opts);
+    if (!exp) throw new Error(`the expected file has no entry for ${s.id}`);
+    const t = await translate(s.text, optsFor ? optsFor(s) : opts, promptFile);
     const skipped = t.stage === 'reply' && (t.problem ?? '').startsWith('no saved reply');
     let outcome: Outcome;
     if (skipped) outcome = NOT_USABLE('no saved reply (fixture mode)');
@@ -331,8 +350,28 @@ async function main(argv: string[]): Promise<number> {
   const only = onlyAt >= 0 ? new Set((argv[onlyAt + 1] ?? '').split(',')) : null;
   const outAt = argv.indexOf('--out');
   const outDir = outAt >= 0 ? argv[outAt + 1]! : join(HERE, 'out');
-  const sentences = loadSentences().filter((s) => only === null || only.has(s.id));
-  const items = await runCheck(sentences);
+  const flag = (name: string): string | undefined => {
+    const at = argv.indexOf(name);
+    return at >= 0 ? argv[at + 1] : undefined;
+  };
+  const promptFile = flag('--prompt') ?? TRANSLATE_PROMPT;
+  const fixtures = flag('--fixtures');
+  const opts: ClientOptions = fixtures ? { fixtureDir: resolve(fixtures) } : {};
+  const sentences = loadSentences(flag('--sentences')).filter((s) => only === null || only.has(s.id));
+  // --resume: a reply already on disk is replayed, never asked for again.
+  let calls = 0;
+  let optsFor: ((s: Sentence) => ClientOptions) | undefined;
+  if (argv.includes('--resume')) {
+    if (!fixtures) throw new Error('--resume needs --fixtures');
+    const mode = aiMode();
+    optsFor = (s) => {
+      const saved = existsSync(join(opts.fixtureDir!, `${fixtureKey(translateRequest(s.text, promptFile))}.json`));
+      if (!saved && mode !== 'fixture') calls++;
+      return { ...opts, mode: saved ? 'fixture' : mode };
+    };
+  }
+  const items = await runCheck(sentences, opts, loadExpected(flag('--expected')), promptFile, optsFor);
+  if (optsFor) console.log(`model calls made in this run: ${calls}; replies replayed from disk: ${items.length - calls}`);
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, 'review.json'), JSON.stringify(items, null, 2) + '\n');
   writeFileSync(join(outDir, 'review.md'), reviewMarkdown(items));

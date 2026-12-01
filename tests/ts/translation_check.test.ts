@@ -18,7 +18,8 @@ import type { Rule } from '../../host/rulesmith/src/ir.ts';
 import { parseDurationUs } from '../../host/rulesmith/src/parse.ts';
 import { lowerSpec, type RuleSpec, type SignalSpec } from '../../host/rulesmith/src/spec.ts';
 import { timelineTrace } from '../../host/rulesmith/src/timeline.ts';
-import { checkReply, translate } from '../../host/rulesmith/src/translate.ts';
+import { fixtureKey } from '../../host/rulesmith/src/ai/client.ts';
+import { checkReply, loadPrompt, translate, TRANSLATE_PROMPT, TRANSLATE_PROMPT_V2, translateRequest } from '../../host/rulesmith/src/translate.ts';
 
 test('the check set has 20 sentences from two corpora', () => {
   const s = loadSentences();
@@ -237,9 +238,15 @@ test('scoring: a draft whose period cannot hold the expected runs is not usable'
 
 // ---- expected.json ----
 
-test('expected.json covers every sentence, each with a passing and a failing run', () => {
-  const expected = loadExpected();
-  const ids = loadSentences().map((s) => s.id);
+// Both sets: the first check and the second attempt (sentences.v2.json).
+const SETS: [string, string][] = [
+  ['sentences.json', 'expected.json'],
+  ['sentences.v2.json', 'expected.v2.json'],
+];
+
+for (const [sentenceFile, expectedFile] of SETS) test(`${expectedFile} covers every sentence, each with a passing and a failing run`, () => {
+  const expected = loadExpected(expectedFile);
+  const ids = loadSentences(sentenceFile).map((s) => s.id);
   assert.deepEqual(Object.keys(expected).sort(), [...ids].sort());
   for (const id of ids) {
     const e = expected[id]!;
@@ -252,8 +259,8 @@ test('expected.json covers every sentence, each with a passing and a failing run
   }
 });
 
-test('expected.json: every run is well formed and fits its stated period', () => {
-  const expected = loadExpected();
+for (const [, expectedFile] of SETS) test(`${expectedFile}: every run is well formed and fits its stated period`, () => {
+  const expected = loadExpected(expectedFile);
   for (const [id, e] of Object.entries(expected)) {
     // A rule that only declares the expected signals; building a trace checks the whole run.
     const rule: Rule = {
@@ -269,5 +276,67 @@ test('expected.json: every run is well formed and fits its stated period', () =>
       assert.doesNotThrow(() => timelineTrace(rule, toTimeline(t, names)), `${id} ${t.id}`);
       assert.ok(timelineTrace(rule, toTimeline(t, names))[e.signals[0]!.name]!.length <= 20_000, `${id} ${t.id} is long`);
     }
+  }
+});
+
+// ---- the second attempt: 20 new sentences, prompt translate.v2 ----
+
+test('the second set has 20 new sentences from the same two corpora', () => {
+  const first = loadSentences();
+  const second = loadSentences('sentences.v2.json');
+  assert.equal(second.length, 20);
+  assert.equal(new Set(second.map((x) => x.id)).size, 20);
+  assert.deepEqual(new Set(second.map((x) => x.corpus)), new Set(first.map((x) => x.corpus)));
+  const seen = new Set(first.flatMap((x) => [x.id, `${x.corpus} ${x.ref}`, x.text]));
+  for (const x of second) {
+    assert.ok(!seen.has(x.id) && !seen.has(`${x.corpus} ${x.ref}`) && !seen.has(x.text), `${x.id} is in the first set`);
+  }
+});
+
+test('translate.v2 is a separate prompt and v1 is still the default', () => {
+  const v1 = loadPrompt(TRANSLATE_PROMPT);
+  const v2 = loadPrompt(TRANSLATE_PROMPT_V2);
+  assert.deepEqual([v1.id, v1.version], ['translate', 1]);
+  assert.deepEqual([v2.id, v2.version], ['translate', 2]);
+  assert.notEqual(v1.text, v2.text);
+  const s = loadSentences('sentences.v2.json')[0]!.text;
+  assert.match(fixtureKey(translateRequest(s)), /^translate\.v1\./);
+  assert.match(fixtureKey(translateRequest(s, TRANSLATE_PROMPT_V2)), /^translate\.v2\./);
+});
+
+// One hand-written rule per new sentence, in the expected file's own signals.
+// It shows every set of expected verdicts can be met by a rule as written (0
+// edits), so a draft is never asked for something impossible. These were
+// written with the expected runs, before any translate.v2 output.
+const REFERENCE_V2: Record<string, string> = {
+  t01: 'always (not (alarming and bolus_active))',
+  t02: 'always (((reservoir_volume < 10) and infusing) implies low_alert)',
+  t03: 'always (fault_suspend implies pump_stopped)',
+  t04: 'always ((historically[0s, 600s] paused) implies alert)',
+  t05: 'always ((historically[0s, 300s] (idle and programming)) implies alert)',
+  t06: 'always ((historically[0s, 60s] key_held) implies key_alarm)',
+  t07: 'always (eventually[0s, 3600s] cpu_test)',
+  t08: 'always (((historically[0s, 90s] (not responding)) or (historically[0s, 90s] (not normal_operation))) implies wd_interrupt)',
+  t09: 'always ((battery_life < 15) implies low_battery_alarm)',
+  t10: 'always (external_power implies (not low_battery_alarm))',
+  t11: 'always ((historically[0s, 3600s] (((not infusing) and (not alarm_active)) and (not key_press))) implies sleep_mode)',
+  t12: 'always ((patient_bolus implies (not ccb_delivering)) and ((ccb_in_progress and (not patient_bolus)) implies ccb_delivering))',
+  t13: 'always (((historically[0s, 301s] (basal_flow - basal_rate_setting < -0.5)) or (basal_flow <= 0)) implies warning)',
+  t14: 'always (pump_stopped implies (not stroke_active))',
+  t15: 'always ((pump_temp > 55) implies overheat_alarm)',
+  t16: 'always ((downstream_pressure > 10) implies occlusion_alarm)',
+  t17: 'always ((door_open and (not pump_stopped)) implies door_alarm)',
+  t18: 'always (((reservoir_volume < 0.5) and infusing) implies (empty_alarm and pump_stopped))',
+  t19: 'always ((not ice_connected) implies (not alarms_inactivated))',
+  t20: 'always (stop_pressed implies ((not alarm_sounding) and (not inactivation_active)))',
+};
+
+test('expected.v2.json: a hand-written rule meets every expected verdict for each sentence', () => {
+  const expected = loadExpected('expected.v2.json');
+  assert.deepEqual(Object.keys(REFERENCE_V2).sort(), Object.keys(expected).sort());
+  for (const [id, e] of Object.entries(expected)) {
+    const rule = draft(e.period, e.signals.map((x) => ({ ...x, description: '' })), REFERENCE_V2[id]!);
+    const o = scoreDraft(rule, e);
+    assert.equal(o.edits, 0, `${id}: ${o.detail}`);
   }
 });
