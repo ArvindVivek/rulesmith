@@ -11,6 +11,7 @@
  * until at + for + 5 s and exits 0.
  */
 #include <errno.h>
+#include <math.h>
 #include <fcntl.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -78,7 +79,8 @@ static int signal_index(const char *line, const char *name)
 static void usage(void)
 {
     fprintf(stderr, "usage: pumpsim --rule <name> --fault occlusion|alarm-missing|alarm-late|none "
-                    "--at <dur> --for <dur> [--pressure <signal>] [--alarm <signal>]\n");
+                    "--at <dur> --for <dur> [--pressure <signal>] [--alarm <signal>] [--scale <k>] [--offset <c>]\n"
+                    "  the value sent for the first signal is c + k * pressure (default 0 + 1 * pressure)\n");
 }
 
 static double seconds(uint64_t us)
@@ -94,6 +96,11 @@ int main(int argc, char **argv)
     const char *for_text = NULL;
     const char *pressure_name = "pressure";
     const char *alarm_name = "alarm";
+    const char *scale_text = NULL;
+    const char *offset_text = NULL;
+    double scale = 1.0;
+    double offset = 0.0;
+    char *num_end;
     char path[PATH_MAX_BYTES];
     char status[STATUS_MAX];
     static ps_state_t state;
@@ -128,6 +135,10 @@ int main(int argc, char **argv)
             for_text = argv[i + 1];
         } else if (strcmp(argv[i], "--pressure") == 0) {
             pressure_name = argv[i + 1];
+        } else if (strcmp(argv[i], "--scale") == 0) {
+            scale_text = argv[i + 1];
+        } else if (strcmp(argv[i], "--offset") == 0) {
+            offset_text = argv[i + 1];
         } else if (strcmp(argv[i], "--alarm") == 0) {
             alarm_name = argv[i + 1];
         } else {
@@ -142,6 +153,20 @@ int main(int argc, char **argv)
 
     memset(&cfg, 0, sizeof(cfg));
     cfg.period_us = PERIOD_US;
+    if (scale_text != NULL) {
+        scale = strtod(scale_text, &num_end);
+        if (num_end == scale_text || *num_end != '\0' || !isfinite(scale)) {
+            usage();
+            return 2;
+        }
+    }
+    if (offset_text != NULL) {
+        offset = strtod(offset_text, &num_end);
+        if (num_end == offset_text || *num_end != '\0' || !isfinite(offset)) {
+            usage();
+            return 2;
+        }
+    }
     if (ps_parse_fault(fault_text, &cfg.fault) != 0) {
         fprintf(stderr, "pumpsim: unknown fault \"%s\"\n", fault_text);
         usage();
@@ -231,7 +256,7 @@ int main(int argc, char **argv)
             fflush(stdout);
         }
         ps_step(&state, &pressure, &alarm);
-        in[0].value = pressure;
+        in[0].value = offset + scale * pressure;
         in[1].value = alarm;
         /* devctl returns an errno value, not -1. */
         err = devctl(fd, RS_DCMD_SET_INPUTS, in, sizeof(in), NULL);
