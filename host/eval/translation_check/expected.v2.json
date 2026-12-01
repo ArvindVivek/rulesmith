@@ -1,0 +1,855 @@
+{
+  "about": "Hand-written example runs and the verdict each must get, one set per sentence in sentences.v2.json. Written on 2026-11-30, before any translate.v2 run, by the same rules as expected.json, and not to be changed after looking at any model output. A draft rule counts as usable when it gives these verdicts (see run.ts for how drafts are matched to these signals). Each run keeps to what the sentence says: a value the sentence leaves open (an unnamed limit, a tolerance, how long \"immediately\" is) never decides a verdict. \"pass\" means the rule holds on the run; \"fail\" means it is broken. Every run starts with harmless values at 0. \"why\" is the one-line reason a person can check against the sentence. Known limit, the same as in the first set: the match is by signal count, type and unit, so a draft that models a condition with the opposite sense (pump_running for pump_stopped) or with one signal more or less is scored not usable even if its meaning is right.",
+  "sentences": {
+    "t01": {
+      "signals": [
+        {"name": "alarming", "type": "bool", "unit": ""},
+        {"name": "bolus_active", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "600s",
+          "why": "Boluses are given at 30 s and at 300 s; the pump alarms from 100 s to 200 s, and no bolus is given in that time.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "alarming", "value": 0}, {"signal": "bolus_active", "value": 0}]},
+            {"at": "30s", "set": [{"signal": "bolus_active", "value": 1}]},
+            {"at": "40s", "set": [{"signal": "bolus_active", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "alarming", "value": 1}]},
+            {"at": "200s", "set": [{"signal": "alarming", "value": 0}]},
+            {"at": "300s", "set": [{"signal": "bolus_active", "value": 1}]},
+            {"at": "310s", "set": [{"signal": "bolus_active", "value": 0}]}
+          ]
+        },
+        {
+          "id": "p2",
+          "expect": "pass",
+          "length": "600s",
+          "why": "A bolus ends at the very moment the pump starts alarming, so none is given during the alarm.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "alarming", "value": 0}, {"signal": "bolus_active", "value": 0}]},
+            {"at": "90s", "set": [{"signal": "bolus_active", "value": 1}]},
+            {"at": "100s", "set": [{"signal": "bolus_active", "value": 0}, {"signal": "alarming", "value": 1}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "600s",
+          "why": "The pump starts alarming at 100 s and a bolus is started at 150 s while it is still alarming.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "alarming", "value": 0}, {"signal": "bolus_active", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "alarming", "value": 1}]},
+            {"at": "150s", "set": [{"signal": "bolus_active", "value": 1}]},
+            {"at": "160s", "set": [{"signal": "bolus_active", "value": 0}]}
+          ]
+        }
+      ]
+    },
+    "t02": {
+      "signals": [
+        {"name": "reservoir_volume", "type": "real", "unit": "ml"},
+        {"name": "infusing", "type": "bool", "unit": ""},
+        {"name": "low_alert", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "600s",
+          "why": "During an infusion the volume falls from 500 ml to 0.2 ml, below any sensible limit, and the alert is issued at the same moment.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "reservoir_volume", "value": 500}, {"signal": "infusing", "value": 0}, {"signal": "low_alert", "value": 0}]},
+            {"at": "10s", "set": [{"signal": "infusing", "value": 1}]},
+            {"at": "100s", "set": [{"signal": "reservoir_volume", "value": 0.2}, {"signal": "low_alert", "value": 1}]}
+          ]
+        },
+        {
+          "id": "p2",
+          "expect": "pass",
+          "length": "600s",
+          "why": "The volume falls to 0.2 ml but no infusion is in progress at any time, so no alert is needed.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "reservoir_volume", "value": 500}, {"signal": "infusing", "value": 0}, {"signal": "low_alert", "value": 0}]},
+            {"at": "50s", "set": [{"signal": "reservoir_volume", "value": 0.2}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "600s",
+          "why": "During an infusion the volume falls to 0.2 ml and no alert is ever issued.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "reservoir_volume", "value": 500}, {"signal": "infusing", "value": 0}, {"signal": "low_alert", "value": 0}]},
+            {"at": "10s", "set": [{"signal": "infusing", "value": 1}]},
+            {"at": "100s", "set": [{"signal": "reservoir_volume", "value": 0.2}]}
+          ]
+        }
+      ]
+    },
+    "t03": {
+      "signals": [
+        {"name": "fault_suspend", "type": "bool", "unit": ""},
+        {"name": "pump_stopped", "type": "bool", "unit": ""}
+      ],
+      "period": "10ms",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "5s",
+          "why": "A fault suspends the pump at 500 ms and the pump is stopped at that same moment.",
+          "steps": [
+            {"at": "0ms", "set": [{"signal": "fault_suspend", "value": 0}, {"signal": "pump_stopped", "value": 0}]},
+            {"at": "500ms", "set": [{"signal": "fault_suspend", "value": 1}, {"signal": "pump_stopped", "value": 1}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "5s",
+          "why": "The pump is stopped 1.9 seconds after the fault suspend, once the stroke finishes, which is not immediate.",
+          "steps": [
+            {"at": "0ms", "set": [{"signal": "fault_suspend", "value": 0}, {"signal": "pump_stopped", "value": 0}]},
+            {"at": "500ms", "set": [{"signal": "fault_suspend", "value": 1}]},
+            {"at": "2400ms", "set": [{"signal": "pump_stopped", "value": 1}]}
+          ]
+        },
+        {
+          "id": "f2",
+          "expect": "fail",
+          "length": "5s",
+          "why": "A fault suspends the pump and the pump is never stopped.",
+          "steps": [
+            {"at": "0ms", "set": [{"signal": "fault_suspend", "value": 0}, {"signal": "pump_stopped", "value": 0}]},
+            {"at": "500ms", "set": [{"signal": "fault_suspend", "value": 1}]}
+          ]
+        }
+      ]
+    },
+    "t04": {
+      "signals": [
+        {"name": "paused", "type": "bool", "unit": ""},
+        {"name": "alert", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "7200s",
+          "why": "The pump is paused for 20 seconds, less than any limit counted in minutes, and then resumes; no alert is needed.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "paused", "value": 0}, {"signal": "alert", "value": 0}]},
+            {"at": "60s", "set": [{"signal": "paused", "value": 1}]},
+            {"at": "80s", "set": [{"signal": "paused", "value": 0}]}
+          ]
+        },
+        {
+          "id": "p2",
+          "expect": "pass",
+          "length": "7200s",
+          "why": "The pump is never paused and no alert is issued.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "paused", "value": 0}, {"signal": "alert", "value": 0}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "7200s",
+          "why": "The pump is paused at 60 s and stays paused for almost two hours with no alert.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "paused", "value": 0}, {"signal": "alert", "value": 0}]},
+            {"at": "60s", "set": [{"signal": "paused", "value": 1}]}
+          ]
+        }
+      ]
+    },
+    "t05": {
+      "signals": [
+        {"name": "programming", "type": "bool", "unit": ""},
+        {"name": "idle", "type": "bool", "unit": ""},
+        {"name": "alert", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "1500s",
+          "why": "The pump is idle for 2 minutes while programming, then the user acts; later it sits idle for a long time but not while programming, so no alert is needed.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "programming", "value": 0}, {"signal": "idle", "value": 0}, {"signal": "alert", "value": 0}]},
+            {"at": "60s", "set": [{"signal": "programming", "value": 1}]},
+            {"at": "100s", "set": [{"signal": "idle", "value": 1}]},
+            {"at": "220s", "set": [{"signal": "idle", "value": 0}]},
+            {"at": "500s", "set": [{"signal": "programming", "value": 0}]},
+            {"at": "600s", "set": [{"signal": "idle", "value": 1}]}
+          ]
+        },
+        {
+          "id": "p2",
+          "expect": "pass",
+          "length": "1500s",
+          "why": "Idle from 100 s while programming; the alert is issued at 400 s, when the pump has been idle for 5 minutes, and stays on.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "programming", "value": 0}, {"signal": "idle", "value": 0}, {"signal": "alert", "value": 0}]},
+            {"at": "60s", "set": [{"signal": "programming", "value": 1}]},
+            {"at": "100s", "set": [{"signal": "idle", "value": 1}]},
+            {"at": "400s", "set": [{"signal": "alert", "value": 1}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "1500s",
+          "why": "Idle from 100 s while programming, for over 23 minutes, and no alert is ever issued.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "programming", "value": 0}, {"signal": "idle", "value": 0}, {"signal": "alert", "value": 0}]},
+            {"at": "60s", "set": [{"signal": "programming", "value": 1}]},
+            {"at": "100s", "set": [{"signal": "idle", "value": 1}]}
+          ]
+        }
+      ]
+    },
+    "t06": {
+      "signals": [
+        {"name": "key_held", "type": "bool", "unit": ""},
+        {"name": "key_alarm", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "400s",
+          "why": "A key is held for 30 seconds, less than one minute, and released; no alarm is needed.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "key_held", "value": 0}, {"signal": "key_alarm", "value": 0}]},
+            {"at": "10s", "set": [{"signal": "key_held", "value": 1}]},
+            {"at": "40s", "set": [{"signal": "key_held", "value": 0}]}
+          ]
+        },
+        {
+          "id": "p2",
+          "expect": "pass",
+          "length": "400s",
+          "why": "A key is held from 10 s; the alarm is issued at 70 s, when it has been held for one minute, and stays on.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "key_held", "value": 0}, {"signal": "key_alarm", "value": 0}]},
+            {"at": "10s", "set": [{"signal": "key_held", "value": 1}]},
+            {"at": "70s", "set": [{"signal": "key_alarm", "value": 1}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "400s",
+          "why": "A key is held down from 10 s to the end, over 6 minutes, and no alarm is ever issued.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "key_held", "value": 0}, {"signal": "key_alarm", "value": 0}]},
+            {"at": "10s", "set": [{"signal": "key_held", "value": 1}]}
+          ]
+        }
+      ]
+    },
+    "t07": {
+      "signals": [
+        {"name": "cpu_test", "type": "bool", "unit": ""}
+      ],
+      "period": "10s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "14000s",
+          "why": "The CPU test runs every 50 minutes, so no 60 minute stretch goes without one.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "cpu_test", "value": 1}]},
+            {"at": "10s", "set": [{"signal": "cpu_test", "value": 0}]},
+            {"at": "3000s", "set": [{"signal": "cpu_test", "value": 1}]},
+            {"at": "3010s", "set": [{"signal": "cpu_test", "value": 0}]},
+            {"at": "6000s", "set": [{"signal": "cpu_test", "value": 1}]},
+            {"at": "6010s", "set": [{"signal": "cpu_test", "value": 0}]},
+            {"at": "9000s", "set": [{"signal": "cpu_test", "value": 1}]},
+            {"at": "9010s", "set": [{"signal": "cpu_test", "value": 0}]},
+            {"at": "12000s", "set": [{"signal": "cpu_test", "value": 1}]},
+            {"at": "12010s", "set": [{"signal": "cpu_test", "value": 0}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "14000s",
+          "why": "One CPU test at the start and none for the next 3 hours 50 minutes.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "cpu_test", "value": 1}]},
+            {"at": "10s", "set": [{"signal": "cpu_test", "value": 0}]}
+          ]
+        },
+        {
+          "id": "f2",
+          "expect": "fail",
+          "length": "14000s",
+          "why": "The CPU test runs only every 2 hours, which leaves 60 minute stretches without one.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "cpu_test", "value": 1}]},
+            {"at": "10s", "set": [{"signal": "cpu_test", "value": 0}]},
+            {"at": "7200s", "set": [{"signal": "cpu_test", "value": 1}]},
+            {"at": "7210s", "set": [{"signal": "cpu_test", "value": 0}]}
+          ]
+        }
+      ]
+    },
+    "t08": {
+      "signals": [
+        {"name": "normal_operation", "type": "bool", "unit": ""},
+        {"name": "responding", "type": "bool", "unit": ""},
+        {"name": "wd_interrupt", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "600s",
+          "why": "The pump fails to respond to user input for 30 seconds, less than 90, then responds again; it never leaves normal operation, so no interrupt is needed.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "normal_operation", "value": 1}, {"signal": "responding", "value": 1}, {"signal": "wd_interrupt", "value": 0}]},
+            {"at": "60s", "set": [{"signal": "responding", "value": 0}]},
+            {"at": "90s", "set": [{"signal": "responding", "value": 1}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "600s",
+          "why": "The pump stops responding to user input at 60 s and stays that way for 9 minutes with no watchdog interrupt.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "normal_operation", "value": 1}, {"signal": "responding", "value": 1}, {"signal": "wd_interrupt", "value": 0}]},
+            {"at": "60s", "set": [{"signal": "responding", "value": 0}]}
+          ]
+        },
+        {
+          "id": "f2",
+          "expect": "fail",
+          "length": "600s",
+          "why": "The pump ceases normal operation at 60 s and stays that way for 9 minutes with no watchdog interrupt.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "normal_operation", "value": 1}, {"signal": "responding", "value": 1}, {"signal": "wd_interrupt", "value": 0}]},
+            {"at": "60s", "set": [{"signal": "normal_operation", "value": 0}]}
+          ]
+        }
+      ]
+    },
+    "t09": {
+      "signals": [
+        {"name": "battery_life", "type": "real", "unit": "min"},
+        {"name": "low_battery_alarm", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "600s",
+          "why": "Battery life falls to 20 minutes and then to exactly 15 minutes, which is not less than 15, so no alarm is needed.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "battery_life", "value": 120}, {"signal": "low_battery_alarm", "value": 0}]},
+            {"at": "50s", "set": [{"signal": "battery_life", "value": 20}]},
+            {"at": "100s", "set": [{"signal": "battery_life", "value": 15}]}
+          ]
+        },
+        {
+          "id": "p2",
+          "expect": "pass",
+          "length": "600s",
+          "why": "Battery life falls to 10 minutes and the alarm is issued at the same moment.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "battery_life", "value": 120}, {"signal": "low_battery_alarm", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "battery_life", "value": 10}, {"signal": "low_battery_alarm", "value": 1}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "600s",
+          "why": "Battery life falls to 10 minutes and no alarm is ever issued.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "battery_life", "value": 120}, {"signal": "low_battery_alarm", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "battery_life", "value": 10}]}
+          ]
+        }
+      ]
+    },
+    "t10": {
+      "signals": [
+        {"name": "external_power", "type": "bool", "unit": ""},
+        {"name": "low_battery_alarm", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "600s",
+          "why": "The low battery alarm sounds from 60 s; external power is connected at 200 s and the alarm goes silent at that moment.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "external_power", "value": 0}, {"signal": "low_battery_alarm", "value": 0}]},
+            {"at": "60s", "set": [{"signal": "low_battery_alarm", "value": 1}]},
+            {"at": "200s", "set": [{"signal": "external_power", "value": 1}, {"signal": "low_battery_alarm", "value": 0}]}
+          ]
+        },
+        {
+          "id": "p2",
+          "expect": "pass",
+          "length": "600s",
+          "why": "External power is connected at 100 s and the low battery alarm never sounds.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "external_power", "value": 0}, {"signal": "low_battery_alarm", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "external_power", "value": 1}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "600s",
+          "why": "External power is connected at 200 s and the low battery alarm keeps sounding to the end.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "external_power", "value": 0}, {"signal": "low_battery_alarm", "value": 0}]},
+            {"at": "60s", "set": [{"signal": "low_battery_alarm", "value": 1}]},
+            {"at": "200s", "set": [{"signal": "external_power", "value": 1}]}
+          ]
+        }
+      ]
+    },
+    "t11": {
+      "signals": [
+        {"name": "infusing", "type": "bool", "unit": ""},
+        {"name": "alarm_active", "type": "bool", "unit": ""},
+        {"name": "key_press", "type": "bool", "unit": ""},
+        {"name": "sleep_mode", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "10800s",
+          "why": "An infusion runs the whole time, so the pump need not sleep however long the keys go untouched.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "infusing", "value": 1}, {"signal": "alarm_active", "value": 0}, {"signal": "key_press", "value": 0}, {"signal": "sleep_mode", "value": 0}]}
+          ]
+        },
+        {
+          "id": "p2",
+          "expect": "pass",
+          "length": "10800s",
+          "why": "An alarm is active the whole time, so the pump need not sleep however long the keys go untouched.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "infusing", "value": 0}, {"signal": "alarm_active", "value": 1}, {"signal": "key_press", "value": 0}, {"signal": "sleep_mode", "value": 0}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "10800s",
+          "why": "No infusion, no alarm and no key press for 3 hours, and the pump never goes to sleep.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "infusing", "value": 0}, {"signal": "alarm_active", "value": 0}, {"signal": "key_press", "value": 0}, {"signal": "sleep_mode", "value": 0}]}
+          ]
+        }
+      ]
+    },
+    "t12": {
+      "signals": [
+        {"name": "patient_bolus", "type": "bool", "unit": ""},
+        {"name": "ccb_in_progress", "type": "bool", "unit": ""},
+        {"name": "ccb_delivering", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "900s",
+          "why": "A clinician bolus runs from 100 s to 600 s; a patient bolus is given from 200 s to 260 s, the clinician bolus stops delivering for exactly that time and then resumes.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "patient_bolus", "value": 0}, {"signal": "ccb_in_progress", "value": 0}, {"signal": "ccb_delivering", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "ccb_in_progress", "value": 1}, {"signal": "ccb_delivering", "value": 1}]},
+            {"at": "200s", "set": [{"signal": "patient_bolus", "value": 1}, {"signal": "ccb_delivering", "value": 0}]},
+            {"at": "260s", "set": [{"signal": "patient_bolus", "value": 0}, {"signal": "ccb_delivering", "value": 1}]},
+            {"at": "600s", "set": [{"signal": "ccb_in_progress", "value": 0}, {"signal": "ccb_delivering", "value": 0}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "900s",
+          "why": "A patient bolus is given from 200 s to 260 s and the clinician bolus keeps delivering throughout it.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "patient_bolus", "value": 0}, {"signal": "ccb_in_progress", "value": 0}, {"signal": "ccb_delivering", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "ccb_in_progress", "value": 1}, {"signal": "ccb_delivering", "value": 1}]},
+            {"at": "200s", "set": [{"signal": "patient_bolus", "value": 1}]},
+            {"at": "260s", "set": [{"signal": "patient_bolus", "value": 0}]},
+            {"at": "600s", "set": [{"signal": "ccb_in_progress", "value": 0}, {"signal": "ccb_delivering", "value": 0}]}
+          ]
+        },
+        {
+          "id": "f2",
+          "expect": "fail",
+          "length": "900s",
+          "why": "The clinician bolus is suspended for the patient bolus but never resumes, though it is still unfinished at the end.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "patient_bolus", "value": 0}, {"signal": "ccb_in_progress", "value": 0}, {"signal": "ccb_delivering", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "ccb_in_progress", "value": 1}, {"signal": "ccb_delivering", "value": 1}]},
+            {"at": "200s", "set": [{"signal": "patient_bolus", "value": 1}, {"signal": "ccb_delivering", "value": 0}]},
+            {"at": "260s", "set": [{"signal": "patient_bolus", "value": 0}]}
+          ]
+        }
+      ]
+    },
+    "t13": {
+      "signals": [
+        {"name": "basal_flow", "type": "real", "unit": "ml/h"},
+        {"name": "basal_rate_setting", "type": "real", "unit": "ml/h"},
+        {"name": "warning", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "1200s",
+          "why": "Flow falls to 2 ml/h against a setting of 5 for only 2 minutes (not more than 5) and never stops, so no warning is needed.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "basal_flow", "value": 5}, {"signal": "basal_rate_setting", "value": 5}, {"signal": "warning", "value": 0}]},
+            {"at": "60s", "set": [{"signal": "basal_flow", "value": 2}]},
+            {"at": "180s", "set": [{"signal": "basal_flow", "value": 5}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "1200s",
+          "why": "Flow stays at 2 ml/h against a setting of 5 for 19 minutes and no warning comes.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "basal_flow", "value": 5}, {"signal": "basal_rate_setting", "value": 5}, {"signal": "warning", "value": 0}]},
+            {"at": "60s", "set": [{"signal": "basal_flow", "value": 2}]}
+          ]
+        },
+        {
+          "id": "f2",
+          "expect": "fail",
+          "length": "400s",
+          "why": "The flow stops (0 ml/h) and no warning comes, though it must come immediately.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "basal_flow", "value": 5}, {"signal": "basal_rate_setting", "value": 5}, {"signal": "warning", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "basal_flow", "value": 0}]}
+          ]
+        }
+      ]
+    },
+    "t14": {
+      "signals": [
+        {"name": "stop_pressed", "type": "bool", "unit": ""},
+        {"name": "stroke_active", "type": "bool", "unit": ""},
+        {"name": "pump_stopped", "type": "bool", "unit": ""}
+      ],
+      "period": "10ms",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "1s",
+          "why": "Stop is pressed mid-stroke; the pump stops at the moment the stroke ends.",
+          "steps": [
+            {"at": "0ms", "set": [{"signal": "stop_pressed", "value": 0}, {"signal": "stroke_active", "value": 0}, {"signal": "pump_stopped", "value": 0}]},
+            {"at": "100ms", "set": [{"signal": "stroke_active", "value": 1}]},
+            {"at": "200ms", "set": [{"signal": "stop_pressed", "value": 1}]},
+            {"at": "300ms", "set": [{"signal": "stroke_active", "value": 0}, {"signal": "pump_stopped", "value": 1}]}
+          ]
+        },
+        {
+          "id": "p2",
+          "expect": "pass",
+          "length": "1s",
+          "why": "Stop is pressed while no stroke is running, so the pump may stop at once.",
+          "steps": [
+            {"at": "0ms", "set": [{"signal": "stop_pressed", "value": 0}, {"signal": "stroke_active", "value": 0}, {"signal": "pump_stopped", "value": 0}]},
+            {"at": "500ms", "set": [{"signal": "stop_pressed", "value": 1}, {"signal": "pump_stopped", "value": 1}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "1s",
+          "why": "The pump stops at 250 ms while the stroke is still running until 300 ms.",
+          "steps": [
+            {"at": "0ms", "set": [{"signal": "stop_pressed", "value": 0}, {"signal": "stroke_active", "value": 0}, {"signal": "pump_stopped", "value": 0}]},
+            {"at": "100ms", "set": [{"signal": "stroke_active", "value": 1}]},
+            {"at": "200ms", "set": [{"signal": "stop_pressed", "value": 1}]},
+            {"at": "250ms", "set": [{"signal": "pump_stopped", "value": 1}]},
+            {"at": "300ms", "set": [{"signal": "stroke_active", "value": 0}]}
+          ]
+        }
+      ]
+    },
+    "t15": {
+      "signals": [
+        {"name": "pump_temp", "type": "real", "unit": "C"},
+        {"name": "overheat_alarm", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "600s",
+          "why": "The pump warms to exactly 55 C, which is not more than 55 C, so no alarm is needed.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "pump_temp", "value": 40}, {"signal": "overheat_alarm", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "pump_temp", "value": 55}]}
+          ]
+        },
+        {
+          "id": "p2",
+          "expect": "pass",
+          "length": "600s",
+          "why": "The pump reaches 60 C and the alarm is issued at the same moment.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "pump_temp", "value": 40}, {"signal": "overheat_alarm", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "pump_temp", "value": 60}, {"signal": "overheat_alarm", "value": 1}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "600s",
+          "why": "The pump reaches 60 C and no alarm is ever issued.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "pump_temp", "value": 40}, {"signal": "overheat_alarm", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "pump_temp", "value": 60}]}
+          ]
+        }
+      ]
+    },
+    "t16": {
+      "signals": [
+        {"name": "downstream_pressure", "type": "real", "unit": "psi"},
+        {"name": "occlusion_alarm", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "600s",
+          "why": "Downstream pressure rises to exactly 10 psi, which does not exceed 10 psi, so no alarm is needed.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "downstream_pressure", "value": 5}, {"signal": "occlusion_alarm", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "downstream_pressure", "value": 10}]}
+          ]
+        },
+        {
+          "id": "p2",
+          "expect": "pass",
+          "length": "600s",
+          "why": "Downstream pressure reaches 15 psi and the alarm is triggered at the same moment.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "downstream_pressure", "value": 5}, {"signal": "occlusion_alarm", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "downstream_pressure", "value": 15}, {"signal": "occlusion_alarm", "value": 1}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "600s",
+          "why": "Downstream pressure reaches 15 psi and no alarm is ever triggered.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "downstream_pressure", "value": 5}, {"signal": "occlusion_alarm", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "downstream_pressure", "value": 15}]}
+          ]
+        }
+      ]
+    },
+    "t17": {
+      "signals": [
+        {"name": "door_open", "type": "bool", "unit": ""},
+        {"name": "pump_stopped", "type": "bool", "unit": ""},
+        {"name": "door_alarm", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "600s",
+          "why": "The pump is stopped at 50 s; the door is opened from 100 s to 200 s while it is stopped, so no alarm is needed.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "door_open", "value": 0}, {"signal": "pump_stopped", "value": 0}, {"signal": "door_alarm", "value": 0}]},
+            {"at": "50s", "set": [{"signal": "pump_stopped", "value": 1}]},
+            {"at": "100s", "set": [{"signal": "door_open", "value": 1}]},
+            {"at": "200s", "set": [{"signal": "door_open", "value": 0}]}
+          ]
+        },
+        {
+          "id": "p2",
+          "expect": "pass",
+          "length": "600s",
+          "why": "The door is opened at 100 s while the pump is running and the alarm is triggered at the same moment.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "door_open", "value": 0}, {"signal": "pump_stopped", "value": 0}, {"signal": "door_alarm", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "door_open", "value": 1}, {"signal": "door_alarm", "value": 1}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "600s",
+          "why": "The door is opened at 100 s while the pump is running and no alarm is ever triggered.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "door_open", "value": 0}, {"signal": "pump_stopped", "value": 0}, {"signal": "door_alarm", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "door_open", "value": 1}]}
+          ]
+        }
+      ]
+    },
+    "t18": {
+      "signals": [
+        {"name": "reservoir_volume", "type": "real", "unit": "ml"},
+        {"name": "infusing", "type": "bool", "unit": ""},
+        {"name": "empty_alarm", "type": "bool", "unit": ""},
+        {"name": "pump_stopped", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "600s",
+          "why": "During an infusion the volume falls to 0.4 ml; at the same moment the alarm is issued and the pump is stopped.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "reservoir_volume", "value": 20}, {"signal": "infusing", "value": 0}, {"signal": "empty_alarm", "value": 0}, {"signal": "pump_stopped", "value": 0}]},
+            {"at": "10s", "set": [{"signal": "infusing", "value": 1}]},
+            {"at": "100s", "set": [{"signal": "reservoir_volume", "value": 0.4}, {"signal": "empty_alarm", "value": 1}, {"signal": "pump_stopped", "value": 1}]},
+            {"at": "101s", "set": [{"signal": "infusing", "value": 0}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "600s",
+          "why": "During an infusion the volume falls to 0.4 ml; no alarm is issued and the pump is never stopped.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "reservoir_volume", "value": 20}, {"signal": "infusing", "value": 0}, {"signal": "empty_alarm", "value": 0}, {"signal": "pump_stopped", "value": 0}]},
+            {"at": "10s", "set": [{"signal": "infusing", "value": 1}]},
+            {"at": "100s", "set": [{"signal": "reservoir_volume", "value": 0.4}]}
+          ]
+        },
+        {
+          "id": "f2",
+          "expect": "fail",
+          "length": "600s",
+          "why": "During an infusion the volume falls to 0.4 ml; the alarm is issued but the pump is never stopped.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "reservoir_volume", "value": 20}, {"signal": "infusing", "value": 0}, {"signal": "empty_alarm", "value": 0}, {"signal": "pump_stopped", "value": 0}]},
+            {"at": "10s", "set": [{"signal": "infusing", "value": 1}]},
+            {"at": "100s", "set": [{"signal": "reservoir_volume", "value": 0.4}, {"signal": "empty_alarm", "value": 1}]}
+          ]
+        }
+      ]
+    },
+    "t19": {
+      "signals": [
+        {"name": "alarms_inactivated", "type": "bool", "unit": ""},
+        {"name": "ice_connected", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "900s",
+          "why": "Alarms are inactivated through ICE at 100 s; the connection is lost at 300 s and the alarms are active again from that moment.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "alarms_inactivated", "value": 0}, {"signal": "ice_connected", "value": 1}]},
+            {"at": "100s", "set": [{"signal": "alarms_inactivated", "value": 1}]},
+            {"at": "300s", "set": [{"signal": "ice_connected", "value": 0}, {"signal": "alarms_inactivated", "value": 0}]}
+          ]
+        },
+        {
+          "id": "p2",
+          "expect": "pass",
+          "length": "900s",
+          "why": "The ICE connection is lost at 300 s while no alarm was inactivated, so there is nothing to reactivate.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "alarms_inactivated", "value": 0}, {"signal": "ice_connected", "value": 1}]},
+            {"at": "300s", "set": [{"signal": "ice_connected", "value": 0}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "900s",
+          "why": "Alarms are inactivated through ICE at 100 s; the connection is lost at 300 s and the alarms stay inactivated to the end.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "alarms_inactivated", "value": 0}, {"signal": "ice_connected", "value": 1}]},
+            {"at": "100s", "set": [{"signal": "alarms_inactivated", "value": 1}]},
+            {"at": "300s", "set": [{"signal": "ice_connected", "value": 0}]}
+          ]
+        }
+      ]
+    },
+    "t20": {
+      "signals": [
+        {"name": "stop_pressed", "type": "bool", "unit": ""},
+        {"name": "alarm_sounding", "type": "bool", "unit": ""},
+        {"name": "inactivation_active", "type": "bool", "unit": ""}
+      ],
+      "period": "1s",
+      "timelines": [
+        {
+          "id": "p1",
+          "expect": "pass",
+          "length": "600s",
+          "why": "An alarm sounds from 60 s; the stop button is pressed at 200 s and the alarm is silent from that moment on.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "stop_pressed", "value": 0}, {"signal": "alarm_sounding", "value": 0}, {"signal": "inactivation_active", "value": 0}]},
+            {"at": "60s", "set": [{"signal": "alarm_sounding", "value": 1}]},
+            {"at": "200s", "set": [{"signal": "stop_pressed", "value": 1}, {"signal": "alarm_sounding", "value": 0}]},
+            {"at": "201s", "set": [{"signal": "stop_pressed", "value": 0}]}
+          ]
+        },
+        {
+          "id": "f1",
+          "expect": "fail",
+          "length": "600s",
+          "why": "An alarm sounds from 60 s; the stop button is pressed at 200 s and the alarm keeps sounding to the end.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "stop_pressed", "value": 0}, {"signal": "alarm_sounding", "value": 0}, {"signal": "inactivation_active", "value": 0}]},
+            {"at": "60s", "set": [{"signal": "alarm_sounding", "value": 1}]},
+            {"at": "200s", "set": [{"signal": "stop_pressed", "value": 1}]},
+            {"at": "201s", "set": [{"signal": "stop_pressed", "value": 0}]}
+          ]
+        },
+        {
+          "id": "f2",
+          "expect": "fail",
+          "length": "600s",
+          "why": "Alarm signals are inactivated from 100 s; the stop button is pressed at 200 s and the inactivation stays in force to the end.",
+          "steps": [
+            {"at": "0s", "set": [{"signal": "stop_pressed", "value": 0}, {"signal": "alarm_sounding", "value": 0}, {"signal": "inactivation_active", "value": 0}]},
+            {"at": "100s", "set": [{"signal": "inactivation_active", "value": 1}]},
+            {"at": "200s", "set": [{"signal": "stop_pressed", "value": 1}]},
+            {"at": "201s", "set": [{"signal": "stop_pressed", "value": 0}]}
+          ]
+        }
+      ]
+    }
+  }
+}
