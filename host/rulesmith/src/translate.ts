@@ -27,9 +27,7 @@ export interface Prompt {
 export function loadPrompt(file: string): Prompt {
   // A Windows checkout with core.autocrlf=true hands back CRLF; the prompt text
   // (and so the saved-reply key) must not depend on that.
-  const raw = readFileSync(join(PROMPT_DIR, file), 'utf8').replace(/
-/g, '
-');
+  const raw = readFileSync(join(PROMPT_DIR, file), 'utf8').replace(/\r\n/g, '\n');
   const sep = raw.indexOf('\n---\n');
   if (sep < 0) throw new Error(`${file} has no header`);
   const head = raw.slice(0, sep);
