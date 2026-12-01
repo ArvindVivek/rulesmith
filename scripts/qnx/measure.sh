@@ -14,6 +14,13 @@
 #   qnx-guest.sh status          # only "rulesmith: running" should be listed
 #   source ~/qnx800/qnxsdp-env.sh && scripts/qnx/deploy.sh && scripts/qnx/measure.sh quiet
 #
+# The host is sampled once a second while it runs (hostwatch.sh: steal and irq
+# ticks of the WSL2 CPUs, busy share, load average, CPU of this guest's QEMU
+# process and its two busiest threads, CPU of every other QEMU). The samples go to
+# evidence/timer-jitter[-<label>]-host.csv, and every second that held a gap
+# over 2 ms or a late step is printed next to the host sample for that second
+# (scripts/qnx/attribute.sh; time alignment is a few tenths of a second).
+#
 # "Load" is one busy shell loop per virtual CPU at the default priority (10),
 # below the timer's 30. An overrun is our own bound: rulesmithd steps by the
 # clock, and a step that runs a whole tick late is caught up and counted.
@@ -22,11 +29,12 @@ set -uo pipefail
 cd "$REPO"
 LABEL="${1:-development}"
 TICKS=60000
-if [ "$LABEL" = development ]; then OUT=evidence/timer-jitter.txt; CSV=media/timer-gaps.csv
-else OUT="evidence/timer-jitter-$LABEL.txt"; CSV="media/timer-gaps-$LABEL.csv"; fi
+if [ "$LABEL" = development ]; then OUT=evidence/timer-jitter.txt; CSV=media/timer-gaps.csv; HOST=evidence/timer-jitter-host.csv
+else OUT="evidence/timer-jitter-$LABEL.txt"; CSV="media/timer-gaps-$LABEL.csv"; HOST="evidence/timer-jitter-$LABEL-host.csv"; fi
 D="$QNX_DIR"
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+HW=
+trap 'rm -rf "$TMP"; [ -n "$HW" ] && kill "$HW" 2>/dev/null' EXIT
 mkdir -p media
 NCPU=$(g pidin info | grep -c '^Processor')
 
@@ -49,14 +57,49 @@ stats() {
           printf "    within 50 us of 1 ms: %.2f%%; within 100 us: %.2f%%; over 1.5 ms: %d; over 2 ms: %d\n", in50*100/NR, in100*100/NR, over15, over2 }'
 }
 
-# rulesmithd overruns over TICKS ticks of the 1 ms rule, read from the status line.
-overruns() {
-  g "cd $D; ./rulesmithd -p 30 -u 1000:1000 > rulesmithd.out 2>&1 & until [ -e /dev/rulesmith/occlusion_alarm ]; do :; done; sleep 2; cat /dev/rulesmith/occlusion_alarm; sleep $((TICKS / 1000)); cat /dev/rulesmith/occlusion_alarm; slay -f rulesmithd > /dev/null 2>&1" > "$TMP/ov.txt"
-  awk '{ for (i = 1; i <= NF; i++) { split($i, kv, "="); if (kv[1] == "tick") t[NR] = kv[2]; if (kv[1] == "overruns") o[NR] = kv[2] } }
-       END { printf "    ticks=%d overruns=%d (%.3f%% of steps ran a tick late; status before: tick=%d overruns=%d, after: tick=%d overruns=%d)\n", t[2]-t[1], o[2]-o[1], (o[2]-o[1])*100/(t[2]-t[1]), t[1], o[1], t[2], o[2] }' "$TMP/ov.txt"
+# One p5_timer run of TICKS pulses; its gaps go to $2 (a local file). Prints the
+# summary line, then attribution of every second that held a gap over 2 ms.
+p5() {   # p5 <guest file> <local file> <phase name>
+  echo "#phase $3 start $(date +%s.%N)" >> "$HOST"
+  g "cd $D; ./p5_timer -n $TICKS -p 30 -o $1" > "$TMP/p5.out"
+  END_EPOCH=$(date +%s.%N)
+  echo "#phase $3 end $END_EPOCH" >> "$HOST"
+  echo "    $(cat "$TMP/p5.out")"
+  gget "$D/$1" "$2"
+}
+p5_stats() {   # p5_stats <local gaps file>: statistics, then attribution
+  stats "$1"
+  # events per second of the run: gaps over 2 ms, by the running sum of the gaps
+  awk '{ t += $1; s = int((t - 1) / 1e9) + 1; if ($1 > 2000000) c[s]++; if (s > m) m = s }
+       END { for (i = 1; i <= m; i++) print c[i] + 0 }' "$1" > "$TMP/ev.txt"
+  echo "  gaps over 2 ms by second of the run, with the host at that moment:"
+  "$REPO/scripts/qnx/attribute.sh" "$HOST" "$END_EPOCH" "$TMP/ev.txt"
+}
+
+# rulesmithd overruns over TICKS ticks of the 1 ms rule, read from the status
+# line once a second, by a small shell loop at priority 20 (below rulesmithd's 30,
+# above the busy loops, so reading the status is not held up by the load).
+overruns() {   # overruns <phase name>
+  echo "#phase $1 start $(date +%s.%N)" >> "$HOST"
+  g "cd $D; ./rulesmithd -p 30 -u 1000:1000 > rulesmithd.out 2>&1 & until [ -e /dev/rulesmith/occlusion_alarm ]; do :; done; sleep 2; cat /dev/rulesmith/occlusion_alarm; on -p 20 sh -c 'i=0; while [ \$i -lt $((TICKS / 1000)) ]; do sleep 1; cat /dev/rulesmith/occlusion_alarm; i=\$((i+1)); done'; slay -f rulesmithd > /dev/null 2>&1" > "$TMP/ov.txt"
+  END_EPOCH=$(date +%s.%N)
+  echo "#phase $1 end $END_EPOCH" >> "$HOST"
+  awk '{ for (i = 1; i <= NF; i++) { split($i, kv, "="); if (kv[1] == "tick") t[NR] = kv[2]; if (kv[1] == "overruns") o[NR] = kv[2] }; n = NR }
+       END { printf "    ticks=%d overruns=%d (%.3f%% of steps ran a tick late; status before: tick=%d overruns=%d, after: tick=%d overruns=%d)\n", t[n]-t[1], o[n]-o[1], (o[n]-o[1])*100/(t[n]-t[1]), t[1], o[1], t[n], o[n] }' "$TMP/ov.txt"
+  # late steps per second: the status line is read once a second, the first read
+  # is the baseline
+  awk '{ for (i = 1; i <= NF; i++) { split($i, kv, "="); if (kv[1] == "overruns") o[NR] = kv[2] }; n = NR }
+       END { for (k = 2; k <= n; k++) print o[k] - o[k-1] }' "$TMP/ov.txt" > "$TMP/ev.txt"
+  echo "  late steps by second of the run, with the host at that moment:"
+  "$REPO/scripts/qnx/attribute.sh" "$HOST" "$END_EPOCH" "$TMP/ev.txt"
 }
 
 qnx_clean; hogs_stop
+QPID="$HOME/qnx-vm/rulesmith/output/qemu.pid"
+rm -f "$HOST"
+"$REPO/scripts/qnx/hostwatch.sh" "$HOST" "$QPID" &
+HW=$!
+sleep 3
 {
   echo "Rulesmith: 1 ms timer behavior on the QNX guest ($LABEL numbers)"
   echo "Run $(date -u +%Y-%m-%dT%H:%M:%SZ) at commit $(git rev-parse --short HEAD)$(git status --porcelain --untracked-files=no | grep -q . && echo ' (with uncommitted changes)') by scripts/qnx/measure.sh $LABEL"
@@ -69,23 +112,23 @@ qnx_clean; hogs_stop
   echo
   echo "1. p5_timer: gaps between $TICKS pulses of a 1 ms CLOCK_MONOTONIC timer, SCHED_FIFO priority 30"
   echo "  idle guest:   ./p5_timer -n $TICKS -p 30"
-  echo "    $(g "cd $D; ./p5_timer -n $TICKS -p 30 -o gaps-idle.txt")"
-  gget "$D/gaps-idle.txt" "$TMP/idle.txt"; stats "$TMP/idle.txt"
+  p5 gaps-idle.txt "$TMP/idle.txt" p5-idle; p5_stats "$TMP/idle.txt"
   hogs_start
   echo "  loaded guest ($NCPU busy loops at priority 10):   ./p5_timer -n $TICKS -p 30"
-  echo "    $(g "cd $D; ./p5_timer -n $TICKS -p 30 -o gaps-load.txt")"
+  p5 gaps-load.txt "$TMP/load.txt" p5-loaded
+  p5_stats "$TMP/load.txt"
   hogs_stop
-  gget "$D/gaps-load.txt" "$TMP/load.txt"; stats "$TMP/load.txt"
   echo
   echo "2. rulesmithd -p 30 -u 1000:1000 (not root): steps of the 1 ms rule (occlusion_alarm) that ran a whole tick late, from the status line"
   echo "   Our bound: a step is late only if it misses the next 1 ms tick; rulesmithd catches up and counts it."
   echo "  idle guest:"
-  overruns
+  overruns rulesmithd-idle
   hogs_start
   echo "  loaded guest ($NCPU busy loops at priority 10):"
-  overruns
+  overruns rulesmithd-loaded
   hogs_stop
   echo
+  echo "Host samples, one per second, with the phase marks: $HOST"
   echo "Gap histogram (20 us bins) for charts: $CSV"
 } > "$OUT"
 g "cd $D; rm -f gaps-idle.txt gaps-load.txt"
