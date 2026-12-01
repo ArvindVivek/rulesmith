@@ -290,9 +290,30 @@ calls below are checked against the QNX 8.0 documentation pages in §6.7.
   called: in 8.0 it is a no-op because all memory is already locked.
 - The thread runs `SCHED_FIFO` at a fixed priority (default 30, `-p`) via
   `pthread_setschedparam`. Priorities above the unprivileged range need
-  `PROCMGR_AID_PRIORITY`; `resmgr_attach` needs `PROCMGR_AID_PATHSPACE`. The
-  demo runs as root in the VM; a secured system would use
-  `secpol_resmgr_attach()` instead.
+  `PROCMGR_AID_PRIORITY`; `resmgr_attach` needs `PROCMGR_AID_PATHSPACE`.
+- `rulesmithd` does not keep root. With `-u <uid>[:<gid>]`, started by root, it
+  first calls `procmgr_ability(0, PROCMGR_ADN_NONROOT | PROCMGR_AOP_ALLOW |
+  PROCMGR_AOP_LOCK | PROCMGR_AOP_INHERIT_NO | PROCMGR_AID_PATHSPACE, ...,
+  PROCMGR_AID_EOL)`, then `setgroups(0, NULL)`, `setgid`, `setuid`, and checks
+  that it cannot get root back. This happens before anything is created, so
+  the channel, the paths, the timers and the priority are all obtained as
+  that user. The set of abilities was measured, not guessed
+  (`evidence/unprivileged.txt`, `scripts/qnx/unprivileged.sh`):
+  - `PROCMGR_AID_PATHSPACE` is kept. Control: the same user started with
+    `on -u 1000:1000 ./rulesmithd` gets "resmgr_attach ...: Operation not
+    permitted".
+  - `PROCMGR_AID_PRIORITY` is kept only when `-p` is above 63. Priority 63
+    works without it; 64 is refused without it ("Operation not permitted")
+    and works with it. The default, 30, needs no ability.
+  - Nothing else is needed: `public_channel` is allowed for a non-root
+    process by default, and the timers, pulses to its own channel and
+    slogger2 needed no ability. `pidin -p rulesmithd users` shows uid, euid
+    and suid all 1000; `pidin -p rulesmithd abilities` shows `pathspace RNL-`
+    and `priority R---`.
+  - The device files are then owned by that user with mode 0660, so a client
+    must be root or that uid/gid. The demo clients run as root.
+  A system with a security policy would use `secpol_resmgr_attach()`
+  instead; that was not tried here.
 
 ### 6.2 Tick source
 
@@ -462,7 +483,7 @@ LR = `https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic
 | clock_gettime_mon_ns | time.h | `uint64_t clock_gettime_mon_ns(void)` | catch-up arithmetic | LR c/clock_gettime_ns.html |
 | ClockPeriod | sys/neutrino.h | `int ClockPeriod(clockid_t id, const struct _clockperiod *new, struct _clockperiod *old, int reserved)` | probe only; `new` must be NULL in 8.0 | LR c/clockperiod.html |
 | pthread_setschedparam | pthread.h | `int pthread_setschedparam(pthread_t thread, int policy, const struct sched_param *param)` | `SCHED_FIFO` priority | LR p/pthread_setschedparam.html |
-| procmgr_ability | sys/procmgr.h | `int procmgr_ability(pid_t pid, unsigned ability, ...)` | not called yet: the demo runs `rulesmithd` as root, which holds `PATHSPACE` and `PRIORITY`; dropping root with this call is future work | LR p/procmgr_ability.html |
+| procmgr_ability | sys/procmgr.h | `int procmgr_ability(pid_t pid, unsigned ability, ...)` | called once, as root, before anything is created: `PROCMGR_ADN_NONROOT \| PROCMGR_AOP_ALLOW \| PROCMGR_AOP_LOCK \| PROCMGR_AOP_INHERIT_NO \| PROCMGR_AID_PATHSPACE`, and `PROCMGR_AID_PRIORITY` only when `-p` is above 63; then `setgid`/`setuid` to the `-u` user (§6.1, `evidence/unprivileged.txt`) | LR p/procmgr_ability.html |
 | slog2_register | sys/slog2.h | `int slog2_register(slog2_buffer_set_config_t *config, slog2_buffer_t *handles, uint32_t flags)` | log buffer; link `-lslog2` | LR s/slog2_register.html |
 | slog2f | sys/slog2.h | `int slog2f(slog2_buffer_t buffer, uint16_t code, uint8_t severity, const char *format, ...)` | violation report, ≤ 505 characters | LR s/slog2f.html |
 | ChannelCreate | sys/neutrino.h | `int ChannelCreate(unsigned flags)` | client pulse channel (`_NTO_CHF_PRIVATE`) | LR c/channelcreate.html |

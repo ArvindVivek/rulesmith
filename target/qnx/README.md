@@ -17,9 +17,13 @@ monitors. It is built with `make qnx` where the QNX SDP 8.0 is installed
 
 ## Binaries
 
-**`rulesmithd [-p <prio>]`** serves every compiled rule at
+**`rulesmithd [-p <prio>] [-u <uid>[:<gid>]]`** serves every compiled rule at
 `/dev/rulesmith/<name>`, one thread, each rule on its own timer pulse.
-`-p` is the SCHED_FIFO priority (1 to 255, default 30). It prints one line
+`-p` is the SCHED_FIFO priority (1 to 255, default 30). `-u` is for a start
+as root: it keeps only the `PATHSPACE` ability (and `PRIORITY` when `-p` is
+above 63), then becomes that user before anything is created; the device files
+are then owned by that user, mode 0660 (design.md §6.1,
+`evidence/unprivileged.txt`). It prints one line
 naming the paths it serves. Read a path to get its status line; write
 `name=value` lines (up to 1024 bytes, all or nothing) to set inputs. Violations
 go to slogger2 as buffer set `rulesmithd`, buffer `violations`.
