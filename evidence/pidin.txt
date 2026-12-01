@@ -1,19 +1,111 @@
      pid tid name                         prio STATE          Blocked                     
-10264597   1 ./rulesmithd                  30f RECEIVE        1                           
+ 3022869   1 ./rulesmithd                  30f RECEIVE        1                           
+     pid name                                uid        gid       euid       egid       suid       sgid grouplist                               
+ 3022869 ./rulesmithd                       1000       1000       1000       1000       1000       1000 
+     pid name                         
+ 3022869 ./rulesmithd                 
+           spawn_setuid  R---
+           spawn_setgid  R---
+                 setuid  R---
+                 setgid  R---
+                  getid  R---
+              pathspace  RNL-
+                 reboot  R---
+                cpumode  R---
+               runstate  R---
+                confset  R---
+              rsrcdbmgr  R---
+                session  R---
+                  umask  R---
+                  event  R---
+                 rlimit  R---
+                mem_add  R---
+               mem_phys  R---
+            mem_special  R---
+             mem_global  R---
+               mem_peer  R---
+               mem_lock  R---
+                  spawn  RN--
+                   fork  RN--
+              prot_exec  RN--
+                   wait  R---
+              msg_queue  R---
+               clockset  R---
+                 dumper  R---
+              interrupt  R---
+           kpipe_create  R---
+                     io  R---
+                  trace  R---
+               priority  R---
+             connection  R---
+               schedule  R---
+                 signal  R---
+                  timer  R---
+                   pgrp  RN--
+              map_fixed  RN--
+             path_trust  R---
+                   swap  R---
+            rconstraint  RN--
+           child_newapp  R---
+         public_channel  RN--
+               aps_root  R---
+            able_create  R---
+         runstate_burst  RN--
+default_timer_tolerance  R---
+         xprocess_query  R---
+                 chroot  R---
+                  power  R---
+    prot_write_and_exec  RN--
+                srandom  R---
+                    hyp  R---
+            rlimit_peer  R---
+        channel_connect  R---
+             mac_policy  R---
+              settypeid  R---
+              able_priv  R---
+          xprocess_able  R---
+         xprocess_debug  R---
+      xprocess_mem_read  R---
+  high_resolution_timer  R---
+         untrusted_exec  RN--
+         server_monitor  R---
+           sigev_thread  RN--
+                privreg  R---
+               mountifs  R---
+       container_create  R---
+      container_destroy  R---
+        container_query  R---
+         setcontainerid  R---
+           iofunc/chown  R---
+            iofunc/read  R---
+             iofunc/dup  R---
+            iofunc/exec  ----
+          vfs/mount-blk  R---
+            vfs/pregrow  R---
+            vfs/relearn  R---
+        vfs/stats-clear  R---
+         vfs/fs-control  R---
+       network/privport  R---
+      network/rawsocket  R---
+      network/reuseport  R---
+          network/ipsec  R---
+          network/admin  R---
+       network/jailroot  RN--
+                    eol  DD--
      pid tid name                         prio STATE                      code  data        stack
-10264597   1 ./rulesmithd                  30f RECEIVE                   1260K 2288K    512K/512K
-             rulesmithd                    @4a29fbe000                  16K  8192
-             ldqnx-64.so.2                 @316e776000                 224K   12K
-             libm.so.3                     @316e7b2000                 220K  4096
-             libslog2.so.1                 @316e7eb000                  20K  4096
-             libc.so.6                     @316e7f2000                 668K  8192
-             libgcc_s.so.1                 @316e8a5000                 112K  4096
-             **heap**                      @2b643a6000 (       0)             84K
-             **zero ELF**                  @316e7b1000 (       0)            4096
-             **zero ELF**                  @316e7e9000 (       0)            4096
-             **zero ELF**                  @316e7f0000 (       0)            4096
-             **zero ELF**                  @316e899000 (       0)             16K
-             **zero ELF**                  @316e89f000 (       0)             24K
-             **zero ELF**                  @316e8c1000 (       0)            4096
-             **zero ELF**                  @4a29fc4000 (       0)           2088K
-             /slogger2/rulesmithd.10264597 @5445581000 (       0)             20K
+ 3022869   1 ./rulesmithd                  30f RECEIVE                   1264K 2288K    512K/512K
+             rulesmithd                    @1d0ab26000                  20K  8192
+             ldqnx-64.so.2                 @350841e000                 224K   12K
+             libm.so.3                     @350845a000                 220K  4096
+             libslog2.so.1                 @3508493000                  20K  4096
+             libc.so.6                     @350849a000                 668K  8192
+             libgcc_s.so.1                 @350854d000                 112K  4096
+             **zero ELF**                  @1d0ab2d000 (       0)           2088K
+             **zero ELF**                  @3508459000 (       0)            4096
+             **zero ELF**                  @3508491000 (       0)            4096
+             **zero ELF**                  @3508498000 (       0)            4096
+             **zero ELF**                  @3508541000 (       0)             16K
+             **zero ELF**                  @3508547000 (       0)             24K
+             **zero ELF**                  @3508569000 (       0)            4096
+             **heap**                      @4b79391000 (       0)             84K
+             m/slogger2/rulesmithd.3022869 @56d07d9000 (       0)             20K

@@ -1,0 +1,81 @@
+Rulesmith: rulesmithd runs as an ordinary user and keeps one ability
+Run 2026-12-01T06:30:23Z at commit 3f47bbb (with uncommitted changes) by scripts/qnx/unprivileged.sh
+QNX guest: QNX rulesmith 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+           QEMU 10.2.1 with KVM, inside WSL2 (6.6.87.2-microsoft-standard-WSL2) on Windows 11, so KVM is nested under Hyper-V;
+           CPU:X86_64 Release:8.0.0 FreeMem:850MB/1023MB BootTime:Dec 01 06:02:39 UTC 2026; 2 virtual CPUs
+
+== 1. Started by root with -u 1000:1000 (qnxuser), priority 30: it serves the rules as uid 1000
+# ./rulesmithd -p 30 -u 1000:1000 > rulesmithd.out 2>&1 & sleep 2; cat rulesmithd.out
+rulesmithd: serving /dev/rulesmith/occlusion_alarm /dev/rulesmith/occlusion_stop /dev/rulesmith/watchdog_alarm at SCHED_FIFO priority 30 as uid 1000 gid 1000
+# pidin -p rulesmithd -F '%a %N %I %p %J'
+     pid name               pid-tid     prio STATE         
+11067413 rulesmithd         11067413-01  30f RECEIVE       
+# pidin -p rulesmithd users
+     pid name                                uid        gid       euid       egid       suid       sgid grouplist                               
+11067413 ./rulesmithd                       1000       1000       1000       1000       1000       1000 
+   Abilities (pidin columns: R allowed for root, N allowed for non-root, L locked, I inherited).
+   Lines with N are what this process may do now that it is not root:
+# pidin -p rulesmithd abilities | grep -E '^ *[a-z_/-]+  .N'
+              pathspace  RNL-
+                  spawn  RN--
+                   fork  RN--
+              prot_exec  RN--
+                   pgrp  RN--
+              map_fixed  RN--
+            rconstraint  RN--
+         public_channel  RN--
+         runstate_burst  RN--
+    prot_write_and_exec  RN--
+         untrusted_exec  RN--
+           sigev_thread  RN--
+       network/jailroot  RN--
+   and the two this program asks about, for comparison:
+# pidin -p rulesmithd abilities | grep -E ' (pathspace|priority) '
+              pathspace  RNL-
+               priority  R---
+# ls -l /dev/rulesmith
+total 0
+crw-rw----  1 qnxuser qnxuser 0,   1 2026-12-01 06:30 occlusion_alarm
+crw-rw----  1 qnxuser qnxuser 0,   1 2026-12-01 06:30 occlusion_stop
+crw-rw----  1 qnxuser qnxuser 0,   1 2026-12-01 06:30 watchdog_alarm
+# cat /dev/rulesmith/occlusion_alarm
+rule=occlusion_alarm verdict=SAT tick=2599 instant=1598 violations=0 changes=1 last_violation=-1 overruns=2 signals=pressure,alarm
+# echo 'pressure=5' > /dev/rulesmith/occlusion_alarm; echo "exit status $?"
+exit status 0
+# ./pumpsim --rule occlusion_alarm --fault alarm-missing --at 1s --for 4s > /dev/null; cat /dev/rulesmith/occlusion_alarm
+rule=occlusion_alarm verdict=SAT tick=12799 instant=11798 violations=1986 changes=3 last_violation=7840 overruns=3 signals=pressure,alarm
+# slog2info -b rulesmithd | grep -c 'rule occlusion_alarm broken'
+1
+
+== 2. Control: the same user with no ability (started with on -u) cannot attach the paths
+# on -u 1000:1000 ./rulesmithd -p 30; echo "exit status $?"
+rulesmithd: resmgr_attach /dev/rulesmith/occlusion_alarm: Operation not permitted
+exit status 1
+
+== 3. A shell of an ordinary non-root process, for comparison: pathspace has no N
+# on -u 1000:1000 pidin -p pidin abilities | grep -E ' (pathspace|priority|public_channel) '
+              pathspace  R---
+               priority  R---
+         public_channel  RN--
+
+== 4. Priority: 63 is the highest any user may ask for; above it the priority ability is kept too
+# ./rulesmithd -p 63 -u 1000:1000 > rulesmithd.out 2>&1 & sleep 2; sed 's|serving .* at|serving the three rules at|' rulesmithd.out; pidin -p rulesmithd -F '%N %p'; pidin -p rulesmithd abilities | grep -E ' (pathspace|priority) '; slay -f rulesmithd
+rulesmithd: serving the three rules at SCHED_FIFO priority 63 as uid 1000 gid 1000
+name               prio
+rulesmithd          63f
+              pathspace  RNL-
+               priority  R---
+# ./rulesmithd -p 64 -u 1000:1000 > rulesmithd.out 2>&1 & sleep 2; sed 's|serving .* at|serving the three rules at|' rulesmithd.out; pidin -p rulesmithd -F '%N %p'; pidin -p rulesmithd abilities | grep -E ' (pathspace|priority) '; slay -f rulesmithd
+rulesmithd: serving the three rules at SCHED_FIFO priority 64 as uid 1000 gid 1000
+name               prio
+rulesmithd          64f
+              pathspace  RNL-
+               priority  RNL-
+# on -u 1000:1000 ./p5_timer -n 100 -p 64; echo "exit status $?"
+p5_timer: pthread_setschedparam(SCHED_FIFO, 64): Operation not permitted
+exit status 1
+
+== 5. -u is refused unless started by root
+# on -u 1000:1000 ./rulesmithd -p 30 -u 1001; echo "exit status $?"
+rulesmithd: -u needs to be started as root
+exit status 1

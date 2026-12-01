@@ -1,8 +1,8 @@
 Rulesmith: the C runtime and pump simulator tests, cross-built with qcc and run on the guest
-Run 2026-12-01T03:25:26Z at commit 177686b by scripts/qnx/collect.sh
+Run 2026-12-01T06:08:37Z at commit 55c8868 (with uncommitted changes) by scripts/qnx/collect.sh
 QNX guest: QNX rulesmith 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
            QEMU 10.2.1 with KVM, inside WSL2 (6.6.87.2-microsoft-standard-WSL2) on Windows 11, so KVM is nested under Hyper-V;
-           CPU:X86_64 Release:8.0.0 FreeMem:849MB/1023MB BootTime:Dec 01 02:53:36 UTC 2026; 2 virtual CPUs
+           CPU:X86_64 Release:8.0.0 FreeMem:850MB/1023MB BootTime:Dec 01 06:02:39 UTC 2026; 2 virtual CPUs
 
 Built by: make qnx-test   (qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -O2 -ffp-contract=off)
 The same sources as make test-c on the host: tests/c/test_runtime.c, tests/c/test_pumpsim.c.

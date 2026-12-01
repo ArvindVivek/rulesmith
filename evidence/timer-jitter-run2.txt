@@ -1,0 +1,27 @@
+Rulesmith: 1 ms timer behavior on the QNX guest (development numbers)
+Run 2026-12-01T06:09:33Z at commit 55c8868 (with uncommitted changes) by scripts/qnx/measure.sh development
+QNX guest: QNX rulesmith 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+           QEMU 10.2.1 with KVM, inside WSL2 (6.6.87.2-microsoft-standard-WSL2) on Windows 11, so KVM is nested under Hyper-V;
+           CPU:X86_64 Release:8.0.0 FreeMem:850MB/1023MB BootTime:Dec 01 06:02:39 UTC 2026; 2 virtual CPUs
+Other QEMU guests running on the same PC during this run: 8 (budgetd ntoflame replug-qnx scratch valkey-qnx vq-hang vq-hang2 vq-m5 )
+This is a virtual machine on a desktop PC, not device hardware. Read every number as "QNX 8.0 in a QEMU/KVM
+guest"; the host can take the virtual CPU away at any time, which no guest priority can prevent.
+
+1. p5_timer: gaps between 60000 pulses of a 1 ms CLOCK_MONOTONIC timer, SCHED_FIFO priority 30
+  idle guest:   ./p5_timer -n 60000 -p 30
+    p5_timer: period_us=1000 ticks=60000 min_us=0 mean_us=1012.2 p99_us=1673 max_us=5131 late_over_2ms=268
+    gaps=60000 min_us=0 p50_us=999 mean_us=1012.2 p99_us=1673 p99.9_us=2952 max_us=5131
+    within 50 us of 1 ms: 59.88%; within 100 us: 82.03%; over 1.5 ms: 797; over 2 ms: 268
+  loaded guest (2 busy loops at priority 10):   ./p5_timer -n 60000 -p 30
+    p5_timer: period_us=1000 ticks=60000 min_us=0 mean_us=1018.8 p99_us=1799 max_us=7354 late_over_2ms=338
+    gaps=60000 min_us=0 p50_us=1000 mean_us=1018.8 p99_us=1799 p99.9_us=3465 max_us=7354
+    within 50 us of 1 ms: 87.03%; within 100 us: 94.90%; over 1.5 ms: 945; over 2 ms: 338
+
+2. rulesmithd -p 30 -u 1000:1000 (not root): steps of the 1 ms rule (occlusion_alarm) that ran a whole tick late, from the status line
+   Our bound: a step is late only if it misses the next 1 ms tick; rulesmithd catches up and counts it.
+  idle guest:
+    ticks=60007 overruns=85 (0.142% of steps ran a tick late; status before: tick=2007 overruns=5, after: tick=62014 overruns=90)
+  loaded guest (2 busy loops at priority 10):
+    ticks=60646 overruns=448 (0.739% of steps ran a tick late; status before: tick=2667 overruns=17, after: tick=63313 overruns=465)
+
+Gap histogram (20 us bins) for charts: media/timer-gaps.csv

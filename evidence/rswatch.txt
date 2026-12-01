@@ -1,6 +1,6 @@
 verdict=PENDING
 PENDING -> SAT tick=1001
-SAT -> VIOL tick=7562
-VIOL -> SAT tick=15544
-SAT -> VIOL tick=41974
-VIOL -> SAT tick=42474
+SAT -> VIOL tick=7806
+VIOL -> SAT tick=15798
+SAT -> VIOL tick=42244
+VIOL -> SAT tick=42750
