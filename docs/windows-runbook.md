@@ -54,6 +54,15 @@ winget install --id Python.Python.3.12 -e
 Node must be 23.6 or newer (the repo runs TypeScript directly). Python must
 be 3.12, because RTAMT 0.4.10 does not install on 3.13 or newer.
 
+What the first Windows session found (2026-11-30,
+`evidence/host-gate-windows-wsl.txt`): the gate was run in WSL2, where it is
+green, because native Windows has no `make` or C compiler. In Ubuntu 26.04
+use an official Node build (the distro's Node 22 has no TypeScript support)
+and a separate Python 3.12 (the distro has 3.14). Node 22.x on Windows works
+for the TS tests with `--experimental-strip-types`. The repo's
+`.gitattributes` now forces LF, so the `core.autocrlf=false` option below is
+no longer required.
+
 Expected, in a new PowerShell:
 
 ```
