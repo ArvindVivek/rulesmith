@@ -1,19 +1,22 @@
 Rulesmith: the 1 ms pump rule on QNX 8.0 - status, writes, watcher, system log
-Transcript of video/clips/03-qnx-pump-rule.cast, recorded 2026-12-01T03:38:50Z at commit 90cccc6 by scripts/qnx/record.sh.
+Transcript of video/clips/03-qnx-pump-rule.cast, recorded 2026-12-01T06:25:01Z at commit 3f47bbb by scripts/qnx/record.sh.
 "$" lines ran on the build host (WSL2 Ubuntu); "qnx#" lines ran on the guest over ssh, in /data/rs.
 rulesmith = node --no-warnings host/rulesmith/src/cli.ts
 QNX guest: QNX rulesmith 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
            QEMU 10.2.1 with KVM, inside WSL2 (6.6.87.2-microsoft-standard-WSL2) on Windows 11, so KVM is nested under Hyper-V;
-           CPU:X86_64 Release:8.0.0 FreeMem:849MB/1023MB BootTime:Dec 01 02:53:36 UTC 2026; 2 virtual CPUs
+           CPU:X86_64 Release:8.0.0 FreeMem:850MB/1023MB BootTime:Dec 01 06:02:39 UTC 2026; 2 virtual CPUs
 
 
-## rulesmithd is a QNX resource manager: one thread, SCHED_FIFO priority 30, a 1 ms timer pulse per rule.
-qnx# ./rulesmithd -p 30 > rulesmithd.log 2>&1 &
+## rulesmithd is a QNX resource manager: one thread, SCHED_FIFO priority 30, a 1 ms timer pulse per rule. It leaves root at start.
+qnx# ./rulesmithd -p 30 -u 1000:1000 > rulesmithd.log 2>&1 &
 qnx# pidin -p rulesmithd
      pid tid name                         prio STATE          Blocked                     
-14458901   1 ./rulesmithd                  30f RECEIVE        1                           
+ 8736789   1 ./rulesmithd                  30f RECEIVE        1                           
+qnx# pidin -p rulesmithd users | cut -c1-110
+     pid name                                uid        gid       euid       egid       suid       sgid groupl
+ 8736789 ./rulesmithd                       1000       1000       1000       1000       1000       1000 
 qnx# cat /dev/rulesmith/occlusion_alarm
-rule=occlusion_alarm verdict=SAT tick=6722 instant=5721 violations=0 changes=1 last_violation=-1 overruns=2 signals=pressure,alarm
+rule=occlusion_alarm verdict=SAT tick=9298 instant=8297 violations=0 changes=1 last_violation=-1 overruns=6 signals=pressure,alarm
 
 ## Device processes write values to the file. A wrong name is refused and changes nothing.
 qnx# echo 'pressure=5' > /dev/rulesmith/occlusion_alarm; echo "exit status $?"
@@ -26,12 +29,12 @@ qnx# ./rswatch /dev/rulesmith/occlusion_alarm & ./pumpsim --rule occlusion_alarm
 verdict=SAT
 pumpsim: rule occlusion_alarm, fault alarm-missing at 2.000 s for 6.000 s, running 13.000 s
 pumpsim: fault alarm-missing starts at 2.000 s
-SAT -> VIOL tick=24901
+SAT -> VIOL tick=27616
 pumpsim: fault alarm-missing ends at 8.000 s
-VIOL -> SAT tick=28885
+VIOL -> SAT tick=31597
 pumpsim: done after 13000 ticks
 qnx# slog2info -b rulesmithd | grep 'rule occlusion_alarm broken' | cut -c61-330
- violations      0  rule occlusion_alarm broken at tick 23900 (23.900 s); window ticks 23900..24900; recent inputs: pressure=20@21940 pressure=19.88@21939 pressure=19.7598@21938 pressure=19.6395@21937 pressure=19.5192@21936 pressure=19.3987@21935 pressure=19.2782@21934 
+ violations      0  rule occlusion_alarm broken at tick 26615 (26.615 s); window ticks 26615..27615; recent inputs: pressure=20@24655 pressure=19.88@24654 pressure=19.7598@24653 pressure=19.6395@24652 pressure=19.5192@24651 pressure=19.3987@24650 pressure=19.2782@24649 
 
 ## A healthy pump, alarm on time: the verdict stays SAT.
 qnx# ./rswatch /dev/rulesmith/occlusion_alarm & ./pumpsim --rule occlusion_alarm --fault occlusion --at 2s --for 6s; slay -f rswatch
@@ -41,4 +44,4 @@ pumpsim: fault occlusion starts at 2.000 s
 pumpsim: fault occlusion ends at 8.000 s
 pumpsim: done after 13000 ticks
 qnx# cat /dev/rulesmith/occlusion_alarm
-rule=occlusion_alarm verdict=SAT tick=56271 instant=55270 violations=3984 changes=3 last_violation=27883 overruns=62 signals=pressure,alarm
+rule=occlusion_alarm verdict=SAT tick=59046 instant=58045 violations=3981 changes=3 last_violation=30595 overruns=35 signals=pressure,alarm

@@ -1,18 +1,18 @@
 Rulesmith: the generated monitor on QNX 8.0 catches a missing alarm
-Transcript of video/clips/02-qnx-catches-violation.cast, recorded 2026-12-01T03:35:16Z at commit 90cccc6 by scripts/qnx/record.sh.
+Transcript of video/clips/02-qnx-catches-violation.cast, recorded 2026-12-01T06:25:48Z at commit 3f47bbb by scripts/qnx/record.sh.
 "$" lines ran on the build host (WSL2 Ubuntu); "qnx#" lines ran on the guest over ssh, in /data/rs.
 rulesmith = node --no-warnings host/rulesmith/src/cli.ts
 QNX guest: QNX rulesmith 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
            QEMU 10.2.1 with KVM, inside WSL2 (6.6.87.2-microsoft-standard-WSL2) on Windows 11, so KVM is nested under Hyper-V;
-           CPU:X86_64 Release:8.0.0 FreeMem:850MB/1023MB BootTime:Dec 01 02:53:36 UTC 2026; 2 virtual CPUs
+           CPU:X86_64 Release:8.0.0 FreeMem:850MB/1023MB BootTime:Dec 01 06:02:39 UTC 2026; 2 virtual CPUs
 
 
-## Copy the monitor to the QNX 8.0 guest and start it at a fixed real-time priority.
+## Copy the monitor to the QNX 8.0 guest and start it at a fixed real-time priority, as an ordinary user.
 $ scripts/qnx/deploy.sh
-12 programs on the guest
+13 programs on the guest
 qnx# uname -a
 QNX rulesmith 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
-qnx# ./rulesmithd-demo -p 30 > rulesmithd.log 2>&1 &
+qnx# ./rulesmithd-demo -p 30 -u 1000:1000 > rulesmithd.log 2>&1 &
 qnx# cat rulesmithd.log | tr " " "\n" | grep -v "^$" | head -12
 rulesmithd:
 serving
@@ -20,33 +20,36 @@ serving
 /dev/rulesmith/occlusion_stop
 /dev/rulesmith/watchdog_alarm
 /dev/rulesmith/downstream_occlusion_alarm
+/dev/rulesmith/pump_overheat_alarm
 at
 SCHED_FIFO
 priority
 30
+as
 
 ## Each rule is a file. Reading it gives the live verdict.
 qnx# ls -l /dev/rulesmith
 total 0
-crw-rw----  1 root root 0,   1 2026-12-01 03:34 downstream_occlusion_alarm
-crw-rw----  1 root root 0,   1 2026-12-01 03:34 occlusion_alarm
-crw-rw----  1 root root 0,   1 2026-12-01 03:34 occlusion_stop
-crw-rw----  1 root root 0,   1 2026-12-01 03:34 watchdog_alarm
+crw-rw----  1 qnxuser qnxuser 0,   1 2026-12-01 06:25 downstream_occlusion_alarm
+crw-rw----  1 qnxuser qnxuser 0,   1 2026-12-01 06:25 occlusion_alarm
+crw-rw----  1 qnxuser qnxuser 0,   1 2026-12-01 06:25 occlusion_stop
+crw-rw----  1 qnxuser qnxuser 0,   1 2026-12-01 06:25 pump_overheat_alarm
+crw-rw----  1 qnxuser qnxuser 0,   1 2026-12-01 06:25 watchdog_alarm
 qnx# cat /dev/rulesmith/downstream_occlusion_alarm
-rule=downstream_occlusion_alarm verdict=SAT tick=1091 instant=990 violations=0 changes=1 last_violation=-1 overruns=0 signals=downstream_pressure,occlusion_alarm
+rule=downstream_occlusion_alarm verdict=SAT tick=1092 instant=991 violations=0 changes=1 last_violation=-1 overruns=0 signals=downstream_pressure,occlusion_alarm
 
 ## A watcher subscribes with ionotify. Then the simulated pump blocks its line and the alarm never sounds.
 qnx# ./rswatch /dev/rulesmith/downstream_occlusion_alarm & ./pumpsim --rule downstream_occlusion_alarm --pressure downstream_pressure --alarm occlusion_alarm --fault alarm-missing --at 2s --for 4s; slay -f rswatch
 verdict=SAT
 pumpsim: rule downstream_occlusion_alarm, fault alarm-missing at 2.000 s for 4.000 s, running 11.000 s
 pumpsim: fault alarm-missing starts at 2.000 s
-SAT -> VIOL tick=2065
+SAT -> VIOL tick=2075
 pumpsim: fault alarm-missing ends at 6.000 s
-VIOL -> SAT tick=2471
+VIOL -> SAT tick=2481
 pumpsim: done after 11000 ticks
 
 ## The violation is in the system log, with the tick, the window and the recent inputs.
 qnx# slog2info -b rulesmithd | grep 'rule downstream_occlusion_alarm broken' | cut -c61-330
- violations      0  rule downstream_occlusion_alarm broken at tick 1964 (19.640 s); window ticks 1964..2064; recent inputs: downstream_pressure=20@1972 downstream_pressure=19.88@1971 downstream_pressure=19.7598@1971 downstream_pressure=19.6395@1971 downstream_pressure=1
+ violations      0  rule downstream_occlusion_alarm broken at tick 1974 (19.740 s); window ticks 1974..2074; recent inputs: downstream_pressure=20@1982 downstream_pressure=19.88@1982 downstream_pressure=19.7598@1982 downstream_pressure=19.6395@1982 downstream_pressure=1
 qnx# cat /dev/rulesmith/downstream_occlusion_alarm
-rule=downstream_occlusion_alarm verdict=SAT tick=3603 instant=3502 violations=406 changes=3 last_violation=2369 overruns=0 signals=downstream_pressure,occlusion_alarm
+rule=downstream_occlusion_alarm verdict=SAT tick=3617 instant=3516 violations=406 changes=3 last_violation=2379 overruns=0 signals=downstream_pressure,occlusion_alarm

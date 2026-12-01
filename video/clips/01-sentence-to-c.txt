@@ -1,10 +1,10 @@
 Rulesmith: a real requirement to a rule draft, six timelines and generated C
-Transcript of video/clips/01-sentence-to-c.cast, recorded 2026-12-01T03:34:29Z at commit 90cccc6 by scripts/qnx/record.sh.
+Transcript of video/clips/01-sentence-to-c.cast, recorded 2026-12-01T06:14:50Z at commit 55c8868 by scripts/qnx/record.sh.
 "$" lines ran on the build host (WSL2 Ubuntu); "qnx#" lines ran on the guest over ssh, in /data/rs.
 rulesmith = node --no-warnings host/rulesmith/src/cli.ts
 QNX guest: QNX rulesmith 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
            QEMU 10.2.1 with KVM, inside WSL2 (6.6.87.2-microsoft-standard-WSL2) on Windows 11, so KVM is nested under Hyper-V;
-           CPU:X86_64 Release:8.0.0 FreeMem:849MB/1023MB BootTime:Dec 01 02:53:36 UTC 2026; 2 virtual CPUs
+           CPU:X86_64 Release:8.0.0 FreeMem:850MB/1023MB BootTime:Dec 01 06:02:39 UTC 2026; 2 virtual CPUs
 
 
 ## A real requirement: Open PCA Pump Requirements R7.2.0(5)
