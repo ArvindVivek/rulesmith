@@ -1,113 +1,72 @@
 # Video script
 
-Target length 2:54, hard limit 3:00. This page is the shot list. The spoken
-text is in [voiceover-script.md](voiceover-script.md), scene by scene, and the
-two are kept in step: same five scenes, same times, same numbers. Every
-number on screen or in the narration is in a file under `evidence/`.
+Target length 2:54, hard limit 3:00. This page is the shot list. The spoken text is in
+[voiceover-script.md](voiceover-script.md), scene by scene, and the two are kept in step: same five scenes, same
+times, same numbers. Every number on screen or in the narration is in a file under `evidence/`.
 
-The footage is real terminal capture from the QNX phase (2026-11-30), in
-`video/clips/`: asciinema casts with a plain-text transcript beside each.
-Play one with `asciinema play video/clips/<name>.cast`; record again with
-`scripts/qnx/record.sh`. Chart data is in `media/`.
+The video is built by a program, not edited: see [../video/README.md](../video/README.md) (the project, the one-file
+voice recording and the one-command rebuild on the Mac). The footage is real terminal capture from the QNX phase
+(2026-11-30 and 2026-12-01), in `video/clips/`: asciinema casts with a plain-text transcript beside each. Play one
+with `asciinema play video/clips/<name>.cast`; record again with `scripts/qnx/record.sh`. Chart data is in `media/`.
 
-| Clip | Shows |
-|---|---|
-| `01-sentence-to-c` | The requirement, the model's saved draft, six timelines, the mutation check, the generated C, the qcc build |
-| `02-qnx-catches-violation` | That monitor on the QNX guest: the device files, the watcher, `SAT -> VIOL`, the slogger2 line |
-| `03-qnx-pump-rule` | The hand-written 1 ms rule `occlusion_alarm`: `pidin`, good and bad writes, a missing alarm, a healthy run |
-| `04-qnx-checks` | The C tests on QNX, the timer probe, host-built against QNX-built verdicts |
-| `05-second-requirement` | A second real requirement (Open PCA R6.4.0(8), the overheating alarm) drafted, linked and run on the guest: `SAT -> VIOL`, then `VIOL -> SAT` when the late alarm sounds, and the slogger2 line |
+| Clip | Shows | Used in scene |
+|---|---|---|
+| `01-sentence-to-c` | The requirement, the model's saved draft, six timelines, the mutation check, the generated C, the qcc build | 2 |
+| `02-qnx-catches-violation` | That monitor on the QNX guest: the device files, the watcher, `SAT -> VIOL`, the slogger2 line | 3 |
+| `03-qnx-pump-rule` | The hand-written 1 ms rule: `pidin`, good and bad writes, a missing alarm, a healthy run | 4 (the `pidin` line) |
+| `04-qnx-checks` | The C tests on QNX, the timer probe, host-built against QNX-built verdicts | 5 |
+| `05-second-requirement` | A second real requirement (Open PCA R6.4.0(8), the overheating alarm) drafted, linked and run on the guest | 3 (the last seconds) |
 
-The first ten seconds must make it clear that a sentence goes in and a
-monitor comes out, so nobody files this as another infusion-pump monitor
-([research.md](research.md) §5).
-
-Never claim proof or certification on screen or in narration: say what was
-checked and against what.
-
-**What changed from the plan.** The demo sentence is now a real requirement
-(Open PCA Pump R7.2.0(5), sentence t16 of the second translation check) with
-the model's reply saved on 2026-11-30, replayed with no model call. The
-hand-written rule "pressure above 15 psi for 2 seconds, alarm within 1
-second" (`occlusion_alarm`, 1 ms period, 1,024 bytes) is still on the guest
-and is what the timer numbers are measured on; it appears in clip 03. The
-target is QNX 8.0 in a QEMU/KVM guest under WSL2, not VMware.
+The video is the only light one of the five: paper, ink, a serif for the requirement text, and time that moves in
+steps. On-screen text is short and plain (no file paths, file names or commit hashes drawn by the video; the words in
+a terminal panel are the recording's own). The only logo is the QNX logo. Never claim proof or certification on screen
+or in narration: say what was checked and against what.
 
 ## Scenes
 
-### Scene 1 — the problem (0:00–0:27)
+### Scene 1: the problem (0:00 to 0:26)
 
-**Shot.** The requirement sentence from the first lines of clip 01 comes up
-alone on screen as the narration quotes it, with a short drawing of a bed,
-a pump and a line beneath it for the final sentence. Title card: "Rulesmith: a sentence in, a QNX monitor out".
+The requirement sentence (Open PCA Pump R7.2.0(5)) types in word by word on a paper card, already at frame 0. At "ten
+psi" the limit turns teal; at "does not say how quickly" an orange dashed box marks the missing part. A stepped
+pressure trace crosses the 10 psi line while the alarm trace stays flat ("silent"). The title closes the scene:
+"Rulesmith turns a sentence into a monitor that runs on the pump." Chip: "illustration, not a reported case".
 
-**On screen.** "A downstream occlusion alarm shall be triggered if the pump
-senses a downstream (patient side) occlusion exceeding Pdo = 10 psi." and
-its source, "Open PCA Pump Requirements R7.2.0(5)".
+### Scene 2: from sentence to C (0:26 to 1:04)
 
-### Scene 2 — from sentence to C (0:27–1:07)
+Clip 01 (host side): the model's saved draft, with the stated limit and the assumed one-second latency marked
+"assumed". Then six timelines to approve (three should pass, three must fail), the one with the alarm a single step
+late turning red. Then the generated C with the cards "116 bytes of fixed state" and "0 memory allocations". Chip:
+"saved reply replayed, no model call"; the lower-left caption says it was built on the host for QNX 8.0.
 
-**Shot.** Clip 01, cut to four moments: the `translate` output (hold on
-`limit pdo_psi = 10 (stated)` and `limit alarm_latency = 1s (assumed)`, and
-on assumption 2); the six "ok" lines of `check` (hold on
-`pass_alarm_at_deadline` and `fail_alarm_one_period_late`); the generated
-state struct with "state 116 bytes" and the `_Static_assert`; the qcc line
-and the `file` output.
+### Scene 3: live on QNX (1:04 to 1:37)
 
-**On screen.** Keep the capture's own note visible: "This replays the reply
-saved on 2026-11-30; no model is called." Caption on the mutation output if
-it is shown: "12 of 13 small changes caught; the one missed is shown".
+Clip 02: the guest (`uname`), `ls -l /dev/rulesmith` highlighted "each rule is a file", then the watcher and the
+simulated pump. A verdict card flips from SAT to VIOLATED (teal to red) while a stepped axis counts from tick 1974 to
+tick 2075, "101 ticks ≈ 1 s". The slogger2 line is boxed. The scene ends on clip 05: the overheating alarm, `SAT ->
+VIOL` and `VIOL -> SAT`. Caption: "QNX 8.0 in a QEMU/KVM virtual machine, not device hardware".
 
-### Scene 3 — live on QNX (1:07–1:40)
+### Scene 4: what is specific to QNX (1:37 to 2:03)
 
-**Shot.** Clip 02: `uname -a` (one second, to show it is QNX 8.0),
-`ls -l /dev/rulesmith`, `cat` of the status line, then the watcher and the
-pump: `verdict=SAT`, "fault alarm-missing starts at 2.000 s",
-`SAT -> VIOL tick=2075`. Then the `slog2info` line, with "broken at tick
-1974 (19.740 s); window ticks 1974..2074" highlighted.
+A diagram builds as each piece is named: timer pulse (priority 30), the monitor (one QNX thread), the watcher woken
+through ionotify, the path namespace ("each rule is a file") and slogger2. The `pidin` line of clip 03 shows
+`30f RECEIVE`. Then the finding that changed the design: "QNX timers fire on the clock tick" over ten clock steps,
+one of them late and counted ("1 late step, counted").
 
-**On screen.** Small label for the whole scene: "QNX 8.0 in a QEMU/KVM
-guest".
+### Scene 5: the measured numbers (2:03 to 2:54)
 
-### Scene 4 — what is QNX-specific (1:40–2:10)
-
-**Shot.** Clip 03: `pidin -p rulesmithd` (one thread, `30f`, `RECEIVE`), the
-good write and the refused write, then `SAT -> VIOL` and `VIOL -> SAT` for
-the 1 ms rule. Overlay four labels as they are named: path namespace
-(`resmgr_attach`), timer pulse, `ionotify`, slogger2.
-
-### Scene 5 — the measured numbers (2:10–2:54)
-
-**Shot.** Clip 04: the two test lines (169/169, 4064/4064), then the
-host-against-QNX lines ending in the full-run total. Then a chart from
-`media/timer-gaps.csv` (gaps between 1 ms pulses, idle and loaded) with the
-late-step counts of the quiet run from `media/overruns.csv`. Then two bars from
-`media/translation-check.csv`: 3 of 20, 15 of 20. Close on the title card.
-
-**On screen.** "70,400 traces · 76,654,000 ticks · 308 monitors · 0 differ".
-"Steps a tick late in about 60,000: 64 idle, 5 loaded — one guest, idle PC, QNX 8.0
-x86_64 under QEMU 10.2.1 with KVM inside WSL2". "Drafts usable: 15 of 20
-(first attempt: 3 of 20)". "No AI runs on the device."
+Clip 04: the two test lines (169/169, 4064/4064), then the full-run total of host against QNX. Cards: 70,400 traces,
+76,654,000 ticks, 0 differ. A bar chart of late steps in one minute: idle guest 64 of 60,372, loaded guest 5 of
+60,389, and the WSL2 host with no guest 41 of 300,000, with the caption "a QNX virtual machine, not device
+hardware". A bar chart of usable rules from 20 real sentences, 3 of 20 (first attempt) beside 15 of 20 (second
+attempt), and "A person approves the timelines. No AI runs on the device." The end card holds for the last 7 s.
 
 ## Notes for the edit
 
-- The casts are 132 columns by 36 rows. Render them large (at least 20 px
-  text at 1920×1080) and crop to the lines named above; the transcripts give
-  the exact text for captions.
-- Record the narration last, to the cut.
-- The translation numbers always appear as a pair, on screen and spoken. Do
-  not say every sentence translates. The demo sentence is one of the 15 good
-  drafts. It and the second demo sentence (clip 05) were chosen because they
-  are the two whose signals the pump simulator can drive (one real-valued
-  measurement and one alarm flag, the same rule shape); they were not picked
-  at random, and the other 13 usable drafts were not run on QNX.
-- The timer numbers always carry "QEMU/KVM guest". Use
-  `evidence/timer-jitter-quiet.txt` and `media/timer-gaps-quiet.csv`, not the
-  development runs.
-- Clip 03's last status line shows `overruns=28` after 60 s on the quiet
-  machine (one guest, idle PC; 0.05% of about 58,800 steps). Do not zoom on it, and
-  do not hide it. It was recorded by `scripts/qnx/record.sh 03` in the same run
-  as the numbers above.
-- Numbers not spoken but safe to show, with their files: 19 of 20 mutation
-  result for `occlusion_alarm` (`evidence/mutation.txt`); RTAMT agreement on
-  10,000 traces per rule, 0 disagree (`evidence/diff-full.txt`).
+- Record the narration last, to the cut; the build times the scenes to the recording.
+- The translation numbers always appear as a pair, on screen and spoken. Do not say every sentence translates. The demo
+  sentence is one of the 15 good drafts. It and the second demo sentence (clip 05) were chosen because they are the two
+  whose signals the pump simulator can drive; they were not picked at random, and the other 13 usable drafts were not
+  run on QNX.
+- The timer numbers always carry "QEMU/KVM guest". Use `evidence/timer-jitter-quiet.txt`, not the development runs. The
+  late steps are explained by `evidence/defects/timer_gaps_root_cause.txt`: the same kind of gap appears on the WSL2
+  host with no guest running.
