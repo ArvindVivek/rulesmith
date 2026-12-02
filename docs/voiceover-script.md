@@ -55,14 +55,14 @@ voice, and checks the length: see `video/README.md`, "Record and rebuild on the 
 > Three checks were made. Seventy thousand four hundred traces, more than seventy-six
 > million ticks, were replayed through the monitor built on the host and the same code
 > built for QNX, and the verdicts never differed. On an idle PC, a minute of
-> one-millisecond steps included sixty-four late steps, about one in a thousand; the same gaps
+> one-millisecond steps included sixty-four late steps, about one in a thousand. The same gaps
 > appear on the WSL2 host with no guest running, so they come from the machine beneath
-> this QNX virtual machine, not device hardware. Of twenty real pump sentences, fifteen
+> this QNX virtual machine, not from device hardware. Of twenty real pump sentences, fifteen
 > drafts were usable, against three on a first attempt, which is why a person approves the
 > timelines and no AI runs on the device. Rulesmith is open source, and every number comes
 > from a recorded run.
 
-Total: 411 words, about 145 words a minute over 2:54. If a take runs long, drop the last sentence of scene 3 first, then
+Total: 412 words, about 145 words a minute over 2:54. If a take runs long, drop the last sentence of scene 3 first, then
 the first sentence of scene 4.
 
 ## What must be on screen while a line is spoken

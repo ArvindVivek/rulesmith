@@ -27,7 +27,6 @@ export const captions = {
   host: 'built on the host for QNX 8.0 · virtual machine, not device hardware',
   illustration: 'illustration, not a reported case',
   replay: 'saved reply replayed, no model call',
-  vm: 'a QNX virtual machine, not device hardware',
 };
 
 // Scene times and words are copied from docs/voiceover-script.md. To re-time a scene, change its
@@ -71,7 +70,7 @@ const baseScenes: SceneSpec[] = [
     start: 123,
     end: 174,
     narration:
-      "Three checks were made. Seventy thousand four hundred traces, more than seventy-six million ticks, were replayed through the monitor built on the host and the same code built for QNX, and the verdicts never differed. On an idle PC, a minute of one-millisecond steps included sixty-four late steps, about one in a thousand; the same gaps appear on the WSL2 host with no guest running, so they come from the machine beneath this QNX virtual machine, not device hardware. Of twenty real pump sentences, fifteen drafts were usable, against three on a first attempt, which is why a person approves the timelines and no AI runs on the device. Rulesmith is open source, and every number comes from a recorded run.",
+      "Three checks were made. Seventy thousand four hundred traces, more than seventy-six million ticks, were replayed through the monitor built on the host and the same code built for QNX, and the verdicts never differed. On an idle PC, a minute of one-millisecond steps included sixty-four late steps, about one in a thousand. The same gaps appear on the WSL2 host with no guest running, so they come from the machine beneath this QNX virtual machine, not from device hardware. Of twenty real pump sentences, fifteen drafts were usable, against three on a first attempt, which is why a person approves the timelines and no AI runs on the device. Rulesmith is open source, and every number comes from a recorded run.",
   },
 ];
 
