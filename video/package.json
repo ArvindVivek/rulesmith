@@ -1,0 +1,28 @@
+{
+  "name": "rulesmith-demo-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Programmatic demo video for Rulesmith (Remotion). Reusable kit in src/kit, entry content in src/scenes and src/data.ts.",
+  "scripts": {
+    "voice": "node scripts/voice.mjs",
+    "prep": "node scripts/prep.mjs",
+    "studio": "node scripts/voice.mjs && node scripts/prep.mjs && remotion studio src/index.ts",
+    "render": "node scripts/render.mjs",
+    "thumbnail": "node scripts/render.mjs --thumbnail",
+    "frames": "node scripts/frames.mjs",
+    "typecheck": "tsc --noEmit",
+    "audit": "node scripts/prep.mjs && node scripts/audit.mjs"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/inter": "5.3.0",
+    "@fontsource/source-serif-4": "5.3.1",
+    "@remotion/cli": "4.0.548",
+    "@types/react": "18.3.12",
+    "@xterm/headless": "6.0.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.548",
+    "typescript": "5.6.3"
+  }
+}

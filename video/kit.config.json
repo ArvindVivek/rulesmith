@@ -1,0 +1,15 @@
+{
+  "output": "out/rulesmith-demo-draft.mp4",
+  "thumbnail": "../media/thumbnail.png",
+  "voiceover": "voiceover.mp3",
+  "brandDir": "assets/brand",
+  "clips": [
+    { "id": "sentence", "file": "clips/01-sentence-to-c.cast", "wrap": 100 },
+    { "id": "violation", "file": "clips/02-qnx-catches-violation.cast", "wrap": 100 },
+    { "id": "pump", "file": "clips/03-qnx-pump-rule.cast", "wrap": 100 },
+    { "id": "checks", "file": "clips/04-qnx-checks.cast", "wrap": 100 },
+    { "id": "second", "file": "clips/05-second-requirement.cast", "wrap": 100 }
+  ],
+  "flames": [],
+  "tables": []
+}
