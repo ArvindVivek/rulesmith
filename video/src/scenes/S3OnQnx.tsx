@@ -6,7 +6,7 @@ import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { captions, clips, numbers, scene } from '../data';
 import { Terminal } from '../kit/Terminal';
 import { TimeAxis } from '../kit/TimeAxis';
-import { color, easeInOut, font, lerp, space, stepped, tw, type } from '../kit/theme';
+import { color, font, space, stepped, tw, type } from '../kit/theme';
 import { cue, sceneFrames } from '../kit/timing';
 import { SlotChip, TargetChip } from './parts';
 import { TERM_FONT } from './layout';
@@ -31,7 +31,6 @@ export const S3OnQnx: React.FC = () => {
   // the cursor walks the ticks from the broken tick to the reported tick between "About one second" and "the verdict changes"
   const run = Math.max(24, cVerdict - cAbout);
   const cursorAt = (f: number): number | null => (f < cAbout ? null : v.brokenTick + Math.round(((v.reportedTick - v.brokenTick) * Math.min(1, (stepped(f) - cAbout) / run))));
-  const k = tw(frame, cPump - 12, 20, easeInOut); // the recording is tall until the verdict card comes in
   const flipped = frame >= cVerdict;
   const verdictTone = flipped ? color.fail : color.accent;
   return (
@@ -42,7 +41,7 @@ export const S3OnQnx: React.FC = () => {
             <Terminal
               clip={clips.violation}
               width={1760}
-              height={lerp(700, 390, k)}
+              height={390}
               prompt="qnx# "
               camera={[
                 { at: 0, top: 'qnx# uname -a', lead: 0, fontSize: TERM_FONT },
@@ -71,7 +70,7 @@ export const S3OnQnx: React.FC = () => {
           </div>
 
           {/* the verdict card */}
-          <div style={{ position: 'absolute', left: space.margin, top: 534, width: 520, height: 280, boxSizing: 'border-box', padding: '22px 30px', background: color.panel, border: `${flipped ? 4 : 2}px solid ${flipped ? color.fail : color.line}`, borderRadius: space.radius, opacity: tw(frame, cPump, 14) }}>
+          <div style={{ position: 'absolute', left: space.margin, top: 534, width: 520, height: 280, boxSizing: 'border-box', padding: '22px 30px', background: color.panel, border: `${flipped ? 4 : 2}px solid ${flipped ? color.fail : color.line}`, borderRadius: space.radius, opacity: tw(frame, 6, 14) }}>
             <div style={{ fontFamily: font.sans, fontSize: type.small, fontWeight: 600, color: color.muted, letterSpacing: 2, textTransform: 'uppercase', lineHeight: '38px' }}>verdict</div>
             <div style={{ fontFamily: font.mono, fontSize: 82, fontWeight: 700, color: verdictTone, lineHeight: '110px', marginTop: 20, whiteSpace: 'nowrap' }}>{flipped ? 'VIOLATED' : 'SAT'}</div>
             <div style={{ fontFamily: font.sans, fontSize: type.small, color: color.muted, lineHeight: '38px', marginTop: 8 }}>{flipped ? 'alarm never sounded' : 'rule satisfied'}</div>
@@ -85,7 +84,7 @@ export const S3OnQnx: React.FC = () => {
             width={1160}
             rows={2}
             ticks={[v.brokenTick, v.reportedTick]}
-                        start={cAbout - 6}
+                        start={10}
             cursorAt={cursorAt}
             events={[
               { at: v.brokenTick, label: 'limit crossed', tone: 'accent', row: 1, frame: cAbout },

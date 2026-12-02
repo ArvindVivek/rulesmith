@@ -6,7 +6,7 @@ import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { captions, clips, numbers, scene } from '../data';
 import { BarChart, fmt, StatCard } from '../kit/Charts';
 import { Terminal } from '../kit/Terminal';
-import { color, easeInOut, fade, font, FPS, lerp, space, tw } from '../kit/theme';
+import { color, fade, font, FPS, space, tw } from '../kit/theme';
 import { cue, sceneFrames } from '../kit/timing';
 import { EndCard, SlotChip, TargetChip } from './parts';
 import { TERM_FONT } from './layout';
@@ -15,6 +15,10 @@ const s = scene('numbers');
 const dur = sceneFrames(s);
 const cThree = cue(s, 'Three checks');
 const cTraces = cue(s, 'Seventy thousand');
+const cTracesEnd = cue(s, 'traces');
+const cMore = cue(s, 'more than');
+const cTicksEnd = cue(s, 'ticks');
+const cNever = cue(s, 'never differed');
 const cIdle = cue(s, 'On an idle PC');
 const cHost = cue(s, 'the same gaps');
 const cTwenty = cue(s, 'Of twenty real');
@@ -45,19 +49,18 @@ const Equivalence: React.FC = () => {
   const a = 1 - tw(frame, P1, 12);
   if (a <= 0) return null;
   const w = 570;
-  const k = tw(frame, cTraces - 10, 18, easeInOut);
   return (
     <div style={{ opacity: a }}>
       <div style={{ position: 'absolute', left: space.margin, top: 124, display: 'flex', gap: 25 }}>
-        <StatCard value={q.traces} label="traces replayed" detail="host build and QNX build" start={cTraces} width={w} height={230} />
-        <StatCard value={q.ticks} label="ticks replayed" detail="every verdict compared" start={cTraces + 16} width={w} height={230} />
-        <StatCard value={q.differ} label="verdicts differ" detail="not one, at any tick" start={cTraces + 70} width={w} height={230} tone={color.pass} />
+        <StatCard value={q.traces} label="traces replayed" detail="host build and QNX build" start={4} countFrom={cTraces} land={cTracesEnd} width={w} height={230} />
+        <StatCard value={q.ticks} label="ticks replayed" detail="every verdict compared" start={10} countFrom={cMore} land={cTicksEnd} width={w} height={230} />
+        <StatCard value={q.differ} label="verdicts differ" detail="not one, at any tick" start={16} land={cNever} width={w} height={230} tone={color.pass} />
       </div>
-      <div style={{ position: 'absolute', left: space.margin, top: lerp(124, 378, k) }}>
+      <div style={{ position: 'absolute', left: space.margin, top: 378 }}>
         <Terminal
           clip={clips.checks}
           width={1760}
-          height={lerp(700, 440, k)}
+          height={330}
           prompt="qnx# "
           camera={[
             { at: 0, top: 'follow', fontSize: TERM_FONT },
@@ -90,7 +93,7 @@ const LateSteps: React.FC = () => {
   const tones = [color.accent, color.muted, color.accent2];
   return (
     <div style={{ opacity: a }}>
-      <div style={{ position: 'absolute', left: space.margin, top: 124, fontFamily: font.title, fontSize: 52, fontWeight: 600, lineHeight: '64px' }}>Late steps in one minute</div>
+      <div style={{ position: 'absolute', left: space.margin, top: 124, fontFamily: font.title, fontSize: 52, fontWeight: 600, lineHeight: '64px' }}>Late steps per thousand ticks</div>
       <div style={{ position: 'absolute', left: space.margin, top: 240 }}>
         <BarChart
           width={1760}
@@ -100,10 +103,10 @@ const LateSteps: React.FC = () => {
           rowH={190}
           start={cIdle}
           starts={[cIdle + 4, cIdle + 30, cHost]}
-          rows={rows.map((r, i) => ({ label: r.label, value: (r.late / r.steps) * 1000, tone: tones[i], text: `${fmt(r.late)} of ${fmt(r.steps)}` }))}
+          rows={rows.map((r, i) => ({ label: r.label, value: (r.late / r.steps) * 1000, decimals: 2, tone: tones[i], tag: `· ${fmt(r.late)} of ${fmt(r.steps)}` }))}
         />
       </div>
-      <SlotChip scene="numbers" slot="target" label={captions.vm} from={cIdle + 8} to={P2} tone={color.muted} mono />
+      <SlotChip scene="numbers" slot="target" label={captions.target} from={cIdle + 8} to={P2} tone={color.muted} mono />
     </div>
   );
 };

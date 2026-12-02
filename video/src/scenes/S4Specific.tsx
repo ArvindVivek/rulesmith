@@ -45,8 +45,8 @@ export const S4Specific: React.FC = () => {
     <AbsoluteFill>
       {a1 > 0 ? (
         <div style={{ opacity: a1 }}>
-          <ArchDiagram style={{ position: 'absolute', left: space.margin, top: 130 }} width={1760} height={440} nodes={nodes} edges={edges} />
-          <div style={{ position: 'absolute', left: space.margin, top: 604, opacity: tw(frame, cTimer + 20, 12) }}>
+          <ArchDiagram style={{ position: 'absolute', left: space.margin, top: 130 }} width={1760} height={440} nodes={nodes} edges={edges} ghost={0.3} />
+          <div style={{ position: 'absolute', left: space.margin, top: 604, opacity: tw(frame, 8, 12) }}>
             <Terminal
               clip={clips.pump}
               width={1760}
@@ -78,8 +78,9 @@ const GAP = 13;
 const ClockSteps: React.FC<{ opacity: number }> = ({ opacity }) => {
   const frame = useCurrentFrame();
   // the steps begin soon after the title and are paced so that the late one lands as "counts every late step" is spoken
-  const sp = Math.max(10, Math.min(36, Math.round((cCount - (PHASE + 40) - 12) / LATE)));
-  const base = Math.max(PHASE + 30, cCount - LATE * sp - 12);
+  // The late step is on screen before "so the monitor steps by the clock" and stays through the rest of the sentence.
+  const sp = Math.max(10, Math.min(36, Math.round((cClock - 14 - (PHASE + 40) - 12) / LATE)));
+  const base = Math.max(PHASE + 30, cClock - 14 - LATE * sp - 12);
   return (
     <div style={{ position: 'absolute', inset: 0, opacity }}>
       <div style={{ position: 'absolute', left: space.margin, top: 130, width: 1760, fontFamily: font.title, fontSize: 56, fontWeight: 600, lineHeight: '68px' }}>QNX timers fire on the clock tick</div>
@@ -102,7 +103,7 @@ const ClockSteps: React.FC<{ opacity: number }> = ({ opacity }) => {
       </div>
       <div style={{ position: 'absolute', left: space.margin + LATE * (BW + GAP), top: 468, width: BW, textAlign: 'center', fontFamily: font.mono, fontSize: type.small, fontWeight: 700, color: color.fail, lineHeight: '38px', opacity: tw(frame, base + LATE * sp + 12, 10) }}>late</div>
       <div style={{ position: 'absolute', left: space.margin, top: 580, display: 'flex', gap: 24, alignItems: 'center' }}>
-        <StatCard value={1} label="late step, counted" start={cCount} width={560} height={206} tone={color.fail} />
+        <StatCard value={1} label="late step, counted" start={PHASE + 24} land={base + LATE * sp + 12} width={560} height={206} tone={color.fail} />
         <div style={{ width: 1000, fontFamily: font.title, fontSize: 50, fontStyle: 'italic', lineHeight: '62px', color: color.ink, opacity: tw(frame, cClock, 14) }}>Steps follow the clock, not the wake-ups.</div>
       </div>
     </div>
