@@ -1,0 +1,54 @@
+Rulesmith: root cause of the 1 ms timer gaps (measured 2026-12-02)
+
+Question. The idle guest showed 19 gaps over 2 ms (worst 7.4 ms) in 60,000 pulses and 64 late steps of
+60,372 (evidence/timer-jitter-quiet.txt). Is that rulesmith, QNX, or the machine below them?
+
+Method. A twin of the guest measurement that contains no QNX, no QEMU and no rulesmith: a C program
+(clock_nanosleep, CLOCK_MONOTONIC, TIMER_ABSTIME, 1 ms period, 60,000 ticks, SCHED_FIFO 30 via chrt, run as root
+in the WSL2 Ubuntu on the same PC; source probes/hostjit.c). It counts gaps between wakeups over 2 ms (p5_timer's
+definition) and wakeups later than one whole period (rulesmithd's "late step"). Same PC, no guest running
+(pgrep qemu-system empty), WSL2 6.6.87.2, 24 host CPUs, host load 0.00.
+
+VERIFIED results (raw program output, 60,000 ticks each)
+  host only, idle, 5 runs:
+    p99_us 1184 1178 1198 1185 1188; p99.9_us 1436 1464 1441 1429 1452
+    max_us 4876 6588 3181 4067 5427
+    gaps over 2 ms: 3 7 8 6 2 = 26 of 300,000 (0.009%)
+    late steps (more than one period late): 5 10 11 10 5 = 41 of 300,000 (0.014%)
+  host only, 4 busy loops on other CPUs, 3 runs:
+    p99_us 1061 1060 1060; max_us 2834 5579 3460
+    gaps over 2 ms: 3 4 12 = 19 of 180,000 (0.011%); late steps 3 4 14 = 21 (0.012%)
+  Host events come in bursts too: 2 gaps within 0.16 s at 1796199943.2 and .36, 2 within 0.13 s at
+  1796199984.8 (busy-host run 3, wall clock of the WSL2 VM).
+  guest quiet run (evidence/timer-jitter-quiet.txt, one guest): idle p99 1099, max 7373, 19 gaps over 2 ms
+  of 60,000; late steps 64 of 60,372.
+  guest + host test side by side (3 runs, guest p5_timer and host hostjit started together, both at
+  priority 30): guest gaps over 2 ms 5 4 1 (max 2942 us), host 0 1 0 (max 2384 us). With the guest
+  running the host machine is busy and both are quiet; a host event and a guest event never fell in the
+  same second often enough to correlate (10 guest events, 1 host event), so no event-by-event
+  correlation is claimed.
+
+What the numbers show.
+  1. Gaps over 2 ms, up to 6.6 ms, bursting in clusters, occur with no guest at all: the same size and
+     shape as the guest's (worst 7.4 ms). They are not caused by QNX, QEMU or rulesmith. VERIFIED.
+  2. Keeping the CPUs busy lowers the typical gap (host p99 1060 vs 1184 to 1198 us, 3 of 3 rounds lower) but
+     leaves gaps over 2 ms (19 of 180,000 vs 26 of 300,000, same rate within run-to-run spread). This is the
+     same result the guest spinner test gave (idle-test: p99 lower in 8 of 10 rounds, gaps over 2 ms
+     remain). The one effect the earlier test blamed on a "halting vCPU" is reproduced by an ordinary host
+     process, so it is a property of the WSL2/Hyper-V host's timer and idle path. VERIFIED.
+  3. The rate varies by a factor of 4 or more between identical host-only runs (2 to 8 per 60,000) and
+     the guest's from 1 to 36 per 20,000 (timer-idle-test.txt rounds), so run-to-run differences in the
+     counts carry no meaning on their own. VERIFIED.
+  4. The guest's rate (quiet run 19 per 60,000) is higher than the bare host's average (5.2 per 60,000).
+     INFERRED: a guest wakeup crosses two more layers under nested KVM (Hyper-V -> L1 KVM -> guest timer
+     interrupt injection), each of which can be delayed by the same host effect, so the bare host is a lower
+     bound. The side-by-side runs (1 to 5 per 60,000 with the host busy) show the guest rate also moves
+     with host conditions.
+
+Conclusion. The long gaps are a property of the machine under the guest, WSL2 on Hyper-V timer and
+scheduling latency, and reproduce without QNX. They are not a rulesmith or QNX defect. Nothing in the
+code can remove them: rulesmithd already steps by the clock (absolute deadline), catches up after a late
+step and counts it, which is the designed response. On QNX target hardware without a hypervisor this
+measurement is to be repeated; this PC cannot say what that value is.
+Not measured: the Hyper-V scheduler itself (no access below WSL2 on Windows 11 Home), so the exact
+component inside the host stack is not named; the claim is "below the guest, present with no guest".
