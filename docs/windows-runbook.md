@@ -61,7 +61,7 @@ qnx-guest.sh ssh rulesmith uname -a
 Expected: `QNX rulesmith 8.0.0 ... x86pc x86_64`. Without the helper, the
 same thing by hand is `mkqnximage` with the options above in an empty folder,
 then `qemu-system-x86_64 -smp 2 -enable-kvm -cpu host -m 1G -drive
-file=output/disk-qemu.vmdk,if=ide,id=drv0 -netdev
+file=output/disk-qemu,format=raw,if=ide,id=drv0 -netdev
 user,id=net0,hostfwd=tcp:127.0.0.1:2304-:22 -device
 virtio-net-pci,netdev=net0 -kernel output/ifs.bin -display none`.
 
@@ -228,3 +228,8 @@ make qnx-demo      # drafts the two demo rules from the saved replies for senten
   [video-script.md](video-script.md) and
   [submission-form.md](submission-form.md) is in a file under `evidence/`.
 - The guest is stopped: `qnx-guest.sh stop rulesmith`.
+
+Boot the raw disk file, not `disk-qemu.vmdk`. QEMU's vmdk driver appends a `parentCID=` line to the 512-byte
+descriptor at every start; after about 19 starts the extent line is cut off and the guest boots with no disk
+("cannot mount /boot, /system, /data"). The disk data is untouched. Found and verified on 2026-12-01 (budgetd,
+`evidence/defects/io_sock_core_on_shutdown.txt`).
