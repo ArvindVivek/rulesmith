@@ -19,7 +19,7 @@ const cSix = cue(s, 'Rulesmith then draws');
 const cLate = cue(s, 'including one');
 const cGen = cue(s, 'A plain generator');
 const cBytes = cue(s, 'which needs 116');
-const cBytesLand = cue(s, 'bytes');
+const cBytesLand = cue(s, '116'); // the count has reached 116 when the word is spoken
 const cAssume = cue(s, 'records an assumption');
 const cReplay = cue(s, 'This demonstration replays');
 const T1 = cSix - 6; // the draft recording gives way to the timelines
@@ -85,7 +85,7 @@ export const S2Sentence: React.FC = () => {
           </div>
           <div style={{ position: 'absolute', left: space.margin, top: 566, display: 'flex', gap: 24 }}>
             <StatCard value={numbers.rule.stateBytes} label="bytes of fixed state" start={T2 + 30} land={cBytesLand} width={560} height={186} tone={color.accent} />
-            <StatCard value={numbers.rule.mallocs} label="memory allocations" start={T2 + 40} land={cBytesLand + 10} width={560} height={186} tone={color.accent} />
+            <StatCard value={numbers.rule.mallocs} label="memory allocations" start={T2 + 40} land={cBytesLand + 6} width={560} height={186} tone={color.accent} />
           </div>
           <SlotChip scene="sentence" slot="note" label={captions.replay} from={cReplay} to={dur} tone={color.accent2} mono />
           <SlotChip scene="sentence" slot="target" label={captions.host} from={T2} to={dur} mono />

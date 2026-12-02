@@ -15,9 +15,7 @@ const s = scene('numbers');
 const dur = sceneFrames(s);
 const cThree = cue(s, 'Three checks');
 const cTraces = cue(s, 'Seventy thousand');
-const cTracesEnd = cue(s, 'traces');
 const cMore = cue(s, 'more than');
-const cTicksEnd = cue(s, 'ticks');
 const cNever = cue(s, 'never differed');
 const cIdle = cue(s, 'On an idle PC');
 const cHost = cue(s, 'the same gaps');
@@ -52,8 +50,8 @@ const Equivalence: React.FC = () => {
   return (
     <div style={{ opacity: a }}>
       <div style={{ position: 'absolute', left: space.margin, top: 124, display: 'flex', gap: 25 }}>
-        <StatCard value={q.traces} label="traces replayed" detail="host build and QNX build" start={4} countFrom={cTraces} land={cTracesEnd} width={w} height={230} />
-        <StatCard value={q.ticks} label="ticks replayed" detail="every verdict compared" start={10} countFrom={cMore} land={cTicksEnd} width={w} height={230} />
+        <StatCard value={q.traces} label="traces replayed" detail="host build and QNX build" start={4} countFrom={Math.max(8, cTraces - 28)} land={cTraces} width={w} height={230} />
+        <StatCard value={q.ticks} label="ticks replayed" detail="every verdict compared" start={10} countFrom={Math.max(14, cMore - 28)} land={cMore} width={w} height={230} />
         <StatCard value={q.differ} label="verdicts differ" detail="not one, at any tick" start={16} land={cNever} width={w} height={230} tone={color.pass} />
       </div>
       <div style={{ position: 'absolute', left: space.margin, top: 378 }}>
