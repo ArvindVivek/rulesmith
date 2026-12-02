@@ -78,6 +78,11 @@ function wrapRuns(runs, width, indent, where) {
       if (br <= start) throw new Error(`${where}: a word is longer than the ${width}-column line: "${text.slice(start, start + w)}"`);
       end = br;
     }
+    // a number never loses its unit to the next line ("running 11.000 / s")
+    if (end < text.length && /^(s|ms|us|ns|%)(\W|$)/.test(text.slice(end + 1))) {
+      const br2 = text.lastIndexOf(' ', end - 1);
+      if (br2 > start) end = br2;
+    }
     const seg = [];
     for (let i = start; i < end; i++) {
       const a = attrs[i];

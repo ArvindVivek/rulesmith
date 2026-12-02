@@ -65,7 +65,7 @@ case "${1:-}" in
   grun 'uname -a'
   grun './rulesmithd-demo -p 30 -u 1000:1000 > rulesmithd.log 2>&1 &'
   sleep 2
-  grun 'cat rulesmithd.log | tr " " "\n" | grep -v "^$" | head -12'
+  grun 'cat rulesmithd.log'
   note "Each rule is a file. Reading it gives the live verdict."
   grun 'ls -l /dev/rulesmith'
   grun "cat $DEV"
