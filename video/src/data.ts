@@ -95,8 +95,8 @@ export const numbers = {
   note: 'quiet-machine run of 2026-12-01 (one guest, idle PC)',
   // evidence/demo-drafted-rule.txt: "monitor state 116 bytes", "6 of 6 example timelines", grep malloc count 0
   rule: { stateBytes: 116, timelines: 6, mallocs: 0, latencyAssumedS: 1, source: 'evidence/demo-drafted-rule.txt' },
-  // evidence/demo-drafted-rule.txt: broken at tick 1974 (19.740 s), window ticks 1974..2074, SAT -> VIOL tick=2075, 10 ms ticks
-  violation: { brokenTick: 1974, reportedTick: 2075, tickMs: 10, source: 'evidence/demo-drafted-rule.txt' },
+  // evidence/demo-drafted-rule.txt: broken at tick 1947 (19.470 s), window ticks 1947..2047, SAT -> VIOL tick=2048, 10 ms ticks
+  violation: { brokenTick: 1947, reportedTick: 2048, tickMs: 10, source: 'evidence/demo-drafted-rule.txt' },
   // evidence/pidin.txt: one thread, priority 30f, RECEIVE
   monitor: { priority: 30, source: 'evidence/pidin.txt' },
   // evidence/qnx-equivalence.txt (media/equivalence.csv): TOTAL: 70400 traces, 76654000 ticks, 308 monitors, 0 differ
@@ -119,6 +119,6 @@ export const numbers = {
 };
 
 // ---- checks: a number must agree with the others that are derived from it ------------------------------
-if (numbers.violation.reportedTick - numbers.violation.brokenTick !== 101) throw new Error('101 ticks = 2075 - 1974');
+if (numbers.violation.reportedTick - numbers.violation.brokenTick !== 101) throw new Error('101 ticks = 2048 - 1947');
 if (numbers.equivalence.differ !== 0) throw new Error('the equivalence run must show 0 differences');
 if (numbers.translations[0].usable >= numbers.translations[1].usable) throw new Error('the second attempt must be the better one');

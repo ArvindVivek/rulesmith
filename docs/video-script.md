@@ -42,8 +42,8 @@ late turning red. Then the generated C with the cards "116 bytes of fixed state"
 ### Scene 3: live on QNX (1:04 to 1:37)
 
 Clip 02: the guest (`uname`), `ls -l /dev/rulesmith` highlighted "each rule is a file", then the watcher and the
-simulated pump. A verdict card flips from SAT to VIOLATED (teal to red) while a stepped axis counts from tick 1974 to
-tick 2075, "101 ticks ≈ 1 s". The slogger2 line is boxed. The scene ends on clip 05: the overheating alarm, `SAT ->
+simulated pump. A verdict card flips from SAT to VIOLATED (teal to red) while a stepped axis counts from tick 1947 to
+tick 2048, "101 ticks ≈ 1 s". The slogger2 line is boxed. The scene ends on clip 05: the overheating alarm, `SAT ->
 VIOL` and `VIOL -> SAT`. Caption: "QNX 8.0 in a QEMU/KVM virtual machine, not device hardware".
 
 ### Scene 4: what is specific to QNX (1:37 to 2:03)

@@ -63,8 +63,8 @@ export const S3OnQnx: React.FC = () => {
               highlights={[
                 { from: 8, to: cResmgr + 30, match: 'QNX rulesmith 8.0.0', whole: true, tone: 'accent', dim: false },
                 { from: cFile - 10, to: cFile + 90, match: 'ls -l /dev/rulesmith', whole: true, label: 'each rule is a file', tone: 'accent', dim: false },
-                { from: cVerdict - 4, to: cWatcher + 40, match: 'SAT -> VIOL tick=2075', whole: true, tone: 'fail', dim: false },
-                { from: cLog, to: SWAP - 6, match: 'rule downstream_occlusion_alarm broken at tick 1974', tone: 'accent2', dim: false },
+                { from: cVerdict - 4, to: cWatcher + 40, match: 'SAT -> VIOL tick=2048', whole: true, tone: 'fail', dim: false },
+                { from: cLog, to: SWAP - 6, match: 'rule downstream_occlusion_alarm broken at tick 1947', tone: 'accent2', dim: false },
               ]}
             />
           </div>

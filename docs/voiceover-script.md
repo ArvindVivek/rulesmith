@@ -88,9 +88,9 @@ the first sentence of scene 4.
 | 2 | 116 bytes of fixed state | `monitor state 116 bytes` | `evidence/demo-drafted-rule.txt` |
 | 2 | the generator is plain code with no AI | `rulesmith emit` is deterministic; `grep -c malloc|calloc|free` is 0 | `evidence/demo-drafted-rule.txt` |
 | 2, 3 | saved reply replayed, no model call | `saved reply replayed, no model call` | `evidence/demo-drafted-rule.txt` |
-| 3 | about one second after the pressure crosses the limit | broken at tick 1974, `SAT -> VIOL tick=2075`, 10 ms ticks (101 ticks) | `evidence/demo-drafted-rule.txt` |
+| 3 | about one second after the pressure crosses the limit | broken at tick 1947, `SAT -> VIOL tick=2048`, 10 ms ticks (101 ticks) | `evidence/demo-drafted-rule.txt` |
 | 3 | a resource manager presenting a file | `/dev/rulesmith/<rule>` listed by `ls -l` and read with `cat` | `evidence/demo-drafted-rule.txt` |
-| 3 | the system log records the broken rule | the `slog2info` line `rule downstream_occlusion_alarm broken at tick 1974` | `evidence/demo-drafted-rule.txt` |
+| 3 | the system log records the broken rule | the `slog2info` line `rule downstream_occlusion_alarm broken at tick 1947` | `evidence/demo-drafted-rule.txt` |
 | 3 | a second requirement, an overheating alarm, behaved the same way | R6.4.0(8): `SAT -> VIOL tick=1424`, then `VIOL -> SAT tick=1673` | `evidence/demo-drafted-rule.txt` |
 | 4 | priority thirty | `rulesmithd` one thread, `30f RECEIVE` | `evidence/pidin.txt` |
 | 4 | QNX timers fire on the clock tick, so the monitor steps by the clock and counts late steps | design finding, section 6.2; the `overruns=` counter | `docs/design.md`, `evidence/timer-jitter-quiet.txt` |
