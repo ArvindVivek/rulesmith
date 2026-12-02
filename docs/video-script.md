@@ -33,8 +33,9 @@ pressure trace crosses the 10 psi line while the alarm trace stays flat ("silent
 
 ### Scene 2: from sentence to C (0:26 to 1:04)
 
-Clip 01 (host side): the model's saved draft, with the stated limit and the assumed one-second latency marked
-"assumed". Then six timelines to approve (three should pass, three must fail), the one with the alarm a single step
+Clip 01 (host side): the first six lines of the model's saved draft (the reply, the rule, the two signals, the two
+limits), with the stated limit and the assumed one-second latency marked, and three short lines beneath: stated,
+silent, assumed. Then six timelines to approve (three should pass, three must fail), the one with the alarm a single step
 late turning red. Then the generated C with the cards "116 bytes of fixed state" and "0 memory allocations". Chip:
 "saved reply replayed, no model call"; the lower-left caption says it was built on the host for QNX 8.0.
 
@@ -50,14 +51,14 @@ VIOL` and `VIOL -> SAT`. Caption: "QNX 8.0 in a QEMU/KVM virtual machine, not de
 A diagram builds as each piece is named: timer pulse (priority 30), the monitor (one QNX thread), the watcher woken
 through ionotify, the path namespace ("each rule is a file") and slogger2. The `pidin` line of clip 03 shows
 `30f RECEIVE`. Then the finding that changed the design: "QNX timers fire on the clock tick" over ten clock steps,
-one of them late and counted ("1 late step, counted").
+one of them late (on screen before "the monitor steps by the clock") and counted ("1 late step, counted").
 
 ### Scene 5: the measured numbers (2:03 to 2:54)
 
 Clip 04: the two test lines (169/169, 4064/4064), then the full-run total of host against QNX. Cards: 70,400 traces,
-76,654,000 ticks, 0 differ. A bar chart of late steps in one minute: idle guest 64 of 60,372, loaded guest 5 of
-60,389, and the WSL2 host with no guest 41 of 300,000, with the caption "a QNX virtual machine, not device
-hardware". A bar chart of usable rules from 20 real sentences, 3 of 20 (first attempt) beside 15 of 20 (second
+76,654,000 ticks, 0 differ. A bar chart titled "Late steps per thousand ticks": idle guest 1.06 (64 of 60,372), loaded guest 0.08 (5 of
+60,389), and the WSL2 host with no guest 0.14 (41 of 300,000), with the caption "QNX 8.0 in a QEMU/KVM virtual machine,
+not device hardware". A bar chart of usable rules from 20 real sentences, 3 of 20 (first attempt) beside 15 of 20 (second
 attempt), and "A person approves the timelines. No AI runs on the device." The end card holds for the last 7 s.
 
 ## Notes for the edit

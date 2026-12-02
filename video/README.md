@@ -166,7 +166,7 @@ Scenes (times from the script):
 | 2 From sentence to C | 0:26 | The draft recording with "assumed" marked; six timelines to approve, the one that arrives a step late turning red; the generated C with "116 bytes of fixed state" and "0 memory allocations"; "saved reply replayed, no model call" |
 | 3 Live on QNX | 1:04 | The guest recording ("each rule is a file"); the verdict card flipping from SAT to VIOLATED while a stepped axis counts 101 ticks; the second requirement (an overheating alarm) caught the same way |
 | 4 What is specific to QNX | 1:37 | A diagram built as each piece is named (timer pulse, monitor, watcher, path namespace, slogger2), the priority line of `pidin`, then ten clock steps with one late and counted |
-| 5 The measured numbers | 2:03 | The C tests and the host-against-QNX run; 70,400 traces, 76,654,000 ticks, 0 differ; late steps for the idle guest, the loaded guest and the host with no guest, with "a QNX virtual machine, not device hardware"; 3 of 20 beside 15 of 20; the end card for the last 7 s |
+| 5 The measured numbers | 2:03 | The C tests and the host-against-QNX run; 70,400 traces, 76,654,000 ticks, 0 differ; late steps for the idle guest, the loaded guest and the host with no guest, as a rate per thousand ticks, with "QNX 8.0 in a QEMU/KVM virtual machine, not device hardware"; 3 of 20 beside 15 of 20; the end card for the last 7 s |
 
 ## What the kit enforces
 
@@ -187,7 +187,7 @@ The rules of `qnx-hackathon/docs/13-video-designs.md` are code, not intentions:
   (`assets/brand/qnx-logo.png`, shown whole and in its own colors).
 
 The demonstration replays a saved model reply, and the video says so on screen ("saved reply replayed, no model call").
-Numbers that are specific to the QNX virtual machine carry "a QNX virtual machine, not device hardware" beside them.
+Numbers that are specific to the QNX virtual machine carry "QNX 8.0 in a QEMU/KVM virtual machine, not device hardware" beside them.
 
 ## Layout of the project
 
