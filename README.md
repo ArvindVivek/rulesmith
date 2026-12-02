@@ -164,6 +164,17 @@ the demo: they replay saved replies.
 | Impact | Why timing rules in medical devices matter, with sources: [docs/research.md](docs/research.md) §1–2 |
 | Innovation & AI | AI at design time only, checked by timelines, RTAMT and mutation: [docs/design.md](docs/design.md) §8–9 |
 
+### Screenshots
+
+Stills from the demo video (`video/`, see [video/README.md](video/README.md) for how it is built). The terminal text
+is the real recording from the QNX 8.0 guest; the numbers are from `evidence/`.
+
+| | |
+|---|---|
+| ![The requirement sentence, its limit, and the part it leaves out](media/screenshots/01-requirement-sentence.jpg) | ![Six timelines to approve, the one with the alarm a step late in red](media/screenshots/02-six-timelines.jpg) |
+| ![The verdict flips from SAT to VIOLATED on QNX 8.0 after 101 ticks](media/screenshots/03-violation-on-qnx.jpg) | ![What QNX supplies: timer pulse, monitor, watcher, path namespace, slogger2](media/screenshots/04-what-qnx-supplies.jpg) |
+| ![Late steps of the 1 ms timer: idle guest, loaded guest, host with no guest](media/screenshots/05-late-steps.jpg) | ![Thumbnail](media/thumbnail.png) |
+
 ## Quickstart (macOS or Linux)
 
 Needs Node 23.6 or newer (an official build; some distro builds of Node have
