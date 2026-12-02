@@ -33,13 +33,19 @@ export const StatCard: React.FC<{
   width: number;
   height?: number;
   tone?: string;
-}> = ({ value, decimals = 0, suffix = '', label, detail, start, width, height, tone = color.accent }) => {
+  /** The number counts from 0 and has reached its value at this frame (the word that says it); default: 32 frames after `start`. */
+  land?: number;
+  /** Frame at which the count begins (default: just after the card appears). */
+  countFrom?: number;
+}> = ({ value, decimals = 0, suffix = '', label, detail, start, width, height, tone = color.accent, land, countFrom }) => {
   const frame = useCurrentFrame();
   const a = tw(frame, start, 16);
+  const c0 = land === undefined ? start + 4 : countFrom ?? Math.max(start + 4, land - 28);
+  const cDur = land === undefined ? 28 : Math.max(8, land - c0);
   return (
     <div style={{ width, height, boxSizing: 'border-box', padding: '26px 30px', background: color.panel, border: `2px solid ${color.line}`, borderRadius: space.radius, opacity: a, transform: `translateY(${(1 - a) * 18}px)`, fontFamily: font.sans }}>
       <div style={{ fontFamily: font.title, fontSize: 92, fontWeight: 700, color: tone, lineHeight: '96px', letterSpacing: 0 }}>
-        <Counter value={value} decimals={decimals} suffix={suffix} start={start + 4} />
+        <Counter value={value} decimals={decimals} suffix={suffix} start={c0} dur={cDur} />
       </div>
       <div style={{ fontSize: type.body, fontWeight: 600, color: color.ink, marginTop: 12, lineHeight: '42px' }}>{label}</div>
       {detail ? <div style={{ fontSize: type.small, color: color.muted, marginTop: 6, lineHeight: '38px' }}>{detail}</div> : null}

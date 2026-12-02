@@ -23,10 +23,15 @@ const pressure = Array.from({ length: N }, (_, i) => (i < 6 ? 3 : i < 10 ? 4 + (
 const alarm = Array.from({ length: N }, () => 0);
 const PX = 330;
 const PW = 1250;
+// Words type in from frame 0 (about 14 characters a second) and the last one is down before "ten psi" is said.
+const typeFpw = Math.max(5, Math.min(11, Math.floor((cLimit - 16) / requirement.text.split(/\s+/).length)));
 
 export const S1Problem: React.FC = () => {
   const frame = useCurrentFrame();
-  const draw = Math.max(40, cPatient - 20);
+  // The traces start with the sentence and run through the scene: the pressure crosses the limit while "ten psi" is
+  // about to be said, and the alarm line stays flat. Time per sample is chosen so the last sample lands at the title.
+  const perStep = Math.max(6, Math.min(13, Math.floor((cTitle - 20) / N)));
+  const draw = 8;
   const axis = tw(frame, 0, 30, linear);
   return (
     <AbsoluteFill>
@@ -39,7 +44,7 @@ export const S1Problem: React.FC = () => {
           size={58}
           lineHeight={78}
           width={1680}
-          typeIn={{ start: 2, framesPerWord: 4 }}
+          typeIn={{ start: 0, framesPerWord: typeFpw }}
           spans={[
             { match: 'Pdo = 10 psi', tone: 'accent', start: cLimit },
             { match: 'occlusion alarm', tone: 'accent', start: cLimit },
@@ -63,9 +68,9 @@ export const S1Problem: React.FC = () => {
         <text x={PX + PW + 24} y={122} fontFamily={font.mono} fontSize={type.small} fontWeight={600} fill={color.accent} opacity={axis}>
           10 psi
         </text>
-        <StepTrace values={pressure} lo={0} hi={22} x={PX} y={0} w={PW} h={210} start={draw} perStep={3} tone={color.accent} />
-        <StepTrace values={alarm} lo={0} hi={1} x={PX} y={206} w={PW} h={60} start={draw} perStep={1} tone={color.ink} />
-        <text x={PX + PW + 24} y={252} fontFamily={font.sans} fontSize={type.small} fontWeight={600} fill={color.accent2} opacity={tw(frame, draw + 110, 12)}>
+        <StepTrace values={pressure} lo={0} hi={22} x={PX} y={0} w={PW} h={210} start={draw} perStep={perStep} tone={color.accent} />
+        <StepTrace values={alarm} lo={0} hi={1} x={PX} y={206} w={PW} h={60} start={draw} perStep={perStep} tone={color.ink} />
+        <text x={PX + PW + 24} y={252} fontFamily={font.sans} fontSize={type.small} fontWeight={600} fill={color.accent2} opacity={tw(frame, cSilent, 12)}>
           silent
         </text>
       </svg>
@@ -73,7 +78,7 @@ export const S1Problem: React.FC = () => {
       <div style={{ position: 'absolute', left: space.margin, top: 764, width: 1760, opacity: tw(frame, cTitle, 16), transform: `translateY(${(1 - tw(frame, cTitle, 16)) * 8}px)`, fontFamily: font.title, fontSize: 54, fontWeight: 600, lineHeight: '66px', whiteSpace: 'nowrap' }}>
         Rulesmith turns a sentence into a monitor that runs on the pump.
       </div>
-      <SlotChip scene="problem" slot="target" label={captions.illustration} from={draw} to={dur} />
+      <SlotChip scene="problem" slot="target" label={captions.illustration} from={30} to={dur} />
     </AbsoluteFill>
   );
 };

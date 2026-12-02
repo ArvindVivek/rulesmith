@@ -40,13 +40,13 @@ export type ArchEdge = {
 const tones = { plain: color.muted, accent: color.accent, accent2: color.accent2, wait: color.accent2, pass: color.pass, fail: color.fail };
 type Tone = 'plain' | 'accent' | 'accent2' | 'wait' | 'pass' | 'fail';
 
-export const ArchDiagram: React.FC<{ width: number; height: number; nodes: ArchNode[]; edges: ArchEdge[]; style?: React.CSSProperties }> = ({ width, height, nodes, edges, style }) => {
+export const ArchDiagram: React.FC<{ width: number; height: number; nodes: ArchNode[]; edges: ArchEdge[]; style?: React.CSSProperties; /** Nodes are drawn this faint from frame 0 and come up to full when named. */ ghost?: number }> = ({ width, height, nodes, edges, style, ghost = 0 }) => {
   const frame = useCurrentFrame();
   const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
   return (
     <div style={{ position: 'relative', width, height, fontFamily: font.sans, ...style }}>
       {nodes.map((n) => {
-        const a = tw(frame, n.at, 16);
+        const a = Math.max(ghost, tw(frame, n.at, 16));
         const tone = tones[n.tone ?? 'plain'];
         if (n.container) {
           return (
