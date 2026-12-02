@@ -94,10 +94,14 @@ steal ticks at 0 in every second; in the idle phase the 22 seconds that held
 late steps and the others had the same host busy share (4.9% against 5.0%) and
 the same CPU use by this guest's QEMU (10% against 9%), and no other QEMU
 existed. So other guests were not the cause. Late steps came in bursts (18 in
-one second, 7 and 8 in others). Whether the cause lies below WSL2, in Hyper-V,
-where this log cannot look, was not determined; the earlier tests (below) are
-consistent with it, and QEMU's `cpu-pm` option, which would test it, cannot run
-under this PC's nested KVM.
+one second, 7 and 8 in others). The cause is the machine under the guest, not
+QNX or rulesmith, and that is measured: a 60,000-tick twin of the timer test with
+no guest running at all (a plain C program on the WSL2 host, `probes/hostjit.c`)
+had gaps over 2 ms in every set of runs: 26 in 300,000 on the idle host, worst
+6.6 ms, in bursts, and the same effect from busy loops as in the guest (p99 lower,
+gaps over 2 ms stay: 19 in 180,000). The guest's rate is higher than the bare
+host's (inferred: nested KVM adds layers that can be delayed the same way).
+The method and raw numbers are in `evidence/defects/timer_gaps_root_cause.txt`.
 
 The three development runs, taken earlier while other guests and their builds
 were running on the same PC, for comparison (the gap columns are the same):
@@ -119,7 +123,9 @@ virtual CPU, so that the virtual CPUs never halt (`evidence/timer-idle-test.txt`
 8 of 10 rounds, but gaps over 2 ms still happened (289 and 184 with the
 loops, 74 and 138 on the idle guest) and came in bursts that hit both cases.
 QEMU's `cpu-pm` option, the one switch that stops the guest halting a virtual
-CPU, cannot run under this PC's nested KVM (`evidence/timer-idle-test-cpu-pm.txt`).
+CPU, cannot run under this PC's nested KVM (`evidence/timer-idle-test-cpu-pm.txt`);
+the host-only twin test in `evidence/defects/timer_gaps_root_cause.txt` shows the
+same two effects with no guest, which places the cause on the host.
 A fourth development run, made only to test the host log
 (`evidence/timer-jitter-hostlog.txt`; four other guests, host load average
 about 6), is inside the same range: 353 late steps of 60,413 idle (0.58%) and

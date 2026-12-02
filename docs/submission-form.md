@@ -151,9 +151,12 @@ No AI runs on the device.
   gaps (19 over 2 ms on the idle guest, worst 7.4 ms): other guests were not
   it, since the quiet run has them too; the host log shows no steal and no
   difference in host load between the late seconds and the others, so
-  what causes them below WSL2 is not identified. Keeping the virtual CPUs from
-  halting lowered the typical gap (p99 in 8 of 10 rounds) but not the gaps
-  over 2 ms (`evidence/timer-idle-test.txt`, `timer-idle-test-run2.txt`).
+  the same gaps (worst 6.6 ms, 26 over 2 ms in 300,000 ticks) occur on the
+  WSL2 host with no guest running, so the cause is the host below the guest,
+  not QNX or rulesmith (`evidence/defects/timer_gaps_root_cause.txt`).
+  Keeping the virtual CPUs from halting lowered the typical gap (p99 in 8 of
+  10 rounds) but not the gaps over 2 ms, and busy loops on the host do the
+  same (`evidence/timer-idle-test.txt`, `timer-idle-test-run2.txt`).
 - The translation check on 20 real pump sentences from two public
   requirement sets, reported as two attempts. First: 3 of 20 usable with at
   most one edit (10 were needed); 11 of the 17 failures were surface errors

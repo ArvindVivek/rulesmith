@@ -68,8 +68,10 @@ Everything in this list was run, and the output is in the file named.
   `timer-idle-test-run2.txt`, two runs of five rounds, 200,000 gaps per
   case), the p99 gap was lower in 8 of 10 rounds (1056 to 1093 µs against
   1099 to 1240 in the same rounds), but gaps over 2 ms still happened (289 and 184 with the
-  loops, 74 and 138 idle) and came in bursts that hit both cases. The cause on
-  the host was not identified. QEMU's `-overcommit cpu-pm=on`, the switch
+  loops, 74 and 138 idle) and came in bursts that hit both cases. The cause is
+  the host: with no guest at all, a plain C timer program on the WSL2 host had
+  gaps over 2 ms too (26 in 300,000, worst 6.6 ms) and the same response to
+  busy loops (`evidence/defects/timer_gaps_root_cause.txt`). QEMU's `-overcommit cpu-pm=on`, the switch
   that stops the guest halting a virtual CPU, cannot run under this PC's
   nested KVM: "KVM: entry failed, hardware error 0x0", the guest never starts
   (`evidence/timer-idle-test-cpu-pm.txt`). `measure.sh` now samples the host
@@ -239,7 +241,8 @@ Each is measured and explained; none is open work.
   are from the quiet-machine run (one guest, idle PC), and even so they are not
   device-hardware numbers. The long timer gaps also happen on a PC with nothing else running and
   with the virtual CPUs never halting; other guests are ruled out as the cause and
-  the cause below WSL2 was not identified (Status, 1 ms timer).
+  the cause is the WSL2/Hyper-V host, shown by the same gaps with no guest
+  running (`evidence/defects/timer_gaps_root_cause.txt`).
 - The questions the Mac phase left open were answered on the guest:
   `iofunc_notify` followed by a one-part reply works; the default read and
   notify handling needed no separate 64-bit handlers for `cat`, `echo`,
