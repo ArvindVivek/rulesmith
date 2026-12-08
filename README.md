@@ -175,6 +175,39 @@ is the real recording from the QNX 8.0 guest; the numbers are from `evidence/`.
 | ![The verdict flips from SAT to VIOLATED on QNX 8.0 after 101 ticks](media/screenshots/03-violation-on-qnx.jpg) | ![What QNX supplies: timer pulse, monitor, watcher, path namespace, slogger2](media/screenshots/04-what-qnx-supplies.jpg) |
 | ![Late steps of the 1 ms timer: idle guest, loaded guest, host with no guest](media/screenshots/05-late-steps.jpg) | ![Thumbnail](media/thumbnail.png) |
 
+## Build and run
+
+- **QNX version:** QNX SDP 8.0 (QNX OS 8.0).
+- **Target:** a QNX 8.0 x86_64 guest under QEMU with KVM, inside WSL2 on
+  Windows 11 (KVM nested under Hyper-V), 2 virtual CPUs. No hardware.
+- **Toolchain:** `qcc -Vgcc_ntox86_64` (GCC 12.2) from the Linux-host SDP
+  8.0, here in WSL2, with `-std=gnu11 -Wall -Wextra -Werror -O2
+  -ffp-contract=off`. The host gate needs Node 23.6 or newer, Python 3.12 and
+  `cc`.
+
+```sh
+make test                      # host gate on macOS or Linux (typecheck, TS, Python, C)
+. ~/qnx800/qnxsdp-env.sh       # then, on a machine with QNX SDP 8.0:
+make qnx qnx-test qnx-demo     # rulesmithd, pumpsim, rswatch, the C tests, the two drafted-rule demos
+scripts/qnx/deploy.sh          # builds all of the above plus the probes and copies them to /data/rs on the guest
+scripts/qnx/collect.sh         # probes, C tests and the demo flow on the guest; writes evidence/
+make qnx-equiv                 # host-built against QNX-built verdicts; writes evidence/qnx-equivalence.txt
+scripts/qnx/measure.sh         # the 1 ms timer measurement
+```
+
+On the target (`/data/rs`, three ssh sessions):
+
+```sh
+./rulesmithd -p 30 -u 1000:1000 &        # SCHED_FIFO priority 30, drops to uid 1000
+cat /dev/rulesmith/occlusion_alarm       # the status line
+./rswatch /dev/rulesmith/occlusion_alarm # prints SAT -> VIOL when the verdict changes
+./pumpsim --rule occlusion_alarm --fault alarm-missing --at 2s --for 10s
+slog2info -b rulesmithd | grep "rule occlusion_alarm broken at tick"
+```
+
+Booting the guest and every step with its expected output:
+[docs/windows-runbook.md](docs/windows-runbook.md).
+
 ## Quickstart (macOS or Linux)
 
 Needs Node 23.6 or newer (an official build; some distro builds of Node have
