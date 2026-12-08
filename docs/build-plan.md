@@ -10,7 +10,7 @@ video are done. The no-voice draft `video/out/rulesmith-demo-draft.mp4` (2:54) i
 final review (`qnx-hackathon/docs/14-final-review.md`); the screenshots are regenerated from it and
 `video/src/voice-timing.json` is `{}`. What remains is on the Mac: record `video/voiceover.mp3` as one
 file with a pause of about 2 s between paragraphs, run `npm run render` in `video/` (see "Record and
-rebuild on the Mac" in `video/README.md`), upload the video, and submit from `docs/submission-form.md`.
+rebuild on the Mac" in `video/README.md`), upload the video, and submit from `docs/SUBMISSION.md`.
 
 ## Status: resume here (2026-11-30, end of the QNX phase)
 
@@ -203,7 +203,7 @@ per rule; `make diff-full` on **10,000**, written to `evidence/diff-full.txt`.
 | ID | Goal | Files | Acceptance check |
 |---|---|---|---|
 | M-20 | Edit the video from the W-12 footage (moved from [WIN]: only capture needs the VM) | `docs/video-script.md` (final numbers) | Under 3:00; narration matches the script; every number on screen matches `evidence/` |
-| M-21 | Submit on Devpost (moved from [WIN]: browser only) | `docs/submission-form.md` (final text) | Submission page shows "Submitted" before 2:00 pm ET on 2026-12-15 |
+| M-21 | Submit on Devpost (moved from [WIN]: browser only) | `docs/SUBMISSION.md` (final text) | Submission page shows "Submitted" before 2:00 pm ET on 2026-12-15 |
 
 ## [WIN] tasks
 

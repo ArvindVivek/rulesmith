@@ -192,7 +192,7 @@ That writes `evidence/timer-jitter-quiet.txt`,
 to the development files, and records clip 03 again so that its overrun count
 comes from the quiet machine. Then replace the timer numbers in
 [voiceover-script.md](voiceover-script.md), [video-script.md](video-script.md),
-[submission-form.md](submission-form.md) and the README with the quiet ones,
+[SUBMISSION.md](SUBMISSION.md) and the README with the quiet ones,
 and say which file they come from.
 
 ## 8. Video captures (W-12)
@@ -226,7 +226,7 @@ make qnx-demo      # drafts the two demo rules from the saved replies for senten
   files, no image, no license, no key.
 - Every number in [voiceover-script.md](voiceover-script.md),
   [video-script.md](video-script.md) and
-  [submission-form.md](submission-form.md) is in a file under `evidence/`.
+  [SUBMISSION.md](SUBMISSION.md) is in a file under `evidence/`.
 - The guest is stopped: `qnx-guest.sh stop rulesmith`.
 
 Boot the raw disk file, not `disk-qemu.vmdk`. QEMU's vmdk driver appends a `parentCID=` line to the 512-byte
