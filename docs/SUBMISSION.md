@@ -19,7 +19,7 @@ Rulesmith
 
 **Elevator pitch** (200 characters max)
 
-A tool that turns a timing requirement, like a pump alarm that must sound within a second, into a small fixed-size C monitor that runs on QNX 8.0 and flags the tick where the rule breaks.
+Rulesmith turns a timing requirement, like a pump alarm that must sound within a second, into a fixed-size C monitor served by a QNX 8.0 resource manager, which flags the tick where the rule breaks.
 
 **Thumbnail** (3:2, 5 MB max)
 
@@ -32,17 +32,19 @@ A tool that turns a timing requirement, like a pump alarm that must sound within
 ```markdown
 ### Inspiration
 
-Medical device requirements are full of sentences like "a downstream occlusion alarm shall be triggered if the pump senses a downstream occlusion exceeding 10 psi" (that one is requirement R7.2.0(5) of the open Open PCA Pump set). What I kept noticing is how much each one leaves out, because that sentence never says how quickly the alarm has to sound, and for a patient asleep with a kinked line that gap is the whole point. Field reports about infusion pumps raising false occlusion alarms after a software update show how much these small timing details matter in practice.
+Medical device requirements are full of sentences like "a downstream occlusion alarm shall be triggered if the pump senses a downstream occlusion exceeding 10 psi" (that one is requirement R7.2.0(5) of the open Open PCA Pump set). What I kept noticing is how much each one leaves out, because that sentence never says how quickly the alarm has to sound, and for a patient asleep with a kinked line that gap is the whole point. A 2023 FDA Class I recall of an infusion pump that raised false upstream-occlusion alarms after a software upgrade shows how much these small timing details matter.
 
 Tools for this already exist for specialists. NASA's FRET turns structured English into temporal logic and Ogma and Copilot generate C monitors from it, while RTAMT checks Signal Temporal Logic (a standard notation for rules like "if X holds for 2 seconds, Y must happen within 1 second"). I wanted a path that starts from the sentence an engineer actually wrote, puts a person in the loop through concrete examples instead of formulas, and ends in a monitor running on the device's own real-time OS.
 
 ### What it does
 
+Rulesmith gives you a monitor that runs on QNX 8.0 as a file under `/dev/rulesmith`, stepped by a timer pulse once per tick (1 ms for the hand-written occlusion rule, 10 ms for the drafted one), and it tells a watcher the moment a timing rule breaks.
+
 A model drafts the rule from the requirement sentence once, at design time, in a small fixed language of named signals, named limits and time windows (a subset of Signal Temporal Logic). Wherever the sentence is silent, the draft writes its guess down as an assumption, so for the occlusion sentence it records `alarm_latency = 1s (assumed)` where you can see it. Rulesmith then draws six example timelines, three that should pass and three that should fail, each sitting on a boundary such as the alarm arriving exactly at the deadline or one step late, and the engineer approves those examples rather than reading the formula. You can also write the rule by hand in the same language and skip the model entirely.
 
 From the approved rule, a plain generator with no AI in it writes C99 with one fixed block of state, no memory allocation and a verdict delay known before it runs. The tool prints those numbers up front, for example "looks ahead 1000 ticks (1000 ms), monitor state 1024 bytes" for the hand-written occlusion rule and 116 bytes for the drafted Open PCA rule.
 
-On QNX 8.0, `rulesmithd` is a resource manager, which on QNX means an ordinary process that registers a path and answers file calls on it, so each rule shows up as a file at `/dev/rulesmith/<rule>`. A 1 ms timer pulse (a small message QNX delivers to the process) steps the monitors at a fixed real-time priority. Device processes feed values with `write()` or `devctl()`, watchers subscribe with `ionotify` and get a pulse whenever the verdict changes, and every violation goes to slogger2, the QNX system logger, with the tick, the window and the recent inputs. In the demo a simulated pump blocks its line and never raises the alarm, and about one second after the pressure crosses 10 psi the watcher prints `SAT -> VIOL`. A second requirement drafted from the same document, an overheating alarm (R6.4.0(8)), is caught the same way when its alarm comes late. No AI runs on the device, and the demos replay saved model replies.
+On QNX 8.0, `rulesmithd` is a resource manager, which on QNX means an ordinary process that registers a path and answers file calls on it, so each rule shows up as a file at `/dev/rulesmith/<rule>`. The timer pulse (a small message QNX delivers to the process) steps the monitors at a fixed real-time priority. Device processes feed values with `write()` or `devctl()`, watchers subscribe with `ionotify` and get a pulse whenever the verdict changes, and every violation goes to slogger2, the QNX system logger, with the tick, the window and the recent inputs. In the demo a simulated pump blocks its line and never raises the alarm, and about one second after the pressure crosses 10 psi the watcher prints `SAT -> VIOL`. A second requirement drafted from the same document, an overheating alarm (R6.4.0(8)), is caught the same way when its alarm comes late. No AI runs on the device, and the demos replay saved model replies.
 
 ### How I built it
 
@@ -76,12 +78,12 @@ Keeping the model at design time made every runtime claim checkable, because wha
 
 The first thing I'd add is more of the rule language, mainly rates of change and counting events, because a lot of pump requirements are about how fast pressure rises or how many presses happen in a window, and 13 of the 15 usable drafts in my check needed signals like key presses, battery or reservoir state that the pump simulator can't drive yet. Extending the simulator to those signals would let every usable draft run on QNX, not just the two whose shape fits today.
 
-After that I want to package each generated monitor with its six timelines, its mutation result and its comparison numbers as review material for a device's safety file, since that bundle is what a reviewer would actually read. I'd also like to feed real pump logs into the differential checks instead of only random traces, run the same daemon on real QNX hardware to get timing numbers without the virtual machine in the way, and build a small web view of the six timelines so clinicians can approve the examples without opening a terminal.
+Past the language itself, the next piece is to package each generated monitor with its six timelines, its mutation result and its comparison numbers as review material for a device's safety file, since that bundle is what a reviewer would actually read. I'd also like to feed real pump logs into the differential checks instead of only random traces, run the same daemon on real QNX hardware to get timing numbers without the virtual machine in the way, and build a small web view of the six timelines so clinicians can approve the examples without opening a terminal.
 ```
 
 **Built with** (25 tags max)
 
-typescript, node.js, c, python, qnx-sdp-8.0, qnx-neutrino-rtos-8.0, qcc, slogger2, rtamt, claude, anthropic-api, qemu, kvm, wsl2, asciinema, make, remotion, react
+typescript, node.js, c, python, qnx-sdp-8.0, qnx-neutrino-rtos-8.0, qcc, slogger2, rtamt, claude, anthropic-api, qnx, qemu, kvm, wsl2, asciinema, make, remotion, react
 
 **"Try it out" links**
 
@@ -89,12 +91,11 @@ typescript, node.js, c, python, qnx-sdp-8.0, qnx-neutrino-rtos-8.0, qcc, slogger
 
 **Image gallery** (upload in this order)
 
-1. `media/devpost/thumbnail.png`: the Open PCA requirement sentence, its 10 psi limit, and the part it leaves out ("how quickly?").
-2. `media/devpost/gallery-01.png`: the requirement sentence with its limit marked and the missing deadline boxed.
-3. `media/devpost/gallery-02.png`: the six timelines to approve, with the alarm one step late shown in red.
-4. `media/devpost/gallery-03.png`: on QNX 8.0 the verdict flips from SAT to VIOLATED 101 ticks (about 1 s) after the limit is crossed.
-5. `media/devpost/gallery-04.png`: what QNX supplies: the timer pulse, the monitor, the watcher, the path namespace and slogger2.
-6. `media/devpost/gallery-05.png`: late steps of the 1 ms timer per thousand ticks for the idle guest, the loaded guest and the host with no guest.
+1. `media/devpost/gallery-01.png`: the requirement sentence with its limit marked and the missing deadline boxed.
+2. `media/devpost/gallery-02.png`: the six timelines to approve, with the alarm one step late shown in red.
+3. `media/devpost/gallery-03.png`: on QNX 8.0 the verdict flips from SAT to VIOLATED 101 ticks of 10 ms (about 1 s) after the limit is crossed.
+4. `media/devpost/gallery-04.png`: what QNX supplies: the timer pulse, the monitor, the watcher, the path namespace and slogger2.
+5. `media/devpost/gallery-05.png`: late steps of the 1 ms timer per thousand ticks for the idle guest, the loaded guest and the host with no guest.
 
 **Demo video URL**
 
