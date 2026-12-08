@@ -198,7 +198,7 @@ per rule; `make diff-full` on **10,000**, written to `evidence/diff-full.txt`.
 
 ### Open
 
-**Next step:** M-20; the W-12 captures are in `video/clips/`. The pitch keeps "plain English": the second W-11 attempt was GO (see W-11 below).
+**Next step:** M-20; the W-12 captures are in `video/clips/`. The model's drafting step is described as a design-time aid resting on the second W-11 attempt (GO, one run, 15 of 20; see W-11 below), with a person approving the six timelines and a rule writable by hand.
 
 | ID | Goal | Files | Acceptance check |
 |---|---|---|---|

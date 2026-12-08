@@ -213,7 +213,7 @@ It ran twice with the live model: 3 of 20 usable on 2026-11-29 (STOP), then
 15 of 20 on 2026-11-30 with prompt `translate.v2` on 20 new sentences (GO).
 Both results are in `evidence/translation-check.txt` and
 `evidence/translation-check-v2.txt`, and both must be reported wherever the
-"plain English" claim appears. The replies are saved; every test and demo
+claim about the model's drafting step appears. The replies are saved; every test and demo
 replays them:
 
 ```

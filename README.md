@@ -1,7 +1,8 @@
 # Rulesmith
 
-**Write a timing rule in plain English. Approve six example timelines. Get a
-small, fixed-size C monitor that watches your device live on QNX.**
+**Turn a timing requirement into a small, fixed-size C monitor that watches
+your device live on QNX: a model drafts the rule at design time, you approve six
+example timelines, and a plain generator writes the C.**
 
 An entry in the Robotics & Medical category of the QNX Global Hackathon 2026.
 
@@ -32,7 +33,7 @@ while the device runs:
    rule are run against the timelines to see whether the examples would
    notice.
 5. **On QNX 8.0.** `rulesmithd` is a resource manager: each rule is a file at
-   `/dev/rulesmith/<rule>`. A 1 ms timer steps it; device processes write
+   `/dev/rulesmith/<rule>`. A timer pulse steps it once per tick (1 ms for the occlusion rule, 10 ms for the drafted one); device processes write
    values to it; watchers get a pulse when the verdict changes; every
    violation goes to the system log (slogger2).
 
@@ -75,7 +76,7 @@ replies.
 Measured on 2026-12-01: one guest, idle PC, QNX 8.0 x86_64 under QEMU 10.2.1 with KVM inside WSL2 (nested under Hyper-V), 2 virtual CPUs; no other guest, no build, nothing else
 heavy running (the file header says `Other QEMU guests ... 0`; host load
 average 1.0 before, 1.6 after). QNX in a virtual machine, not device
-hardware. "Late" is our own bound: `rulesmithd` steps by the clock, and a step
+hardware. "Late" is my own bound: `rulesmithd` steps by the clock, and a step
 that ran a whole tick late is counted as an overrun. `p5_timer` is 60,000
 pulses at priority 30 (mean / p99 / max in µs, and gaps over 2 ms).
 
@@ -144,15 +145,16 @@ others.
 | TypeScript evaluators vs RTAMT, 10,000 traces per rule | 0 disagreements in 41.6 min: 58,527,008 instants for `occlusion_alarm`, 6,094,240 for `occlusion_stop`, 5,530,000 for `watchdog_alarm`, plus 10,000 random formulas (`evidence/diff-full.txt`) |
 | Generated C vs the TypeScript streaming monitor | 1,212 traces, 772,020 ticks, every verdict the same (`make test`) |
 
-### Does the "plain English" step work? Two attempts, both reported
+### How good is the model's draft? Two attempts, both reported
 
 | Attempt | Result |
 |---|---|
 | First (2026-11-29), 20 real pump sentences, prompt `translate.v1` | **STOP: 3 of 20** usable with at most one edit; 10 were needed (`evidence/translation-check.txt`). 11 of the 17 failures were surface errors: rule names over 32 characters, a number written after the signal, a time with no unit |
 | Second (2026-11-30), 20 **new** pump sentences, prompt `translate.v2` | **GO: 15 of 20** usable with at most one edit (11 as drafted, 4 with one edit); all 20 drafts passed every automatic check (`evidence/translation-check-v2.txt`). v2 states the three surface rules; the new sentences and their expected verdicts were committed before the run, and the prompt was not tuned on them. One run, same model and scoring |
 
-The "plain English" line rests on the second attempt, and a person still
-approves the six timelines for every rule. No model is called by the tests or
+The drafting step is a design-time aid that rests on the second attempt (one
+run, 15 of 20), so a person still approves the six timelines for every rule,
+and a rule can be written by hand with no model. No model is called by the tests or
 the demo: they replay saved replies.
 
 ## For judges
@@ -161,8 +163,8 @@ the demo: they replay saved replies.
 |---|---|
 | Technology | QNX layer design with every API and its 8.0 page: [docs/design.md](docs/design.md) §6. Results from the guest in `evidence/`; terminal recordings in `video/clips/` (`asciinema play <file>.cast`, or read the `.txt`) |
 | Design | The six timelines and the plain status line; [docs/design.md](docs/design.md) §1 |
-| Impact | Why timing rules in medical devices matter, with sources: [docs/research.md](docs/research.md) §1–2 |
-| Innovation & AI | AI at design time only, checked by timelines, RTAMT and mutation: [docs/design.md](docs/design.md) §8–9 |
+| Impact | Why timing rules in medical devices matter, with sources: [docs/research.md](docs/research.md) §1 to 2 |
+| Innovation & AI | AI at design time only, checked by timelines, RTAMT and mutation: [docs/design.md](docs/design.md) §8 to 9 |
 
 ### Screenshots
 
@@ -252,8 +254,8 @@ docs/                  research, design, build plan, runbook, probes, video, for
   them. Rulesmith differs by starting from free-form sentences, by asking
   people to approve concrete timelines, and by running as a QNX resource
   manager. Details: [docs/research.md](docs/research.md) §3.
-- **RTAMT** (BSD-3-Clause) is the Signal Temporal Logic monitoring library we
-  compare against. We match its window rules exactly, as listed in
+- **RTAMT** (BSD-3-Clause) is the Signal Temporal Logic monitoring library I
+  compare against. I match its window rules exactly, as listed in
   [docs/research.md](docs/research.md) §6.
 
 ## License
