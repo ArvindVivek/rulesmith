@@ -56,8 +56,10 @@ npm --prefix video run render     # runs the voice step, then renders
 
 The upload file is `video/out/rulesmith-demo-draft-nosubs.mp4`, with subtitles in `video/out/rulesmith-demo-draft.srt`.
 A copy with subtitles burned in is `video/out/rulesmith-demo-draft.mp4`. If the voice step stops because it found the
-wrong number of paragraphs, it prints the gaps and a suggested command; the fixes are in `video/README.md`, section
-"4. Fix a mis-split" (for example `npm --prefix video run voice -- --min-silence 1.4`).
+wrong number of paragraphs, it prints the gaps and a suggested command. Run
+`npm --prefix video run voice -- --min-silence 1.4` until it passes, then add `"voice": { "minSilence": 1.4 }` to
+`video/kit.config.json`, because render runs the voice step again without the flag, and render again. The other fixes
+are in `video/README.md`, section "4. Fix a mis-split".
 
 **3. Check the length is under 3:00.**
 
