@@ -216,9 +216,11 @@ const marginCard: React.CSSProperties = { position: 'absolute', left: MARGIN.x, 
  * A margin note: Source Serif italic, 30 px, level with the line it annotates, joined to it by a thin rule that
  * underlines the boxed text and runs out to the margin. Shown from `at` for `hold` seconds (at least 1.8).
  */
-export const MarginNote: React.FC<{ at: number | string; text: string; line?: string | Box; hold?: number; tone?: string; y?: number }> = ({ at, text, line, hold = 3, tone = color.accent, y }) => {
+export const MarginNote: React.FC<{ at: number | string; text: string; line?: string | Box; lineUntil?: string; hold?: number; tone?: string; y?: number }> = ({ at, text, line, lineUntil, hold = 3, tone = color.accent, y }) => {
   const { sceneTime } = useTake();
   const s = useAt(at);
+  // A mark's box is where its line was printed; once later output scrolls the pane (the mark `lineUntil`), the rule is dropped.
+  const until = useAt(lineUntil ?? at);
   const b = useScreenBox(line, typeof at === 'string' ? at : undefined);
   if (s === null) return null;
   if (!stepOn(sceneTime, s, s + Math.max(1.8, hold))) return null;
@@ -228,7 +230,9 @@ export const MarginNote: React.FC<{ at: number | string; text: string; line?: st
   const lineY = b ? b.y + b.h + 3 : null;
   const top = clamp(y ?? (lineY !== null ? lineY - noteH / 2 : SLOT.notesTop), SLOT.notesTop - 40, NOTES_BOTTOM - noteH);
   const g = stepGrow(sceneTime, s);
-  const visible = b && lineY !== null && lineY > STAGE.y && lineY < STAGE_BOTTOM;
+  // The rule is drawn only while its line is on the stage: a box the camera has moved off (left, right, above or below) gets the note alone.
+  const scrolled = lineUntil !== undefined && until !== null && sceneTime >= until;
+  const visible = !scrolled && b && lineY !== null && lineY > STAGE.y && lineY < STAGE_BOTTOM && b.x + b.w > STAGE.x && b.x < STAGE.x + STAGE.w;
   const ux1 = b ? Math.min(b.x + b.w, STAGE.x + STAGE.w) : 0;
   return (
     <>

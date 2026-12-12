@@ -11,7 +11,7 @@ import { MARGIN, SLOT } from './kit/demo';
 import { color, easeOut, font, FPS, motion, tw, type } from './kit/theme';
 import { sceneFrames, sceneFrom } from './kit/timing';
 import { Backdrop, Captions, hasVoiceover, Header, QnxLogo, SceneRule } from './kit/UI';
-import { Checks, Close, Problem, Qnx } from './scenes/graphics';
+import { Checks, Close, Problem, problemSettle, Qnx } from './scenes/graphics';
 import { Approve, Build, Draft, Log, Pump, Serve } from './scenes/takes';
 
 const pictures: Record<string, React.FC> = {
@@ -63,8 +63,9 @@ export const Video: React.FC<VideoProps> = ({ captions, audit }) => {
   const onTake = takeScenes.includes(current.id);
   const prevTake = i > 0 && takeScenes.includes(scenes[i - 1].id);
   const enter = i === 0 ? 1 : tw(frame, sceneFrom(current), motion.wipe);
-  // The header comes and goes with the graphic pages; the first page (the sentence) and the close carry none.
-  const headerA = onTake || current.id === 'problem' || current.id === 'close' ? 0 : prevTake ? enter : 1;
+  // The header comes and goes with the graphic pages, so frame 0 shows the name and the QNX badge; on the first page it
+  // leaves when the sentence card steps into the stage for the match cut. The close carries none.
+  const headerA = onTake || current.id === 'close' || (current.id === 'problem' && frame >= problemSettle) ? 0 : prevTake ? enter : 1;
   const badgeA = onTake ? (prevTake ? 1 : enter) : 0;
   return (
     <Backdrop>

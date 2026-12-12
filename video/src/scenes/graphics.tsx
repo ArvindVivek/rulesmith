@@ -39,6 +39,8 @@ const cSilent = cue(sP, 'does not say how quickly');
 const typeFpw = Math.max(4, Math.min(11, Math.floor((cLimit - 12) / requirement.text.split(/\s+/).length)));
 const CARD = { x: space.margin, y: 170, w: 1760, h: 460 };
 const SETTLE = durP - 4 * motion.step - 6; // the card steps into the stage, then the page turns to the take
+/** The frame of the film at which the sentence card starts to step into the stage (the header leaves then). */
+export const problemSettle = SETTLE;
 
 /** P1: the requirement types onto a paper card; the limit turns teal, the gap is marked, and the card steps into the stage. */
 export const Problem: React.FC = () => {
@@ -160,7 +162,7 @@ const Big: React.FC<{ value: string; label: string; tone?: string; at: number; w
   if (frame < at) return null;
   return (
     <div style={{ width: w }}>
-      <div style={{ fontFamily: font.mono, fontSize: 92, fontWeight: 600, lineHeight: '110px', color: tone, whiteSpace: 'nowrap' }}>{value}</div>
+      <div style={{ fontFamily: font.mono, fontSize: 92, fontWeight: 600, lineHeight: '126px', color: tone, whiteSpace: 'nowrap' }}>{value}</div>
       <div style={{ fontFamily: font.title, fontSize: 40, lineHeight: '52px', color: color.ink, whiteSpace: 'nowrap' }}>{label}</div>
     </div>
   );
@@ -224,7 +226,8 @@ export const Close: React.FC = () => {
   return (
     <AbsoluteFill>
       {frame < END + 16 ? (
-        <>
+        // Under the end card's opaque page once it starts turning in: the audit ignores it.
+        <div data-audit={frame >= END ? 'skip' : undefined}>
           <div style={{ position: 'absolute', left: space.margin, top: 150 }}>
             <Passage text={requirement.text} size={50} lineHeight={70} width={1700} spans={[{ match: 'Pdo = 10 psi', tone: 'accent', start: 0 }]} gap={{ label: 'how quickly?', start: 0 }} />
           </div>
@@ -233,7 +236,7 @@ export const Close: React.FC = () => {
             <StepTrace values={pressure} lo={0} hi={20} x={space.margin} y={470} w={1760} h={180} start={4} perStep={3} tone={color.accent} />
             <StepTrace values={alarmLine} lo={0} hi={1} x={space.margin} y={680} w={1760} h={70} start={4} perStep={3} tone={color.ink} lateFrom={15} />
           </svg>
-        </>
+        </div>
       ) : null}
       <EndCard start={END} />
     </AbsoluteFill>

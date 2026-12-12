@@ -181,4 +181,14 @@ if (DEMO.events) {
   if (!/^\d+ of \d+$/.test(takeFacts.mutate)) throw new Error(`take mark "mutate" has no "N of M" value: ${takeFacts.mutate}`);
   if (!/^\d+ bytes$/.test(takeFacts.state)) throw new Error(`take mark "state" has no "N bytes" value: ${takeFacts.state}`);
   if (!takeFacts.assumed) throw new Error('take mark "assumed" has no value');
+  // The narration speaks these three values of the live draft; a new take with a different draft must update both.
+  const spoken: [string, string, string, string][] = [
+    ['assumed', takeFacts.assumed, '1s', 'within one second'],
+    ['mutate', takeFacts.mutate, '12 of 13', 'twelve of thirteen'],
+    ['state', takeFacts.state, '116 bytes', 'one hundred and sixteen bytes'],
+  ];
+  for (const [id, got, want, words] of spoken) {
+    if (got !== want) throw new Error(`take mark "${id}" is "${got}" but the narration says "${words}": update docs/voiceover-script.md and src/data.ts`);
+    if (!baseScenes.some((s) => s.narration.includes(words))) throw new Error(`the narration no longer says "${words}" (take mark "${id}")`);
+  }
 }

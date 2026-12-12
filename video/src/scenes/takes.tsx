@@ -29,6 +29,7 @@ export const Draft: React.FC = () => (
       ]}
     />
     <TakeChip at="sentence-type" dur={4.5} text={captions.target} />
+    <SpeedBadge />
     {takeFacts.saved ? (
       <MarginNote at="ai-start" text={captions.replay} hold={3.2} y={300} />
     ) : (
@@ -88,7 +89,7 @@ export const Approve: React.FC = () => (
 // ---------- P4: the C code ----------
 export const Build: React.FC = () => (
   <DemoTake scene="build">
-    <Camera start={{ at: 0, box: 'emit', s: 1.6 }} shots={[{ at: 'state', box: 'state', s: 1.8 }, { at: 'qcc-type', box: 'qcc', s: 1.6 }]} />
+    <Camera start={{ at: 0, box: 'emit', s: 1.6 }} shots={[{ at: 'state', box: 'state', s: 1.8 }, { at: 'zero', box: 'zero', s: 1.6 }, { at: 'qcc-type', box: 'qcc', s: 1.6 }]} />
     <MarginNote at="state+0.2" line="state" text={`${takeFacts.state}, fixed`} hold={3} />
     <MarginNote at="zero+0.2" line="zero" text="no allocation" hold={2.6} />
     <SpeedBadge />
@@ -106,6 +107,7 @@ export const Serve: React.FC = () => (
   <DemoTake scene="serve">
     <Camera start={{ at: 0, box: 'pane-b', s: 1.7 }} shots={[{ at: 'live-type', box: 'pane-bc', s: 1.5 }]} />
     <ArchPip steps={ARCH} from="daemon" to="status" top={560} />
+    <SpeedBadge />
     <MarginNote at="files+0.2" line="files" text="each rule is a file" hold={2.4} y={300} />
     <Outline at="status" box="status" hold={3} />
     <MarginNote at="live+0.4" line="live" text="the verdict, live" hold={3.5} />
@@ -119,7 +121,8 @@ export const Pump: React.FC = () => (
     <Camera start={{ at: 0, box: 'pane-bc', s: 1.5 }} shots={[{ at: 'fault-start', box: 'fault-start', s: 1.5, dx: 0 }]} />
     <LatencyTimer from="fault-start" to="viol" label="since the fault" ruler={1} hide="viol+2.5" />
     <Sweep at="viol" box="viol" tone={color.fail} hold={2.5} />
-    <MarginNote at="viol+2.5" line="viol-c" text="the alarm never sounded" tone={color.fail} hold={3.5} />
+    <SpeedBadge />
+    <MarginNote at="viol+2.5" line="viol" lineUntil="fault-end" text="the alarm never sounded" tone={color.fail} hold={3.5} />
   </DemoTake>
 );
 
