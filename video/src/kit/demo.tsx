@@ -373,12 +373,13 @@ export const SpeedBadge: React.FC = () => {
 /**
  * Real elapsed take time between two marks, ticking in take time so it stays true when the footage is sped up.
  * With `ruler`, a one-second ruler under the number fills in steps of 0.1 s (the P6 instrument).
+ * With `show`, the timer appears earlier, at 0, and waits for `from` (the narration introduces it first).
  */
-export const LatencyTimer: React.FC<{ from: string; to: string; label: string; hide?: number | string; ruler?: number }> = ({ from, to, label, hide, ruler }) => {
+export const LatencyTimer: React.FC<{ from: string; to: string; label: string; hide?: number | string; ruler?: number; show?: string }> = ({ from, to, label, hide, ruler, show }) => {
   const { takeTime, events, sceneOf: so, sceneTime } = useTake();
   const t0 = resolveTime(from, events);
   const t1 = resolveTime(to, events);
-  const start = so(t0);
+  const start = so(resolveTime(show ?? from, events));
   if (start === null) return null;
   const hs = hide === undefined ? null : so(resolveTime(hide, events));
   if (!stepOn(sceneTime, start, hs === null ? 1e9 : hs)) return null;

@@ -52,7 +52,7 @@ recording to each scene, and checks the length: see `video/README.md`, "Record a
 
 > A simulated pump now blocks its line and never raises the alarm. The ruler in the margin counts real time
 > from the moment the fault begins. One second after the pressure crosses the limit, the verdict changes from
-> satisfied to violated, the watcher is notified, and the second shell shows the violation.
+> satisfied to violated, the second shell shows the violation, and the watcher is notified.
 
 ### 7. The record (recording)
 

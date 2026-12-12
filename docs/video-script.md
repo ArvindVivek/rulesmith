@@ -35,11 +35,11 @@ every picture cue follows its words.
 | # | Time | Source | Picture |
 | --- | --- | --- | --- |
 | 1 The requirement | 0:00 | graphic | The requirement (Open PCA Pump R7.2.0(5), number in small caps) types in on a paper card from frame 0, under the header (the product name and the QNX badge), which leaves when the card steps into the stage. At "ten psi" the limit `Pdo = 10 psi` turns teal; at "does not say how quickly" an orange dashed gap opens, "how quickly?". |
-| 2 The draft | 0:13 | take 1.1-43.7 s (live call as a wait at 5.0x, the rest 1.0x) | The same sentence in the host pane, then the draft command typed. Chip: the virtual-machine line (4.5 s, before the call). "live model call" with a timer that counts the call's real time to 23.6 s while the take runs sped up under a speed badge. Step to the assumed limit, note "assumed: 1s" in orange; step to the formula, note "the rule, drafted once". |
-| 3 The approval | 0:30 | take 43.7-62.5 s (0.93x) | Step to the six check rows; in the margin six small stepped timelines draw level with their rows, three teal (must pass) and three red (must fail). Note "one step late: fails" on the late-alarm row. Step to the mutation line, note "12 of 13 changes caught". |
-| 4 The C code | 0:50 | take 62.5-101.4 s (waits 8.5x, actions 1.0x) | Step to the header line of the generated C, note "116 bytes, fixed"; step to the allocation count `0`, note "no allocation". The qcc line, sped under a speed badge with the camera on its first words; note "built for QNX 8.0". |
-| 5 The monitor | 1:05 | take 101.9-131.7 s (waits 4.0x, actions 1.0x) | Camera steps to the guest pane; the waits run under a speed badge. `./rulesmithd-demo -p 30 -u 1000:1000 &`. On the `/dev/rulesmith` listing, note "each rule is a file"; `verdict=SAT` outlined. The verdict pane starts its loop, note "the verdict, live". |
-| 6 The violation | 1:22 | take 141.1-162.1 s (1.0x to 3 s after the flip, then a wait at 1.3x) | Both guest panes. The watcher and the pump start (`--fault alarm-missing`). At the fault the ruler starts in the margin, "since the fault", in real time; `SAT -> VIOL tick=4856` arrives 1.07 s later; a 0.33 s hold, a red sweep on the line, and the verdict pane turns to `verdict=VIOL`. When the ruler and the sweep leave, note "the alarm never sounded" on the violation line (its rule drops when the pump's next lines scroll the pane); the tail after the fault runs at 1.3x under a speed badge. |
+| 2 The draft | 0:13 | take 1.2-47.6 s (live call as a wait at 11.9x, the rest 1.0x) | The same sentence in the host pane, then the draft command typed. Chip: the virtual-machine line (4.5 s, before the call). "live model call" with a timer that counts the call's real time to 23.6 s while the take runs sped up under a speed badge. The stated limit `pdo = 10` is outlined and the assumed limit noted "assumed: 1s" in orange; step to the formula, note "the rule, drafted once". The formula is on screen as "ten psi" is spoken, and the assumed limit stays noted until "one second". |
+| 3 The approval | 0:30 | take 47.6-65.6 s (0.90x) | Step to the six check rows (on screen before "six" is spoken); in the margin six small stepped timelines draw level with their rows, three teal (must pass) and three red (must fail). Note "one step late: fails" on the late-alarm row while the narration names it. Step to the mutation line when its result prints, note "12 of 13 changes caught" until "thirteen" has been said. |
+| 4 The C code | 0:50 | take 65.6-101.4 s (waits 7.5x, actions 1.0x) | Opens on the generated files. Step to the header line of the generated C, note "116 bytes, fixed" through "bytes"; step to the allocation count `0`, note "no allocation". The qcc line, sped under a speed badge with the camera on its first words; note "built for QNX 8.0". |
+| 5 The monitor | 1:05 | take 101.9-131.7 s (waits 4.0x, actions 1.0x) | Camera steps to the guest pane; the waits run under a speed badge. `./rulesmithd-demo -p 30 -u 1000:1000 &`. On the `/dev/rulesmith` listing, note "each rule is a file"; `priority 30 as uid 1000` outlined while the narration names them, then `verdict=SAT` in the rule's file. The verdict pane starts its loop, note "the verdict, live". |
+| 6 The violation | 1:22 | take 144.3-164.1 s (all 1.0x) | Both guest panes. The pump command finishes typing (`--fault alarm-missing`). The ruler appears at 0 as the narration introduces it and starts at the fault, "since the fault", in real time; `SAT -> VIOL tick=4856` arrives 1.07 s later; a 0.33 s hold, a red sweep on the line, and the verdict pane turns to `verdict=VIOL`. When the ruler and the sweep leave, note "the alarm never sounded" on the violation line (its rule drops when the pump's next lines scroll the pane); the verdict pane still holds its `verdict=VIOL` rows as the narration names them; at the end the watcher's `SAT -> VIOL` line is outlined for "the watcher is notified". |
 | 7 The record | 1:42 | take 164.1-206.9 s (waits 5.5x, actions 1.0x) | Step to the slogger2 line, note "logged with its inputs". The second pump run, sped under a speed badge, ends with the verdict still `SAT`: note "alarm on time: no violation". `pidin` shows `rulesmithd-demo 30f 1000 1000`: note "priority 30, user 1000". |
 | 8 What QNX supplies | 1:58 | graphic | A row of pieces appears as each is named: the path namespace, the timer pulse at priority 30, the monitor step, the ionotify watcher, the slogger2 log. Under it ten clock steps, one drawn late and counted. |
 | 9 Three checks | 2:16 | graphic | Three page turns: 70,400 traces, 76,654,000 ticks, 0 verdicts differ between the host and QNX builds; 64 late steps of 60,372 in one minute, with the same gaps on the host alone, beside the virtual-machine line; usable drafts from 20 real sentences, 3 with the first prompt and 15 with the revised one, always shown together. |
@@ -49,8 +49,8 @@ Take share: paragraphs 2 to 7 are 105.3 s of 174.0 s, 60.5 % (doc 15: 60 to 71 %
 
 ## Rules the build keeps
 
-- **Real time where it matters.** Paragraph 6 plays the fault at exactly 1.0x from the pump command to 3 s
-  after `SAT -> VIOL`, and the ruler shows real seconds; the one hold is a 0.33 s frozen frame on the
+- **Real time where it matters.** Paragraph 6 plays at exactly 1.0x from the end of the pump command to the
+  next command, and the ruler shows real seconds; the one hold is a 0.33 s frozen frame on the
   violation line. The live model call in paragraph 2 plays sped up, but its timer counts the call's real
   duration from the marks. Every stretch faster than 1.05x carries a speed badge with its rate.
 - **Numbers.** Over the take, numbers are the text on screen, read from the marks (`1s`, `12 of 13`,
@@ -67,11 +67,12 @@ Take share: paragraphs 2 to 7 are 105.3 s of 174.0 s, 60.5 % (doc 15: 60 to 71 %
 
 ## Narration and picture
 
-Paragraph 6 is real time, so the flip comes early in the paragraph: `SAT -> VIOL` appears about 13 s into
-it, and the narration reaches "One second after the pressure crosses the limit" near the end. The ruler and
-the red line stay on screen after the flip, and the note "the alarm never sounded" stays for 3.5 s, so the
-narration describes each event while it, or its result, is on screen. Slowing that stretch would break the
-real-time rule.
+Every value the narration names is on screen, readable at 48 px rows, and boxed or noted when the word is
+spoken (checked with a still at each such word on the placeholder voice). The EDL is cut to make that true:
+the draft starts on the first keystroke and ends 8.9 s after the call, so the reply (with `pdo = 10`) lands before "ten psi" and the check rows are up before "six"; the pump scene starts part-way
+through the pump command so the ruler appears as the narration introduces it, the fault begins as the
+sentence ends, and `SAT -> VIOL` arrives as "One second after" is spoken. In paragraph 6 the second shell is
+named before the watcher, while its `verdict=VIOL` rows are still in the pane.
 
 The draft in the take is a live call, so its words are the model's own on that day. The narration names
 what this draft said (one second assumed, 12 of 13 changes caught, 116 bytes); the margin notes read those

@@ -35,7 +35,9 @@ export const Draft: React.FC = () => (
     ) : (
       <LatencyTimer from="ai-start" to="ai-done" label={captions.live} hide="formula" />
     )}
-    <MarginNote at="assumed+0.2" line="assumed" text={`assumed: ${takeFacts.assumed}`} tone={color.accent2} hold={3.2} />
+    {/* The stated limit sits one row above the assumed one; boxed while "ten psi" is spoken. */}
+    <Outline at="assumed" box={[24, 324, 670, 50]} hold={2.5} />
+    <MarginNote at="assumed+0.2" line="assumed" text={`assumed: ${takeFacts.assumed}`} tone={color.accent2} hold={8} />
     <MarginNote at="formula+0.6" line="formula" text="the rule, drafted once" hold={3} />
   </DemoTake>
 );
@@ -75,14 +77,15 @@ const SixLines: React.FC<{ rows: CheckRow[]; from: string; to: string }> = ({ ro
 /** The note on the late row goes under the six rows (the margin beside them holds the timelines). */
 const LateNote: React.FC = () => {
   const y = useMarkY('six', 'bottom');
-  return <MarginNote at="late-row" line="late-row" text="one step late: fails" tone={color.fail} hold={3} y={y === null ? undefined : y + 14} />;
+  // Shown while the narration names the late alarm, until the mutation output scrolls the rows.
+  return <MarginNote at="late-row+6.6" line="late-row" text="one step late: fails" tone={color.fail} hold={2.5} y={y === null ? undefined : y + 14} />;
 };
 export const Approve: React.FC = () => (
   <DemoTake scene="approve">
-    <Camera start={{ at: 0, box: 'six', s: 1.8 }} shots={[{ at: 'six', box: 'six', s: 1.8 }, { at: 'mutate-type', box: 'mutate', s: 1.8 }]} />
-    <SixLines rows={takeFacts.six} from="six" to="mutate-type" />
+    <Camera start={{ at: 0, box: 'six', s: 1.8 }} shots={[{ at: 'six', box: 'six', s: 1.8 }, { at: 'mutate', box: 'mutate', s: 1.8 }]} />
+    <SixLines rows={takeFacts.six} from="six" to="mutate" />
     <LateNote />
-    <MarginNote at="mutate+0.2" line="mutate" text={`${takeFacts.mutate} changes caught`} hold={3.5} />
+    <MarginNote at="mutate+0.2" line="mutate" text={`${takeFacts.mutate} changes caught`} hold={6} />
   </DemoTake>
 );
 
@@ -90,10 +93,10 @@ export const Approve: React.FC = () => (
 export const Build: React.FC = () => (
   <DemoTake scene="build">
     <Camera start={{ at: 0, box: 'emit', s: 1.8 }} shots={[{ at: 'state', box: 'state', s: 1.8 }, { at: 'zero', box: 'zero', s: 1.8 }, { at: 'qcc-type', box: 'qcc', s: 1.8 }]} />
-    <MarginNote at="state+0.2" line="state" text={`${takeFacts.state}, fixed`} hold={3} />
+    <MarginNote at="state+0.2" line="state" lineUntil="state+3.3" text={`${takeFacts.state}, fixed`} hold={3.7} />
     <MarginNote at="zero+0.2" line="zero" text="no allocation" hold={2.6} />
     <SpeedBadge />
-    <MarginNote at="qcc+0.8" line="qcc" text="built for QNX 8.0" hold={3.5} />
+    <MarginNote at="qcc+0.2" line="qcc" text="built for QNX 8.0" hold={3.5} />
   </DemoTake>
 );
 
@@ -103,6 +106,8 @@ export const Build: React.FC = () => (
  * command output (the status line at y 674, the fault lines at 824) above every verdict row down to the newest (1474).
  */
 const DEVICE_TAIL: [number, number, number, number] = [1599, 674, 1250, 900];
+/** "priority 30 as uid 1000": the second row of the serving line (take px), boxed while the narration names them. */
+const PRIORITY: [number, number, number, number] = [2249, 324, 575, 50];
 const ARCH = [
   { id: 'd', label: 'rulesmithd', at: 'daemon' },
   { id: 'r', label: 'resource manager', at: 'serving' },
@@ -114,7 +119,8 @@ export const Serve: React.FC = () => (
     <ArchPip steps={ARCH} from="daemon" to="status" top={560} />
     <SpeedBadge />
     <MarginNote at="files+0.2" line="files" text="each rule is a file" hold={2.4} y={300} />
-    <Outline at="status" box="status" hold={3} />
+    <Outline at="status" box={PRIORITY} hold={3} />
+    <Outline at="status+3.1" box="status" hold={2} />
     <MarginNote at="live+0.4" line="live" text="the verdict, live" hold={3.5} />
   </DemoTake>
 );
@@ -124,8 +130,10 @@ export const Serve: React.FC = () => (
 export const Pump: React.FC = () => (
   <DemoTake scene="pump">
     <Camera start={{ at: 0, box: DEVICE_TAIL, s: 1.8, pane: 'pane-bc' }} />
-    <LatencyTimer from="fault-start" to="viol" label="since the fault" ruler={1} hide="viol+2.5" />
-    <Sweep at="viol" box="viol" tone={color.fail} hold={2.5} />
+    <LatencyTimer from="fault-start" to="viol" show="pump-1.8" label="since the fault" ruler={1} hide="viol+2.5" />
+    <Sweep at="viol" box="viol" tone={color.fail} hold={3.3} />
+    {/* The watcher's line, three rows up by the time pumpsim is done (each later line scrolls the pane one row). */}
+    <Outline at="pump-done" box={[1599, 674, 525, 50]} hold={2} />
     <SpeedBadge />
     <MarginNote at="viol+2.5" line="viol" lineUntil="fault-end" text="the alarm never sounded" tone={color.fail} hold={3.5} />
   </DemoTake>

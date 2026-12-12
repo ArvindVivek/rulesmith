@@ -1,15 +1,14 @@
 {
   "scenes": {
     "draft": [
-      { "from": "sentence-type", "to": "ai-type", "kind": "action" },
+      { "from": "sentence-type+0.16", "to": "ai-type", "kind": "action" },
       { "from": "ai-type", "to": "ai-done", "kind": "wait" },
-      { "from": "ai-done", "to": "ai-done+5", "kind": "action" }
+      { "from": "ai-done", "to": "ai-done+8.9", "kind": "action" }
     ],
     "approve": [
-      { "from": "ai-done+5", "to": "emit-type", "kind": "action" }
+      { "from": "ai-done+8.9", "to": "emit", "kind": "action" }
     ],
     "build": [
-      { "from": "emit-type", "to": "emit", "kind": "wait" },
       { "from": "emit", "to": "emit+1.5", "kind": "action" },
       { "from": "emit+1.5", "to": "state", "kind": "wait" },
       { "from": "state", "to": "state+3.3", "kind": "action" },
@@ -29,10 +28,11 @@
       { "from": "live", "to": "live+4", "kind": "action" }
     ],
     "pump": [
-      { "from": "pump-type", "to": "fault-start", "kind": "action" },
+      { "from": "pump-type+3.2", "to": "pump", "kind": "action" },
+      { "from": "pump", "to": "fault-start", "kind": "action" },
       { "from": "fault-start", "to": "viol", "kind": "action", "fixed": true, "freeze": 0.333 },
-      { "from": "viol", "to": "viol+3", "kind": "action" },
-      { "from": "viol+3", "to": "pump-done", "kind": "wait" }
+      { "from": "viol", "to": "viol+3", "kind": "action", "fixed": true },
+      { "from": "viol+3", "to": "pump-done", "kind": "action", "fixed": true, "until": "slog-type" }
     ],
     "log": [
       { "from": "slog-type", "to": "slog", "kind": "wait" },

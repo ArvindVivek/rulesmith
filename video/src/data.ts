@@ -77,7 +77,7 @@ const baseScenes: SceneSpec[] = [
     start: 85,
     end: 107,
     narration:
-      'A simulated pump now blocks its line and never raises the alarm. The ruler in the margin counts real time from the moment the fault begins. One second after the pressure crosses the limit, the verdict changes from satisfied to violated, the watcher is notified, and the second shell shows the violation.',
+      'A simulated pump now blocks its line and never raises the alarm. The ruler in the margin counts real time from the moment the fault begins. One second after the pressure crosses the limit, the verdict changes from satisfied to violated, the second shell shows the violation, and the watcher is notified.',
   },
   {
     id: 'log',
