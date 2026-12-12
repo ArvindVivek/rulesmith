@@ -187,7 +187,9 @@ The paragraphs and what each shows: `../docs/video-script.md`.
 - **Speed badge.** Any stretch faster than 1.05x carries a badge with its rate (doc 15 requires one above
   1.15x; the kit is stricter).
 - **One pane per shot.** Every camera shot frames one terminal pane (`pane-a`, `pane-b`, `pane-bc`): pane A
-  shots are centred on the pane at 1.8x, so lines start at column 0 and the pane fills the stage; outside the
+  shots are centred on the pane at 1.8x, so lines start at column 0 and the pane fills the stage; the narrower
+  device pane is centred on the stage at the same 1.8x (rows 48 px), with the masked take around it running past
+  the take's edge where needed, and the violation shot frames its last rows above the whole verdict pane; outside the
   framed pane the take is masked in its own background colour (a band under a third of the view is covered, a
   wider one dimmed), so no sliver of a neighbouring pane or of the tmux status line shows. A text row cut by the
   top or bottom edge of the view is covered too, so the stage shows whole rows only. The 2 px seam under each pane is

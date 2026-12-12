@@ -110,15 +110,15 @@ function shotCam(sh: Shot, ev: TakeEvents): Cam {
   if (!box) return { ...full, s: sh.s ?? 1 };
   const s = sh.s ?? clamp(Math.min((0.9 * ev.width) / box[2], (0.8 * ev.height) / box[3]), 1, 1.8);
   const pane = shotPane(sh, box, ev);
+  if (!pane) return clampCam({ cx: box[0] + box[2] / 2 + (sh.dx ?? 0), cy: box[1] + box[3] / 2, s }, ev.width, ev.height);
+  // A framed pane is placed like a page: on each axis, a pane that fits the view is centred in it (the masked take
+  // around it may run past the take's edge); a pane larger than the view keeps the view inside the pane, as near the
+  // box as it can (horizontally, from the pane's left edge, moving right only as far as the box's line end needs).
+  const c = paneCrop(pane);
   const hw = ev.width / (2 * s);
-  let cx = box[0] + box[2] / 2;
-  if (pane) {
-    const c = paneCrop(pane);
-    // Fits: centre on the pane. Wider than the view: start at its left edge, and move right only as far as the box needs.
-    cx = c.w <= 2 * hw ? c.x + c.w / 2 : Math.max(c.x + hw, Math.min(box[0] + box[2] + 25 - hw, c.x + c.w - hw));
-  }
-  const cam = clampCam({ cx: cx + (sh.dx ?? 0), cy: box[1] + box[3] / 2, s }, ev.width, ev.height);
-  return pane ? { ...cam, crop: paneCrop(pane) } : cam;
+  const hh = ev.height / (2 * s);
+  const fit = (c0: number, len: number, half: number, want: number) => (len <= 2 * half ? c0 + len / 2 : clamp(want, c0 + half, c0 + len - half));
+  return { cx: fit(c.x, c.w, hw, box[0] + box[2] + 25 - hw) + (sh.dx ?? 0), cy: fit(c.y, c.h, hh, box[1] + box[3] / 2), s: Math.max(1, s), crop: c };
 }
 type Key = { at: number; cam: Cam };
 function cameraKeys(props: CameraProps | null, pieces: Piece[], ev: TakeEvents): Key[] {

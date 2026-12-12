@@ -98,6 +98,11 @@ export const Build: React.FC = () => (
 );
 
 // ---------- P5: the monitor on QNX ----------
+/**
+ * The device pane's last rows and the whole verdict pane (take px): at 1.8x the view is 900 px tall, so this frames the
+ * command output (the status line at y 674, the fault lines at 824) above every verdict row down to the newest (1474).
+ */
+const DEVICE_TAIL: [number, number, number, number] = [1599, 674, 1250, 900];
 const ARCH = [
   { id: 'd', label: 'rulesmithd', at: 'daemon' },
   { id: 'r', label: 'resource manager', at: 'serving' },
@@ -105,7 +110,7 @@ const ARCH = [
 ];
 export const Serve: React.FC = () => (
   <DemoTake scene="serve">
-    <Camera start={{ at: 0, box: 'pane-b', s: 1.7 }} shots={[{ at: 'live-type', box: 'pane-bc', s: 1.5 }]} />
+    <Camera start={{ at: 0, box: 'pane-b', s: 1.8 }} shots={[{ at: 'live-type', box: DEVICE_TAIL, s: 1.8, pane: 'pane-bc' }]} />
     <ArchPip steps={ARCH} from="daemon" to="status" top={560} />
     <SpeedBadge />
     <MarginNote at="files+0.2" line="files" text="each rule is a file" hold={2.4} y={300} />
@@ -118,7 +123,7 @@ export const Serve: React.FC = () => (
 /** The ruler: real time from the fault to the violation, 1.0x footage; the violated line is swept red. */
 export const Pump: React.FC = () => (
   <DemoTake scene="pump">
-    <Camera start={{ at: 0, box: 'pane-bc', s: 1.5 }} shots={[{ at: 'fault-start', box: 'fault-start', s: 1.5, pane: 'pane-bc' }]} />
+    <Camera start={{ at: 0, box: DEVICE_TAIL, s: 1.8, pane: 'pane-bc' }} />
     <LatencyTimer from="fault-start" to="viol" label="since the fault" ruler={1} hide="viol+2.5" />
     <Sweep at="viol" box="viol" tone={color.fail} hold={2.5} />
     <SpeedBadge />
@@ -129,7 +134,7 @@ export const Pump: React.FC = () => (
 // ---------- P7: the record ----------
 export const Log: React.FC = () => (
   <DemoTake scene="log">
-    <Camera start={{ at: 0, box: 'slog', s: 1.6 }} shots={[{ at: 'healthy-type', box: 'pane-b', s: 1.5 }, { at: 'prio-type', box: 'pane-b', s: 1.7 }]} />
+    <Camera start={{ at: 0, box: 'pane-b', s: 1.8 }} />
     <MarginNote at="slog+0.2" line="slog" text="logged with its inputs" hold={3} />
     <SpeedBadge />
     <MarginNote at="healthy-done" line="healthy-done" text="alarm on time: no violation" hold={3} />

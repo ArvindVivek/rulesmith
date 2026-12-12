@@ -24,8 +24,8 @@ The film is built by `video/` (Remotion); nothing is edited by hand.
 - **The signature:** the margin. The terminal sits on paper at the left; notes in the right-hand margin are
   joined to their line by a thin rule, and nothing is drawn over the terminal text. In paragraph 6 a ruler
   in the margin counts real seconds from the start of the fault to `SAT -> VIOL`.
-- **Framing:** each shot frames one pane; the host pane is shown whole from column 0, and the rest of the take is
-  masked, so no part of a neighbouring pane is cut through on screen.
+- **Framing:** each shot frames one pane at 1.8x; the host pane is shown whole from column 0, the device pane is
+  centred on the stage, and the rest of the take is masked, so no part of a neighbouring pane is cut through on screen.
 
 Times below are with the placeholder voice (`npm run voice -- --say`); the recorded voice moves them, and
 every picture cue follows its words.
