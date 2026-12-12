@@ -4,6 +4,8 @@
  *
  * Usage: pumpsim --rule <name> --fault occlusion|alarm-missing|alarm-late|none
  *                --at <dur> --for <dur>          (durations like 2s, 500ms)
+ *                [--limit <psi>] [--hold <dur>]  (the pump's alarm limit and hold: 15 and 2s
+ *                                                 by default, the values in occlusion_alarm)
  *
  * Opens /dev/rulesmith/<name>, finds the indexes of "pressure" and "alarm" in
  * the status line's signals= list, then every 1 ms (its own timer pulse) steps
@@ -28,6 +30,7 @@
 
 #define PERIOD_US 1000u          /* the demo rule's tick; the model steps at the same rate */
 #define TAIL_US 5000000u         /* keep running 5 s after the fault ends */
+#define MAX_HOLD_US 60000000u    /* no rule needs a longer hold, and the cap keeps hold + reaction from wrapping */
 #define STATUS_MAX 2048
 #define PATH_MAX_BYTES 128
 
@@ -79,7 +82,10 @@ static int signal_index(const char *line, const char *name)
 static void usage(void)
 {
     fprintf(stderr, "usage: pumpsim --rule <name> --fault occlusion|alarm-missing|alarm-late|none "
-                    "--at <dur> --for <dur> [--pressure <signal>] [--alarm <signal>] [--scale <k>] [--offset <c>]\n"
+                    "--at <dur> --for <dur> [--pressure <signal>] [--alarm <signal>] [--scale <k>] [--offset <c>] "
+                    "[--limit <psi>] [--hold <dur>]\n"
+                    "  the pump alarms once its pressure has stayed above the limit (default 15, between 8.5 and 20)\n"
+                    "  for the hold (default 2s, at most 60s) plus its reaction time\n"
                     "  the value sent for the first signal is c + k * pressure (default 0 + 1 * pressure)\n");
 }
 
@@ -98,6 +104,8 @@ int main(int argc, char **argv)
     const char *alarm_name = "alarm";
     const char *scale_text = NULL;
     const char *offset_text = NULL;
+    const char *limit_text = NULL;
+    const char *hold_text = NULL;
     double scale = 1.0;
     double offset = 0.0;
     char *num_end;
@@ -141,6 +149,10 @@ int main(int argc, char **argv)
             offset_text = argv[i + 1];
         } else if (strcmp(argv[i], "--alarm") == 0) {
             alarm_name = argv[i + 1];
+        } else if (strcmp(argv[i], "--limit") == 0) {
+            limit_text = argv[i + 1];
+        } else if (strcmp(argv[i], "--hold") == 0) {
+            hold_text = argv[i + 1];
         } else {
             usage();
             return 2;
@@ -153,6 +165,22 @@ int main(int argc, char **argv)
 
     memset(&cfg, 0, sizeof(cfg));
     cfg.period_us = PERIOD_US;
+    cfg.limit = PS_DEFAULT_LIMIT;
+    cfg.hold_us = PS_DEFAULT_HOLD_US;
+    if (limit_text != NULL) {
+        cfg.limit = strtod(limit_text, &num_end);
+        /* The pump idles at most at 8.5 and a blocked line peaks at 20: a limit outside them never or always trips. */
+        if (num_end == limit_text || *num_end != '\0' || !isfinite(cfg.limit) || cfg.limit <= 8.5 || cfg.limit >= 20.0) {
+            usage();
+            return 2;
+        }
+    }
+    if (hold_text != NULL) {
+        if (ps_parse_duration_us(hold_text, &cfg.hold_us) != 0 || cfg.hold_us > MAX_HOLD_US) {
+            usage();
+            return 2;
+        }
+    }
     if (scale_text != NULL) {
         scale = strtod(scale_text, &num_end);
         if (num_end == scale_text || *num_end != '\0' || !isfinite(scale)) {

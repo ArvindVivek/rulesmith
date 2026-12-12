@@ -9,22 +9,19 @@
 #include <stddef.h>
 #include <string.h>
 
-/* The rule's pressure limit (p_occl). The alarm logic and the fault use the same number. */
-#define PS_LIMIT 15.0
-
 /* A healthy line idles low. It must start low: a clipped "historically" window
    is true at the start of a trace, so a high start would trip the rule at once. */
 #define PS_BASE 8.0
 
 /* Small steady wobble so the signal looks alive. 0.5 keeps the idle level at most
-   8.5, far under the limit of 15, so a healthy pump can never trip the rule. */
+   8.5, under any allowed limit (the default is 15), so a healthy pump can never trip the rule. */
 #define PS_WOBBLE_AMPLITUDE 0.5
 
 /* One full wobble cycle. 400 ms is slow enough to look like a pump stroke and
    is an exact count of ticks at the demo's 1 ms period. */
 #define PS_WOBBLE_PERIOD_US 400000u
 
-/* The level a blocked line climbs to. 20 is well over the limit, so the crossing
+/* The level a blocked line climbs to. 20 is well over the default limit, so the crossing
    is clean and the pressure stays above 15 for the whole fault window. */
 #define PS_PEAK 20.0
 
@@ -32,9 +29,8 @@
    pressure crosses 15 about 58 ms after the fault starts: short and fixed. */
 #define PS_RAMP_US 100000u
 
-/* The rule's occl_hold: pressure must stay above the limit this long before an
-   alarm is owed. */
-#define PS_HOLD_US 2000000u
+/* The hold (ps_config_t.hold_us, by default occlusion_alarm's occl_hold of 2 s): pressure
+   must stay above the limit this long before an alarm is owed. */
 
 /* On-time alarm reaction after the hold. 200 ms is well inside the 1 s deadline. */
 #define PS_REACTION_US 200000u
@@ -93,6 +89,8 @@ void ps_init(ps_state_t *s, const ps_config_t *cfg)
         end = UINT64_MAX; /* the sum wrapped: keep the window open to the end of time */
     }
     s->fault_end_us = end;
+    s->limit = cfg->limit > 0.0 ? cfg->limit : PS_DEFAULT_LIMIT;
+    s->hold_us = cfg->hold_us;
 }
 
 void ps_step(ps_state_t *s, double *pressure, double *alarm)
@@ -100,7 +98,7 @@ void ps_step(ps_state_t *s, double *pressure, double *alarm)
     uint64_t time_us = s->tick * (uint64_t)s->period_us;
     double level = fault_level(s, time_us);
     double p = PS_BASE + wobble(time_us) * (1.0 - level) + level * (PS_PEAK - PS_BASE);
-    int high = p > PS_LIMIT;
+    int high = p > s->limit;
     int ring = 0;
 
     /* The wobble fades out as the fault level rises, so the ramp is steady and the
@@ -114,9 +112,9 @@ void ps_step(ps_state_t *s, double *pressure, double *alarm)
         uint64_t held = time_us - s->high_since_us;
 
         if (s->fault == PS_FAULT_OCCLUSION) {
-            ring = held >= (uint64_t)PS_HOLD_US + PS_REACTION_US;
+            ring = held >= s->hold_us + PS_REACTION_US;
         } else if (s->fault == PS_FAULT_ALARM_LATE) {
-            ring = held >= (uint64_t)PS_HOLD_US + PS_LATE_US;
+            ring = held >= s->hold_us + PS_LATE_US;
         }
         /* PS_FAULT_ALARM_MISSING and PS_FAULT_NONE: never rings. */
     }

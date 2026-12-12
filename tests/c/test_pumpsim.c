@@ -47,6 +47,8 @@ static ps_config_t make_cfg(ps_fault_t fault, uint64_t at_us, uint64_t for_us)
     cfg.fault = fault;
     cfg.fault_at_us = at_us;
     cfg.fault_for_us = for_us;
+    cfg.limit = PS_DEFAULT_LIMIT;
+    cfg.hold_us = PS_DEFAULT_HOLD_US;
     return cfg;
 }
 
@@ -242,6 +244,81 @@ static void test_alarm_late(void)
            (unsigned long long)viol, (unsigned long long)(viol - 1000u));
 }
 
+/* A pump set up for a rule with a 10 psi limit, no hold and a 1 s deadline (the rule drafted for
+   downstream_occlusion_alarm): the alarm rings 200 ms after the crossing and stays on while the pressure
+   is above 10, so it is never more than 200 ms behind any high reading. Late, it rings 1.5 s after. */
+static void test_limit_and_hold(void)
+{
+    ps_config_t cfg = make_cfg(PS_FAULT_OCCLUSION, 2000000u, 4000000u);
+    uint64_t ticks = 11000;
+    uint64_t first_high = NO_TICK;
+    uint64_t alarm_on = NO_TICK;
+    uint64_t next_alarm = NO_TICK;
+    uint64_t worst_wait = 0;
+    uint64_t t;
+    int alarm_only_when_high = 1;
+    int every_high_answered = 1;
+
+    cfg.limit = 10.0;
+    cfg.hold_us = 0;
+    simulate(&cfg, ticks, pressure_a, alarm_a);
+    check_values_sane(alarm_a, ticks);
+    for (t = 0; t < ticks; t++) {
+        if (pressure_a[t] > 10.0 && first_high == NO_TICK) {
+            first_high = t;
+        }
+        if (alarm_a[t] == 1.0 && alarm_on == NO_TICK) {
+            alarm_on = t;
+        }
+        if (alarm_a[t] == 1.0 && !(pressure_a[t] > 10.0)) {
+            alarm_only_when_high = 0;
+        }
+    }
+    CHECK(first_high >= 2000 && first_high < 2050);   /* 10 is crossed about 17 ms into the ramp */
+    CHECK(alarm_on == first_high + 200);              /* no hold, 200 ms reaction */
+    CHECK(alarm_only_when_high);
+    CHECK(pressure_a[ticks - 1] < 10.0 && alarm_a[ticks - 1] == 0.0);
+    /* Walk back from the end: for every high reading, the ticks until the alarm is next on. */
+    for (t = ticks; t-- > 0;) {
+        if (alarm_a[t] == 1.0) {
+            next_alarm = t;
+        }
+        if (pressure_a[t] > 10.0) {
+            if (next_alarm == NO_TICK) {
+                every_high_answered = 0;
+            } else if (next_alarm - t > worst_wait) {
+                worst_wait = next_alarm - t;
+            }
+        }
+    }
+    CHECK(every_high_answered);
+    CHECK(worst_wait == 200);                         /* well inside a 1 s deadline */
+
+    cfg.fault = PS_FAULT_ALARM_LATE;
+    simulate(&cfg, ticks, pressure_a, alarm_a);
+    alarm_on = NO_TICK;
+    for (t = 0; t < ticks; t++) {
+        if (alarm_a[t] == 1.0) {
+            alarm_on = t;
+            break;
+        }
+    }
+    CHECK(alarm_on == first_high + 1500);             /* past a 1 s deadline */
+
+    cfg.fault = PS_FAULT_OCCLUSION;
+    cfg.limit = 0.0;                                  /* 0 means the default 15 */
+    simulate(&cfg, ticks, pressure_b, alarm_b);
+    alarm_on = NO_TICK;
+    for (t = 0; t < ticks; t++) {
+        if (alarm_b[t] == 1.0) {
+            alarm_on = t;
+            break;
+        }
+    }
+    CHECK(first_above_limit(pressure_b, ticks) != NO_TICK);
+    CHECK(alarm_on == first_above_limit(pressure_b, ticks) + 200);
+}
+
 static void test_parse_fault(void)
 {
     ps_fault_t f = PS_FAULT_NONE;
@@ -320,6 +397,7 @@ int main(void)
     test_occlusion_on_time();
     test_alarm_missing();
     test_alarm_late();
+    test_limit_and_hold();
     test_parse_fault();
     test_parse_duration();
     test_deterministic();

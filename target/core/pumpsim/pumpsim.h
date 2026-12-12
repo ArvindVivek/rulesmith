@@ -25,11 +25,17 @@ typedef enum ps_fault {
     PS_FAULT_ALARM_LATE = 3     /* line blocks; the alarm rings after the deadline */
 } ps_fault_t;
 
+/* The pump's alarm settings that match rules/occlusion_alarm.json (p_occl and occl_hold). */
+#define PS_DEFAULT_LIMIT 15.0
+#define PS_DEFAULT_HOLD_US 2000000u
+
 typedef struct ps_config {
     uint32_t period_us;   /* tick length in microseconds (1000 for the demo rule) */
     ps_fault_t fault;     /* which fault to inject */
     uint64_t fault_at_us; /* when the fault window opens, in microseconds from the start */
     uint64_t fault_for_us;/* how long the fault window stays open, in microseconds */
+    double limit;         /* the pump's alarm limit; 0 means PS_DEFAULT_LIMIT. Must lie between idle (8.5) and peak (20). */
+    uint64_t hold_us;     /* time above the limit before the alarm is owed; PS_DEFAULT_HOLD_US for occlusion_alarm */
 } ps_config_t;
 
 typedef struct ps_state {
@@ -37,6 +43,8 @@ typedef struct ps_state {
     ps_fault_t fault;
     uint64_t fault_at_us;
     uint64_t fault_end_us;  /* fault_at_us + fault_for_us, capped so it cannot wrap */
+    double limit;
+    uint64_t hold_us;
     uint64_t tick;          /* ticks stepped so far */
     uint64_t high_since_us; /* time the current run of pressure > limit began */
     int in_high;            /* 1 while the previous sample was above the limit */

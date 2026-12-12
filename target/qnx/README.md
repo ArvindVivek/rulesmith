@@ -36,10 +36,15 @@ go to slogger2 as buffer set `rulesmithd`, buffer `violations`.
 more monitor: the rule drafted from a real requirement by the model
 (`downstream_occlusion_alarm`, a saved reply), next to the three rule files.
 
-**`pumpsim --rule <name> --fault occlusion|alarm-missing|alarm-late|none --at <dur> --for <dur> [--pressure <signal>] [--alarm <signal>]`**
+**`pumpsim --rule <name> --fault occlusion|alarm-missing|alarm-late|none --at <dur> --for <dur> [--pressure <signal>] [--alarm <signal>] [--scale <k>] [--offset <c>] [--limit <psi>] [--hold <dur>]`**
 opens `/dev/rulesmith/<name>` and sends pressure and alarm every 1 ms in one
 `RS_DCMD_SET_INPUTS`. The two signals are called `pressure` and `alarm`
-unless the options name them. It prints a line when the fault starts and ends, runs
+unless the options name them; the pressure sent is `c + k * pressure`. The
+pump alarms once its pressure has stayed above its limit for the hold, plus
+200 ms (`occlusion`) or 1.5 s (`alarm-late`). The limit and hold default to
+15 and 2 s, the values in `occlusion_alarm`; a rule with no hold, such as the
+drafted `downstream_occlusion_alarm` (10 psi, 1 s), needs `--limit 10 --hold 0s`
+for an on-time pump. It prints a line when the fault starts and ends, runs
 until `at + for + 5 s`, and exits 0.
 
 Never commit QNX SDP headers, libraries, images or license keys here.
