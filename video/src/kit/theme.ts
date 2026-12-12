@@ -26,13 +26,13 @@ export const color = {
 export const term = {
   panel: '#161f33',
   panelHi: '#1f2b47',
-  line: '#33425f',
+  line: '#2a3550',
   ink: '#eef1f6',
   muted: '#9aa6bd',
-  accent: '#5fd6cc',
-  accent2: '#f2a35b',
-  pass: '#6fdc8c',
-  fail: '#ff8a7a',
+  accent: '#5fc9c2',
+  accent2: '#e08a45',
+  pass: '#6fcf8e',
+  fail: '#f08a80',
   tagInk: '#0b1220',
 };
 
@@ -60,6 +60,7 @@ export const band = {
   contentBottom: 900,
   captionTop: 916,
   captionBottom: 1056,
+  stageBottom: 888, // on the take, the stage (x 40, y 24, 1536x864) ends here; the margin notes stay above it too
 };
 export const contentH = band.contentBottom - band.contentTop;
 export const contentW = W - 2 * space.margin;

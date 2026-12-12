@@ -6,11 +6,13 @@
   "scripts": {
     "voice": "node scripts/voice.mjs",
     "prep": "node scripts/prep.mjs",
+    "take": "node scripts/take.mjs",
     "studio": "node scripts/voice.mjs && node scripts/prep.mjs && remotion studio src/index.ts",
     "render": "node scripts/render.mjs",
     "thumbnail": "node scripts/render.mjs --thumbnail",
     "frames": "node scripts/frames.mjs",
     "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test src/kit/edl.test.ts",
     "audit": "node scripts/prep.mjs && node scripts/audit.mjs"
   },
   "dependencies": {
@@ -19,7 +21,6 @@
     "@fontsource/source-serif-4": "5.3.1",
     "@remotion/cli": "4.0.548",
     "@types/react": "18.3.12",
-    "@xterm/headless": "6.0.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "remotion": "4.0.548",
