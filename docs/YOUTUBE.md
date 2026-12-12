@@ -10,7 +10,7 @@ Rulesmith: timing rules for an infusion pump, checked live on QNX 8.0
 
 Rulesmith takes a timing requirement from a medical device, like "a downstream occlusion alarm shall be triggered if the pump senses an occlusion exceeding 10 psi", and turns it into a small C monitor with a fixed block of state and no memory allocation. A model drafts the formal rule once at design time and writes down every guess it makes (here, that the alarm must sound within one second), then I approve six example timelines instead of reading a formula, and a plain generator with no AI writes the C.
 
-The monitor runs on QNX 8.0 inside a resource manager, so each rule is a file under /dev/rulesmith. A timer pulse steps it once per tick (1 ms for the hand-written occlusion rule, 10 ms for the drafted one), a watcher gets an ionotify pulse when the verdict changes, and every violation goes to slogger2. In the video a simulated pump blocks its line and never sounds the alarm, and the verdict flips from SAT to VIOLATED about one second after the pressure crosses the limit. Everything runs in a QEMU/KVM virtual machine inside WSL2 on Windows 11, not on device hardware, and every number on screen comes from a recorded run in the repo.
+The monitor runs on QNX 8.0 inside a resource manager, so each rule is a file under /dev/rulesmith. A timer pulse steps it once per tick (1 ms for the hand-written occlusion rule, 10 ms for the drafted one), a watcher gets an ionotify pulse when the verdict changes, and every violation goes to slogger2. In the video a simulated pump blocks its line and never sounds the alarm, and the verdict flips from SAT to VIOLATED about one second after the pressure crosses the limit. The draft in the video comes from a live model call made while recording. Everything runs in a QEMU/KVM virtual machine inside WSL2 on Windows 11, not on device hardware, and every number on screen comes from a recorded run in the repo.
 
 Source, evidence and build steps: https://github.com/ArvindVivek/rulesmith
 
@@ -36,7 +36,7 @@ All commands run from the repo root on the Mac. The video tooling needs Node 20 
 Remotion's headless browser (about 100 MB).
 
 **1. Record the voice.** Read the paragraphs under "The script" in `docs/voiceover-script.md` from first to last in
-one take. Pause about 2 seconds between paragraphs (each paragraph is one scene, and the build finds the scenes from
+one take (10 paragraphs, one per scene). Pause about 2 seconds between paragraphs (each paragraph is one scene, and the build finds the scenes from
 those pauses) and keep pauses inside a paragraph under a second. Leave about a second of silence at the start and the
 end. If a sentence goes wrong, pause 2 seconds and read the whole paragraph again, then cut the bad take out before
 saving. Save the recording as `video/voiceover.mp3`. If you record in Voice Memos, drag the file to Downloads first
@@ -67,7 +67,8 @@ are in `video/README.md`, section "4. Fix a mis-split".
 ffprobe -v error -show_entries format=duration -of csv=p=0 video/out/rulesmith-demo-draft-nosubs.mp4
 ```
 
-The number printed is seconds and must be below 180 (the voice step already refuses anything over 178).
+The number printed is seconds and must be below 180 (the voice step already refuses anything over 178; with the
+placeholder voice the film is 174.0).
 
 **4. Upload.** Upload `video/out/rulesmith-demo-draft-nosubs.mp4` to YouTube with the fields above, set it to Public,
 add the `.srt` and the thumbnail, then paste the video URL into `docs/SUBMISSION.md` ("Demo video URL") and into the

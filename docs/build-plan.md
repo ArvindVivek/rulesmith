@@ -1,14 +1,20 @@
 # Rulesmith build plan
 
 32 tasks: 21 [MAC], 11 [WIN]. Done: 19 of 21 [MAC], 11 of 11 [WIN]. The two
-open tasks are M-20 (build the video from the captures in `video/clips/`)
+open tasks are M-20 (the video; built, waiting for the recorded voice)
 and M-21 (submit). The one open item of the QNX phase is the quiet-machine
 timer rerun (Status, "Still to do").
 
-**Status 2026-12-02: the Windows phase is finished; resume on the Mac.** The QNX work and the demo
-video are done. The no-voice draft `video/out/rulesmith-demo-draft.mp4` (2:54) includes the fixes from the
-final review (`qnx-hackathon/docs/14-final-review.md`); the screenshots are regenerated from it and
-`video/src/voice-timing.json` is `{}`. What remains is on the Mac: record `video/voiceover.mp3` as one
+**Status 2026-12-11: the film is rebuilt on a real take.** `video/footage/take.mp4` is one continuous
+recording of Rulesmith from the sentence to the monitor on the QNX 8.0 guest (210.1 s, one live model call),
+and the film "The margin" (`docs/video-script.md`, 2:54.0 with the placeholder voice, 60.5 % on the take) is
+built from it. For the take, `pumpsim` gained `--limit` and `--hold`, so its alarm model matches the drafted
+rule (10 psi, no hold); C tests 169/169 and 4074/4074 on the host and the guest. The Mac steps are unchanged:
+record `video/voiceover.mp3`, `npm run voice`, `npm run render` (`video/README.md`).
+
+**Status 2026-12-02: the Windows phase is finished; resume on the Mac.** The QNX work is done. (The
+no-voice draft of that date is replaced by the film on the take above; the screenshots in `media/` are
+regenerated from the new film and `video/src/voice-timing.json` is `{}`.) What remains is on the Mac: record `video/voiceover.mp3` as one
 file with a pause of about 2 s between paragraphs, run `npm run render` in `video/` (see "Record and
 rebuild on the Mac" in `video/README.md`), upload the video, and submit from `docs/SUBMISSION.md`.
 
@@ -32,7 +38,7 @@ Everything in this list was run, and the output is in the file named.
   506: `slog2info` shows at most 505 characters of a line).
   `evidence/day1-probes.txt`, `evidence/day1-probes-output.txt`.
 - **Tests on QNX**: the C runtime and pump simulator tests, cross-built and
-  run on the guest: 169/169 and 4064/4064 (`evidence/qnx-tests.txt`).
+  run on the guest: 169/169 and 4074/4074 (`evidence/qnx-tests.txt`).
 - **`rulesmithd` on the guest, as an ordinary user** (W-7, W-9, W-10; all
   scripts start it with `-u 1000:1000`): three rules served under
   `/dev/rulesmith/`; a good write exits 0, a wrong name or value exits 1
@@ -167,7 +173,7 @@ per rule; `make diff-full` on **10,000**, written to `evidence/diff-full.txt`.
 | `make typecheck` | clean (`tsc --noEmit`) |
 | `make test-ts` | 75/75 tests (83/83 in WSL on 2026-12-01, after 8 new tests) |
 | `make test-py` | 10/10 tests |
-| `make test-c` | 169/169 runtime checks, 4064/4064 pump simulator checks |
+| `make test-c` | 169/169 runtime checks, 4074/4074 pump simulator checks |
 | `make diff-full` (10,000 traces per rule) | 0 disagreements, DONE in 41.6 min (2026-11-29; limits raised for a low-memory Mac) |
 
 ## [MAC] tasks
@@ -198,11 +204,11 @@ per rule; `make diff-full` on **10,000**, written to `evidence/diff-full.txt`.
 
 ### Open
 
-**Next step:** M-20; the W-12 captures are in `video/clips/`. The model's drafting step is described as a design-time aid resting on the second W-11 attempt (GO, one run, 15 of 20; see W-11 below), with a person approving the six timelines and a rule writable by hand.
+**Next step:** record the voice for M-20 (the film is built on the take in `video/footage/`), then M-21. The model's drafting step is described as a design-time aid resting on the second W-11 attempt (GO, one run, 15 of 20; see W-11 below), with a person approving the six timelines and a rule writable by hand.
 
 | ID | Goal | Files | Acceptance check |
 |---|---|---|---|
-| M-20 | Edit the video from the W-12 footage (moved from [WIN]: only capture needs the VM) | `docs/video-script.md` (final numbers) | Under 3:00; narration matches the script; every number on screen matches `evidence/` |
+| M-20 | Edit the video from the W-12 footage (moved from [WIN]: only capture needs the VM) | `docs/video-script.md` (final numbers) | Under 3:00; narration matches the script; every number on screen matches `evidence/`. Built 2026-12-01 from `video/clips/`; rebuilt 2026-12-11 on one continuous take on the QNX guest (`video/footage/`, 2:54.0 with the placeholder voice, 60.5 % on the take), screenshots and gallery in `media/` regenerated from it. Open (Arvind): record the voice, `npm run render` |
 | M-21 | Submit on Devpost (moved from [WIN]: browser only) | `docs/SUBMISSION.md` (final text) | Submission page shows "Submitted" before 2:00 pm ET on 2026-12-15 |
 
 ## [WIN] tasks

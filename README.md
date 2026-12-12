@@ -52,7 +52,7 @@ were running on the same PC.
 | What | Result | File |
 |---|---|---|
 | Build with `qcc -Vgcc_ntox86_64`, `-Wall -Wextra -Werror` | `rulesmithd`, `pumpsim`, `rswatch`, five probes and the C tests build with no source change | `evidence/day1-probes.txt` |
-| C tests run on the guest | 169/169 runtime checks, 4064/4064 pump simulator checks | `evidence/qnx-tests.txt` |
+| C tests run on the guest | 169/169 runtime checks, 4074/4074 pump simulator checks | `evidence/qnx-tests.txt` |
 | `rulesmithd` serves `/dev/rulesmith/<rule>` | read gives the status line; good writes accepted, bad names and values refused with "Invalid argument" | `evidence/qnx-demo.txt` |
 | A missing alarm is caught | `rswatch` (an `ionotify` subscriber) prints `SAT -> VIOL` when the 2 s hold and the 1 s deadline have run out, then `VIOL -> SAT`; a second watcher sees the same | `evidence/rswatch.txt` |
 | The violation is logged | `rule occlusion_alarm broken at tick ...; window ticks ...; recent inputs: ...` in slogger2 | `evidence/slog2info.txt` |
@@ -69,7 +69,9 @@ flag, which is what the pump simulator can drive. Both drafts have the same
 shape: a threshold, then an alarm within an assumed one second. The other 13
 need signals the simulator does not have (key presses, battery, reservoir,
 bolus state), so they were not run on QNX. Both demos replay saved model
-replies.
+replies. The demo film drafts the occlusion rule with a live model call instead
+(2026-12-11, [video/take/README.md](video/take/README.md)); that draft made the same
+assumption, one second.
 
 #### The 1 ms timer: the quiet-machine run
 
@@ -138,7 +140,7 @@ others.
 
 | Part | Result |
 |---|---|
-| `make test` | typecheck clean; 83/83 TypeScript tests; 10/10 Python tests; 169/169 C runtime checks; 4064/4064 pump simulator checks |
+| `make test` | typecheck clean; 83/83 TypeScript tests; 10/10 Python tests; 169/169 C runtime checks; 4074/4074 pump simulator checks |
 | Demo rules | `occlusion_alarm`, `occlusion_stop`, `watchdog_alarm`: 6 of 6 timelines agree for each (`evidence/mutation.txt`) |
 | `occlusion_alarm` size | looks ahead 1000 ticks (1000 ms); monitor state 1024 bytes |
 | Mutation | 19 of 20, 16 of 16 and 16 of 16 small changes caught; the one survivor ("the eventually window starts one tick later") barely matters because the alarm stays on once raised |
@@ -155,27 +157,28 @@ others.
 The drafting step is a design-time aid that rests on the second attempt (one
 run, 15 of 20), so a person still approves the six timelines for every rule,
 and a rule can be written by hand with no model. No model is called by the tests or
-the demo: they replay saved replies.
+the demo scripts: they replay saved replies. The demo film's recording made one
+live call ([video/take/README.md](video/take/README.md)).
 
 ## For judges
 
 | Criterion | Where to look |
 |---|---|
-| Technology | QNX layer design with every API and its 8.0 page: [docs/design.md](docs/design.md) §6. Results from the guest in `evidence/`; terminal recordings in `video/clips/` (`asciinema play <file>.cast`, or read the `.txt`) |
+| Technology | QNX layer design with every API and its 8.0 page: [docs/design.md](docs/design.md) §6. Results from the guest in `evidence/`; the demo film is one continuous screen recording on the guest ([video/footage/](video/footage/), made by [video/take/](video/take/README.md)); earlier terminal recordings in `video/clips/` (`asciinema play <file>.cast`, or read the `.txt`) |
 | Design | The six timelines and the plain status line; [docs/design.md](docs/design.md) §1 |
 | Impact | Why timing rules in medical devices matter, with sources: [docs/research.md](docs/research.md) §1 to 2 |
 | Innovation & AI | AI at design time only, checked by timelines, RTAMT and mutation: [docs/design.md](docs/design.md) §8 to 9 |
 
 ### Screenshots
 
-Stills from the demo video (`video/`, see [video/README.md](video/README.md) for how it is built). The terminal text
-is the real recording from the QNX 8.0 guest; the numbers are from `evidence/`.
+Stills from the demo film (`video/`, see [video/README.md](video/README.md) for how it is built). The terminals are
+the screen recording made on the build host and the QNX 8.0 guest; the numbers in the graphics are from `evidence/`.
 
 | | |
 |---|---|
 | ![The requirement sentence, its limit, and the part it leaves out](media/screenshots/01-requirement-sentence.jpg) | ![Six timelines to approve, the one with the alarm a step late in red](media/screenshots/02-six-timelines.jpg) |
-| ![The verdict flips from SAT to VIOLATED on QNX 8.0 after 101 ticks](media/screenshots/03-violation-on-qnx.jpg) | ![What QNX supplies: timer pulse, monitor, watcher, path namespace, slogger2](media/screenshots/04-what-qnx-supplies.jpg) |
-| ![Late steps of the 1 ms timer: idle guest, loaded guest, host with no guest](media/screenshots/05-late-steps.jpg) | ![Thumbnail](media/thumbnail.png) |
+| ![On QNX 8.0 the verdict flips from SAT to VIOL 1.07 s after the fault begins](media/screenshots/03-violation-on-qnx.jpg) | ![What QNX supplies: timer pulse, monitor, watcher, path namespace, slogger2](media/screenshots/04-what-qnx-supplies.jpg) |
+| ![64 late steps of 60,372 in one minute on the QNX virtual machine](media/screenshots/05-late-steps.jpg) | ![Thumbnail](media/thumbnail.png) |
 
 ## Build and run
 
@@ -241,7 +244,7 @@ target/qnx/            QNX 8.0 resource manager, pump simulator main, watcher
 tests/                 TypeScript, Python and C tests
 probes/                day-1 probe programs for the QNX guest
 scripts/qnx/           deploy, collect evidence, measure, demo scenes, record
-video/clips/           terminal recordings (asciinema) and transcripts
+video/                 the demo film (Remotion): footage/ is the take, take/ records it, clips/ holds earlier terminal recordings
 media/                 chart data (CSV)
 evidence/              results: host checks and the QNX guest runs
 docs/                  research, design, build plan, runbook, probes, video, form

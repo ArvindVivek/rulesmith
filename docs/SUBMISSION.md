@@ -52,7 +52,7 @@ The host side is TypeScript run directly by Node with type stripping: the parser
 
 The QNX layer in `target/qnx` uses a dispatch loop with `resmgr_attach` and the `iofunc_*` handlers, `timer_create` with a `SIGEV_PULSE`, `ionotify` backed by `iofunc_notify_trigger`, `slog2f`, and `procmgr_ability` so the daemon can drop root. It is built with `qcc -Vgcc_ntox86_64` (GCC 12.2, warnings as errors) from the Linux-host SDP 8.0 and runs in a QNX 8.0 x86_64 guest under QEMU with KVM inside WSL2 on Windows 11. I had no device hardware, so the pump is a simulator that writes pressure and alarm values to the rule's file and injects faults on command.
 
-I built and tested everything on the host before touching QNX, which paid off: the QNX code compiled with qcc with no source change, and the same 169 and 4064 checks pass on the guest. The model step uses Claude through the Anthropic API at design time only, with saved replies, so every test and demo runs with no key and no network.
+I built and tested everything on the host before touching QNX, which paid off: the QNX code compiled with qcc with no source change, and the same 169 and 4074 checks pass on the guest. The model step uses Claude through the Anthropic API at design time only, with saved replies, so every test and demo script runs with no key and no network; the demo film's recording is the one place it made a live call.
 
 ### Challenges I ran into
 
@@ -91,11 +91,11 @@ typescript, node.js, c, python, qnx-sdp-8.0, qnx-neutrino-rtos-8.0, qcc, slogger
 
 **Image gallery** (upload in this order)
 
-1. `media/devpost/gallery-01.png`: the requirement sentence with its limit marked and the missing deadline boxed.
-2. `media/devpost/gallery-02.png`: the six timelines to approve, with the alarm one step late shown in red.
-3. `media/devpost/gallery-03.png`: on QNX 8.0 the verdict flips from SAT to VIOLATED 101 ticks of 10 ms (about 1 s) after the limit is crossed.
-4. `media/devpost/gallery-04.png`: what QNX supplies: the timer pulse, the monitor, the watcher, the path namespace and slogger2.
-5. `media/devpost/gallery-05.png`: late steps of the 1 ms timer per thousand ticks for the idle guest, the loaded guest and the host with no guest.
+1. `media/devpost/gallery-01.png`: the requirement sentence with its limit marked and the missing deadline marked "how quickly?".
+2. `media/devpost/gallery-02.png`: the six example timelines beside their checks, three that must pass and three that must fail; the alarm one step late fails.
+3. `media/devpost/gallery-03.png`: on QNX 8.0 the verdict flips from SAT to VIOL 1.07 s after the fault begins, timed by the ruler in the margin.
+4. `media/devpost/gallery-04.png`: what QNX supplies: the path namespace, the timer pulse at priority 30, the monitor step, the ionotify watcher and slogger2, and one late clock step counted.
+5. `media/devpost/gallery-05.png`: 64 late steps of 60,372 in one minute on the QNX virtual machine, with the same gaps on the host alone.
 
 **Demo video URL**
 
@@ -184,15 +184,17 @@ Rulesmith's runtime is a QNX 8.0 program, `rulesmithd`, built with qcc from QNX 
   `PROCMGR_AID_PATHSPACE` (and `PROCMGR_AID_PRIORITY` above priority 63) and then runs as uid 1000. Evidence:
   `evidence/unprivileged.txt`.
 - Cross-build and on-target checks: the `qnx`, `qnx-test`, `qnx-demo` and `qnx-equiv` targets in `Makefile`.
-  On the guest, 169/169 runtime checks and 4064/4064 pump simulator checks pass (`evidence/qnx-tests.txt`), and
+  On the guest, 169/169 runtime checks and 4074/4074 pump simulator checks pass (`evidence/qnx-tests.txt`), and
   QNX-built monitors match host-built ones at every one of 76,654,000 ticks (`evidence/qnx-equivalence.txt`). The
   drafted Open PCA rule end to end is in `evidence/demo-drafted-rule.txt`.
 
-In the demo video: scene 3 (approx. 1:04 to 1:37) shows the rule as a file, the verdict flipping from SAT to
-VIOLATED on the guest, the watcher and the system log; scene 4 (approx. 1:37 to 2:03) walks through what QNX
-supplies (timer pulse, path namespace, ionotify, slogger2) and the clock-tick finding; scene 5 (approx. 2:03 to
-2:54) gives the host-against-QNX and timer numbers. Times are from `docs/voiceover-script.md` and shift slightly
-with the recorded voice. Terminal recordings from the guest are in `video/clips/`.
+In the demo video: scene 5 (approx. 1:05) shows `rulesmithd` started on the guest at priority 30 as user 1000
+and the rule as a file; scene 6 (approx. 1:22) shows the verdict flipping from SAT to VIOL in real time, the
+watcher and a second shell reading the file; scene 7 (approx. 1:42) shows the slogger2 line and `pidin`; scene 8
+(approx. 1:58) walks through what QNX supplies (path namespace, timer pulse, ionotify, slogger2) and the
+clock-tick finding; scene 9 (approx. 2:16) gives the host-against-QNX and timer numbers. The scene numbers are the
+paragraphs of `docs/voiceover-script.md`; the times are from the placeholder voice and may shift slightly with the
+final recording. Paragraphs 2 to 7 are one continuous screen recording on the build host and the guest (`video/footage/`).
 
 **Upstream project URL**
 
