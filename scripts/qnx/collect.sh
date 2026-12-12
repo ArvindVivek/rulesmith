@@ -15,7 +15,7 @@ D="$QNX_DIR"
 stamp() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 head_lines() {
   echo "$1"
-  echo "Run $(stamp) at commit $(git rev-parse --short HEAD)$(git status --porcelain --untracked-files=no | grep -q . && echo ' (with uncommitted changes)') by scripts/qnx/collect.sh"
+  echo "Run $(stamp) at commit $(git rev-parse --short HEAD)$(git status --porcelain --untracked-files=no -- . ':!evidence' | grep -q . && echo ' (with uncommitted changes)') by scripts/qnx/collect.sh"
   qnx_setup_line
   echo
 }

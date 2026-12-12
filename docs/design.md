@@ -580,7 +580,7 @@ Output: `rs_<name>.c` exporting `const rs_monitor_desc_t rs_rule_<name>`, plus
 | Offline vs streaming | `evaluate.ts` vs `online.ts`, every decided instant | `online.test.ts`, `differential.test.ts` |
 | Reference | both TS evaluators vs RTAMT 0.4.10 signs, every decided instant, ties skipped | `differential.test.ts` via `host/oracle/rtamt_oracle.py` |
 | Generated C | compiled monitor vs `online.ts` at every tick, pending ticks included: 3 rules × 100 traces plus 304 formulas × 3 traces (1,212 traces, 772,020 ticks) | `tests/ts/codegen.test.ts`, `tests/c/replay_main.c` |
-| Pump simulator | `pumpsim.c` feeding the generated `occlusion_alarm` monitor: healthy, on-time, late and missing alarm (4,064 checks) | `tests/c/test_pumpsim.c` |
+| Pump simulator | `pumpsim.c` feeding the generated `occlusion_alarm` monitor: healthy, on-time, late and missing alarm, and a stated alarm limit and hold (4,074 checks) | `tests/c/test_pumpsim.c` |
 | Timelines | each approved timeline gets the expected verdict | `timeline.test.ts` |
 | Mutation | single-change mutants of the formula vs the approved timelines | `mutate.ts`, `timeline.test.ts` |
 | Runtime | `rs_runtime.c` with stub monitors (169 checks) | `tests/c/test_runtime.c` |

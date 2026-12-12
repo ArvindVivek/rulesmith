@@ -34,7 +34,7 @@ one() { g "cd $D; ./p5_timer -n $TICKS -p 30" | tee -a "$TMP/$1.txt" | sed "s/^p
 qnx_clean; spin_stop
 {
   echo "Rulesmith: does a halted virtual CPU explain the less steady 1 ms timer on an idle guest? ($LABEL run)"
-  echo "Run $(date -u +%Y-%m-%dT%H:%M:%SZ) at commit $(git rev-parse --short HEAD)$(git status --porcelain --untracked-files=no | grep -q . && echo ' (with uncommitted changes)') by scripts/qnx/idle-test.sh $LABEL $ROUNDS $TICKS"
+  echo "Run $(date -u +%Y-%m-%dT%H:%M:%SZ) at commit $(git rev-parse --short HEAD)$(git status --porcelain --untracked-files=no -- . ':!evidence' | grep -q . && echo ' (with uncommitted changes)') by scripts/qnx/idle-test.sh $LABEL $ROUNDS $TICKS"
   qnx_setup_line
   echo "QEMU options that matter here: $(tr '\0' ' ' < "/proc/$(cat ~/qnx-vm/rulesmith/output/qemu.pid)/cmdline" | grep -o -E -- '-smp [0-9]+|-enable-kvm|-cpu [a-z]+|-overcommit [a-z=-]+' | tr '\n' ' ')"
   echo "Host KVM halt_poll_ns: $(cat /sys/module/kvm/parameters/halt_poll_ns 2>/dev/null)"

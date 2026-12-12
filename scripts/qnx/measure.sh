@@ -102,7 +102,7 @@ HW=$!
 sleep 3
 {
   echo "Rulesmith: 1 ms timer behavior on the QNX guest ($LABEL numbers)"
-  echo "Run $(date -u +%Y-%m-%dT%H:%M:%SZ) at commit $(git rev-parse --short HEAD)$(git status --porcelain --untracked-files=no | grep -q . && echo ' (with uncommitted changes)') by scripts/qnx/measure.sh $LABEL"
+  echo "Run $(date -u +%Y-%m-%dT%H:%M:%SZ) at commit $(git rev-parse --short HEAD)$(git status --porcelain --untracked-files=no -- . ':!evidence' | grep -q . && echo ' (with uncommitted changes)') by scripts/qnx/measure.sh $LABEL"
   qnx_setup_line
   if command -v qnx-guest.sh >/dev/null; then
     echo "Other QEMU guests running on the same PC during this run: $(qnx-guest.sh status | grep -c running | awk '{print $1 - 1}') ($(qnx-guest.sh status | grep running | grep -v '^rulesmith:' | cut -d: -f1 | tr '\n' ' '))"

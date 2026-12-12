@@ -12,7 +12,7 @@ gr() { echo "# $1"; g "cd $D; $1" 2>&1; }
 qnx_clean
 {
   echo "Rulesmith: rulesmithd runs as an ordinary user and keeps one ability"
-  echo "Run $(date -u +%Y-%m-%dT%H:%M:%SZ) at commit $(git rev-parse --short HEAD)$(git status --porcelain --untracked-files=no | grep -q . && echo ' (with uncommitted changes)') by scripts/qnx/unprivileged.sh"
+  echo "Run $(date -u +%Y-%m-%dT%H:%M:%SZ) at commit $(git rev-parse --short HEAD)$(git status --porcelain --untracked-files=no -- . ':!evidence' | grep -q . && echo ' (with uncommitted changes)') by scripts/qnx/unprivileged.sh"
   qnx_setup_line
   echo
   echo "== 1. Started by root with -u 1000:1000 (qnxuser), priority 30: it serves the rules as uid 1000"
