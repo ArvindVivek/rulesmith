@@ -45,7 +45,7 @@ const baseScenes: SceneSpec[] = [
     start: 13,
     end: 33,
     narration:
-      'In the terminal, Rulesmith sends the same sentence to a model, once, at design time. The model drafts a formal rule with the stated limit of ten psi, and wherever the text is silent it writes an assumption down. Here it assumes that the alarm must follow within one second.',
+      'Rulesmith sends the same sentence to a model once, at design time. The model drafts a formal rule with the stated limit of ten psi, and wherever the text is silent it writes an assumption down. Here it assumes that the alarm must follow within one second.',
   },
   {
     id: 'approve',
@@ -53,7 +53,7 @@ const baseScenes: SceneSpec[] = [
     start: 33,
     end: 51,
     narration:
-      'The engineer does not review the formula. Rulesmith runs six example timelines instead, three that must pass and three that must fail, including an alarm that arrives one step late. A mutation check then alters the formula in small ways, and twelve of thirteen changes are caught.',
+      'The engineer does not review the formula. Rulesmith runs six example timelines instead, three that must pass and three that must fail, including an alarm that arrives one step late. A mutation check then alters the formula in small ways, and twelve of thirteen changes are caught by the timelines.',
   },
   {
     id: 'build',
@@ -69,7 +69,7 @@ const baseScenes: SceneSpec[] = [
     start: 67,
     end: 85,
     narration:
-      'On QNX, the monitor runs inside a resource manager, a server that appears as a file. It runs as an ordinary user at real-time priority thirty, each rule is a file, and a second shell reads the verdict twice a second.',
+      'On QNX, the monitor runs inside a resource manager, a server that appears as a file. It runs as an ordinary user at real-time priority thirty, each rule is a file, and a second shell reads the verdict from that file twice a second.',
   },
   {
     id: 'pump',
@@ -85,7 +85,7 @@ const baseScenes: SceneSpec[] = [
     start: 107,
     end: 123,
     narration:
-      'The system log records the broken rule with its tick and the inputs that led to it. In a second run the alarm sounds in time, and the verdict stays satisfied. The process list confirms priority thirty and user one thousand.',
+      'The system log records the broken rule with its tick and the inputs that led to it. In a second run the alarm sounds in time, and the verdict stays satisfied. The process list confirms that the monitor runs at priority thirty as user one thousand.',
   },
   {
     id: 'qnx',
@@ -93,7 +93,7 @@ const baseScenes: SceneSpec[] = [
     start: 123,
     end: 139,
     narration:
-      'QNX supplies most of this design: the path namespace for the file, timer pulses at priority thirty for each step, ionotify for the watcher, and slogger2 for the log. Timers fire on the clock tick, so the monitor steps by the clock and counts every late step.',
+      'QNX supplies these pieces: the path namespace for the file, timer pulses at priority thirty, ionotify for the watcher, and slogger2 for the log. Timers fire on the clock tick, so the monitor steps by the clock and counts every late step.',
   },
   {
     id: 'checks',
@@ -101,7 +101,7 @@ const baseScenes: SceneSpec[] = [
     start: 139,
     end: 159,
     narration:
-      'Three checks were measured. Seventy thousand four hundred traces were replayed through the host and QNX builds, and no verdict differed. In one minute, sixty-four of sixty thousand steps were late, and the same gaps appear on the host alone. Of twenty real sentences, three drafts were usable at first and fifteen after the prompt was revised.',
+      'Seventy thousand four hundred traces were replayed through the host and QNX builds, and no verdict differed. In one minute on the QNX virtual machine, sixty-four of about sixty thousand steps were late, and the same gaps appear on the host alone. Of twenty real sentences, three drafts were usable at first, fifteen after a revised prompt.',
   },
   {
     id: 'close',
