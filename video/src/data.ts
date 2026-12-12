@@ -1,14 +1,11 @@
 // Everything entry-specific that is not picture: the timeline, the narration and every number on screen.
-// Each number names the file it came from (evidence/ is in the repo root; paths below are from there). None of these
-// names is drawn on screen; they are here so a reader of the code can trace a number.
-// The QNX timing numbers are from the quiet-machine run of 2026-12-01 (one guest, idle PC); the checks at the bottom
-// stop the render if a number and its source disagree in shape.
-import clipsJson from './generated/clips.json';
-import type { ClipData } from './kit/Terminal';
+// The film is "The margin" (qnx-hackathon docs/15-demo-take-films.md, section 4): ten paragraphs, six of them on
+// the recorded take (footage/take.mp4, fitted by footage/EDL.json). Numbers shown over the take come from the
+// take's own marks (footage/take.events.json, read below); the evidence numbers appear only in graphic scenes, and
+// each one names the file it came from (evidence/ is in the repo root; none of these names is drawn on screen).
+import { DEMO } from './kit/demo';
 import { withVoice, type SceneSpec } from './kit/timing';
 import voiceTiming from './voice-timing.json';
-
-export const clips = clipsJson as unknown as Record<'sentence' | 'violation' | 'pump' | 'checks' | 'second', ClipData>;
 
 export const product = {
   name: 'rulesmith',
@@ -21,56 +18,98 @@ export const product = {
   event: 'QNX Global Hackathon 2026',
 };
 
-/** Required on-screen text, word for word from docs/voiceover-script.md "What must be on screen". */
+/** Required on-screen text (doc 15, sections 4 and 6). */
 export const captions = {
   target: 'QNX 8.0 in a QEMU/KVM virtual machine, not device hardware',
-  host: 'built on the host for QNX 8.0 · virtual machine, not device hardware',
-  illustration: 'illustration, not a reported case',
-  replay: 'saved reply replayed, no model call',
+  live: 'live model call',
+  replay: 'saved model reply',
 };
 
-// Scene times and words are copied from docs/voiceover-script.md. To re-time a scene, change its
-// start and end here (and the scenes after it); cues inside a scene follow the words automatically.
+/** Scenes that show the take (they have an entry in footage/EDL.json); the others are graphic scenes. */
+export const takeScenes = ['draft', 'approve', 'build', 'serve', 'pump', 'log'];
+
+// Scene times and words are copied from docs/voiceover-script.md. The times are the planned map (doc 15, section
+// 4.3); a recorded voice replaces them (npm run voice). Cues inside a scene follow the words.
 const baseScenes: SceneSpec[] = [
   {
     id: 'problem',
-    label: 'The problem',
+    label: 'The requirement',
     start: 0,
-    end: 26,
+    end: 13,
     narration:
-      "Consider one sentence from the requirements of an open infusion pump: a downstream occlusion alarm shall be triggered if the pressure exceeds ten psi. The sentence does not say how quickly the alarm must sound, and for a sleeping patient whose line has become kinked, that silence matters. Rulesmith turns such a sentence into a monitor that watches the pump on QNX.",
+      'This sentence comes from the requirements of an open infusion pump: a downstream occlusion alarm shall be triggered when the pressure exceeds ten psi. It does not say how quickly the alarm must sound.',
   },
   {
-    id: 'sentence',
-    label: 'From sentence to C',
-    start: 26,
-    end: 64,
+    id: 'draft',
+    label: 'Design time: the draft',
+    start: 13,
+    end: 33,
     narration:
-      "A model drafts a formal rule from the sentence, once, at design time, and records an assumption wherever the text is silent; here it chose an alarm latency of one second. Rulesmith then draws six timelines for an engineer to approve, three that should pass and three that should fail, including one where the alarm arrives a single step late. A plain generator without AI writes the C code, which needs 116 bytes of fixed state. This demonstration replays a saved model reply, so no model is called.",
+      'In the terminal, Rulesmith sends the same sentence to a model, once, at design time. The model drafts a formal rule with the stated limit of ten psi, and wherever the text is silent it writes an assumption down. Here it assumes that the alarm must follow within one second.',
   },
   {
-    id: 'onqnx',
-    label: 'Live on QNX',
-    start: 64,
-    end: 97,
+    id: 'approve',
+    label: 'Design time: the approval',
+    start: 33,
+    end: 51,
     narration:
-      "The generated monitor then runs on QNX 8.0 inside a resource manager, a server process that presents itself as a file, so each rule can be read from a path. A simulated pump blocks its line and never raises the alarm. About one second after the pressure crosses the limit, the verdict changes from satisfied to violated, a watcher is notified, and the system log records the broken rule. A second requirement, an overheating alarm, behaved the same way.",
+      'The engineer does not review the formula. Rulesmith runs six example timelines instead, three that must pass and three that must fail, including an alarm that arrives one step late. A mutation check then alters the formula in small ways, and twelve of thirteen changes are caught.',
   },
   {
-    id: 'specific',
-    label: 'What is specific to QNX',
-    start: 97,
+    id: 'build',
+    label: 'Design time: the C code',
+    start: 51,
+    end: 67,
+    narration:
+      'A plain generator with no AI writes the monitor in C, with one hundred and sixteen bytes of fixed state and no memory allocation. The QNX compiler builds it for QNX 8.0 with every warning treated as an error.',
+  },
+  {
+    id: 'serve',
+    label: 'On QNX: the monitor',
+    start: 67,
+    end: 85,
+    narration:
+      'On QNX, the monitor runs inside a resource manager, a server that appears as a file. It runs as an ordinary user at real-time priority thirty, each rule is a file, and a second shell reads the verdict twice a second.',
+  },
+  {
+    id: 'pump',
+    label: 'On QNX: the violation',
+    start: 85,
+    end: 107,
+    narration:
+      'A simulated pump now blocks its line and never raises the alarm. The ruler in the margin counts real time from the moment the fault begins. One second after the pressure crosses the limit, the verdict changes from satisfied to violated, the watcher is notified, and the second shell shows the violation.',
+  },
+  {
+    id: 'log',
+    label: 'On QNX: the record',
+    start: 107,
     end: 123,
     narration:
-      "QNX supplies most of this. The file comes from the path namespace, and timer pulses at real-time priority thirty drive the steps. The watcher is woken through ionotify, and slogger2, the QNX system logger, writes the entry. One finding changed the design: QNX timers fire on the clock tick, so the monitor steps by the clock and counts every late step.",
+      'The system log records the broken rule with its tick and the inputs that led to it. In a second run the alarm sounds in time, and the verdict stays satisfied. The process list confirms priority thirty and user one thousand.',
   },
   {
-    id: 'numbers',
-    label: 'The measured numbers',
+    id: 'qnx',
+    label: 'What QNX supplies',
     start: 123,
-    end: 174,
+    end: 139,
     narration:
-      "Three checks were made. Seventy thousand four hundred traces, more than seventy-six million ticks, were replayed through the monitor built on the host and the same code built for QNX, and the verdicts never differed. On an idle PC, a minute of one-millisecond steps included sixty-four late steps, about one in a thousand. The same gaps appear on the WSL2 host with no guest running, so they come from the machine beneath this QNX virtual machine, not from device hardware. Of twenty real pump sentences, fifteen drafts were usable, against three on a first attempt, which is why a person approves the timelines and no AI runs on the device. Rulesmith is open source, and every number comes from a recorded run.",
+      'QNX supplies most of this design: the path namespace for the file, timer pulses at priority thirty for each step, ionotify for the watcher, and slogger2 for the log. Timers fire on the clock tick, so the monitor steps by the clock and counts every late step.',
+  },
+  {
+    id: 'checks',
+    label: 'Three checks',
+    start: 139,
+    end: 159,
+    narration:
+      'Three checks were measured. Seventy thousand four hundred traces were replayed through the host and QNX builds, and no verdict differed. In one minute, sixty-four of sixty thousand steps were late, and the same gaps appear on the host alone. Of twenty real sentences, three drafts were usable at first and fifteen after the prompt was revised.',
+  },
+  {
+    id: 'close',
+    label: 'Open source',
+    start: 159,
+    end: 173,
+    narration:
+      'No AI runs on the device, and a person approves every rule before it is built. Rulesmith is open source under the Apache licence, at the address on screen.',
   },
 ];
 
@@ -84,41 +123,62 @@ export const scene = (id: string): SceneSpec => {
 };
 
 // ---- the requirement ---------------------------------------------------------------------------
-// evidence/demo-drafted-rule.txt: Open PCA Pump Requirements R7.2.0(5), word for word.
+// evidence/demo-drafted-rule.txt and video/take/demo.sh (requirement.txt): Open PCA Pump Requirements R7.2.0(5), word for word.
 export const requirement = {
   id: 'R7.2.0(5)',
   text: 'A downstream occlusion alarm shall be triggered if the pump senses a downstream (patient side) occlusion exceeding Pdo = 10 psi.',
 };
 
-// ---- numbers -----------------------------------------------------------------------------------
+// ---- numbers for the graphic scenes (evidence/) ---------------------------------------------------
 export const numbers = {
-  note: 'quiet-machine run of 2026-12-01 (one guest, idle PC)',
-  // evidence/demo-drafted-rule.txt: "monitor state 116 bytes", "6 of 6 example timelines", grep malloc count 0
-  rule: { stateBytes: 116, timelines: 6, mallocs: 0, latencyAssumedS: 1, source: 'evidence/demo-drafted-rule.txt' },
-  // evidence/demo-drafted-rule.txt: broken at tick 1947 (19.470 s), window ticks 1947..2047, SAT -> VIOL tick=2048, 10 ms ticks
-  violation: { brokenTick: 1947, reportedTick: 2048, tickMs: 10, source: 'evidence/demo-drafted-rule.txt' },
-  // evidence/pidin.txt: one thread, priority 30f, RECEIVE
-  monitor: { priority: 30, source: 'evidence/pidin.txt' },
-  // evidence/qnx-equivalence.txt (media/equivalence.csv): TOTAL: 70400 traces, 76654000 ticks, 308 monitors, 0 differ
-  equivalence: { traces: 70400, ticks: 76654000, monitors: 308, differ: 0, source: 'evidence/qnx-equivalence.txt' },
-  // evidence/timer-jitter-quiet.txt section 2: rulesmithd steps that ran a tick late, from the status line
-  lateSteps: [
-    { label: 'Idle guest', late: 64, steps: 60372 },
-    { label: 'Loaded guest', late: 5, steps: 60389 },
-  ],
+  // evidence/qnx-equivalence.txt: "TOTAL: 70400 traces, 76654000 ticks, 308 generated monitors ... 0 differ"
+  equivalence: { traces: 70400, ticks: 76654000, monitors: 308, differ: 0 },
+  // evidence/timer-jitter-quiet.txt section 2: "ticks=60372 overruns=64" (rulesmithd -p 30 -u 1000:1000, 1 ms rule)
+  late: { late: 64, steps: 60372 },
   // evidence/defects/timer_gaps_root_cause.txt: the same kind of late step on the WSL2 host with no guest running
-  // (host only, idle, 5 runs: late steps 41 of 300,000 ticks; gaps over 2 ms 26 of 300,000, worst 6.6 ms)
-  hostLate: { label: 'Host, no guest', late: 41, steps: 300000, source: 'evidence/defects/timer_gaps_root_cause.txt' },
+  hostLate: { late: 41, steps: 300000 },
   // evidence/translation-check.txt (3 of 20, translate.v1) and translation-check-v2.txt (15 of 20, translate.v2)
   translations: [
-    { label: 'First attempt', usable: 3, of: 20 },
-    { label: 'Second attempt', usable: 15, of: 20 },
+    { label: 'first prompt', usable: 3, of: 20 },
+    { label: 'revised prompt', usable: 15, of: 20 },
   ],
-  // clip 04: C tests built with qcc and run on the guest
-  tests: { runtime: 169, pumpsim: 4064, source: 'evidence/qnx-tests.txt' },
 };
 
-// ---- checks: a number must agree with the others that are derived from it ------------------------------
-if (numbers.violation.reportedTick - numbers.violation.brokenTick !== 101) throw new Error('101 ticks = 2048 - 1947');
+// ---- values read from the take (footage/take.events.json) ----------------------------------------
+// Every number in a margin note over the take is the text on screen at a mark (doc 15 rule 3).
+const markValue = (id: string): string | null => {
+  const m = DEMO.events?.events.find((e) => e.kind === 'mark' && e.id === id);
+  return m && m.kind === 'mark' && m.value ? m.value : null;
+};
+/** One check row of `rulesmith check`: its offset in rows from the first row, and whether it must pass. */
+export type CheckRow = { off: number; pass: boolean };
+const parseRows = (v: string | null): CheckRow[] =>
+  (v ?? '')
+    .split(',')
+    .filter(Boolean)
+    .map((p) => {
+      const [o, k] = p.split(':');
+      return { off: Number(o), pass: k === 'P' };
+    });
+export const takeFacts = {
+  /** "= 1s" on the draft's assumed limit line, as "1s". */
+  assumed: (markValue('assumed') ?? '').replace(/^=\s*/, ''),
+  /** "12 of 13" from the mutation line. */
+  mutate: markValue('mutate') ?? '',
+  /** "116 bytes" from the generated file's header line. */
+  state: markValue('state') ?? '',
+  /** The six check rows. */
+  six: parseRows(markValue('six')),
+  /** True when step 2 replayed the saved reply (no live model call): the take has no "ai-live" mark then. */
+  saved: !!DEMO.events && !DEMO.events.events.some((e) => e.kind === 'mark' && e.id === 'ai-live'),
+};
+
+// ---- checks: a number must agree with the others that are derived from it --------------------------------
 if (numbers.equivalence.differ !== 0) throw new Error('the equivalence run must show 0 differences');
 if (numbers.translations[0].usable >= numbers.translations[1].usable) throw new Error('the second attempt must be the better one');
+if (DEMO.events) {
+  if (takeFacts.six.length !== 6 || takeFacts.six.filter((r) => r.pass).length !== 3) throw new Error(`take mark "six" must list six rows, three that pass: ${markValue('six')}`);
+  if (!/^\d+ of \d+$/.test(takeFacts.mutate)) throw new Error(`take mark "mutate" has no "N of M" value: ${takeFacts.mutate}`);
+  if (!/^\d+ bytes$/.test(takeFacts.state)) throw new Error(`take mark "state" has no "N bytes" value: ${takeFacts.state}`);
+  if (!takeFacts.assumed) throw new Error('take mark "assumed" has no value');
+}

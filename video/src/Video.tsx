@@ -1,31 +1,36 @@
-// The whole video: one Sequence per scene from data.ts, a persistent header and timeline rule, and either the
+// The whole film: one Sequence per scene from data.ts, the thin timeline rule under the content, and either the
 // recorded voiceover (when video/voiceover.mp3 exists) or burned-in captions (when it does not).
+// Graphic scenes carry the full header (name, scene, "running on QNX 8.0"); scenes on the take give the stage the
+// whole top of the frame and carry a compact QNX badge at the top of the right margin instead.
 // Scenes change with a page-turn (14 frames).
 import React from 'react';
 import { Audio, Sequence, staticFile, useCurrentFrame } from 'remotion';
-import { product, scenes } from './data';
+import { product, scenes, takeScenes } from './data';
 import { LayoutAudit } from './kit/Audit';
-import { color, easeOut, FPS, motion } from './kit/theme';
+import { MARGIN, SLOT } from './kit/demo';
+import { color, easeOut, font, FPS, motion, tw, type } from './kit/theme';
 import { sceneFrames, sceneFrom } from './kit/timing';
-import { Backdrop, Captions, hasVoiceover, Header, SceneRule } from './kit/UI';
-import { S1Problem } from './scenes/S1Problem';
-import { S2Sentence } from './scenes/S2Sentence';
-import { S3OnQnx } from './scenes/S3OnQnx';
-import { S4Specific } from './scenes/S4Specific';
-import { S5Numbers } from './scenes/S5Numbers';
+import { Backdrop, Captions, hasVoiceover, Header, QnxLogo, SceneRule } from './kit/UI';
+import { Checks, Close, Problem, Qnx } from './scenes/graphics';
+import { Approve, Build, Draft, Log, Pump, Serve } from './scenes/takes';
 
 const pictures: Record<string, React.FC> = {
-  problem: S1Problem,
-  sentence: S2Sentence,
-  onqnx: S3OnQnx,
-  specific: S4Specific,
-  numbers: S5Numbers,
+  problem: Problem,
+  draft: Draft,
+  approve: Approve,
+  build: Build,
+  serve: Serve,
+  pump: Pump,
+  log: Log,
+  qnx: Qnx,
+  checks: Checks,
+  close: Close,
 };
 
 export const totalFrames = Math.round(scenes[scenes.length - 1].end * FPS);
 
 /**
- * Page-turn: the new scene fades up over the old one (which sinks 8 px as it goes); the first scene is simply there at frame 0.
+ * Page-turn: the new scene comes up over the old one (which sinks 8 px as it goes); the first scene is simply there at frame 0.
  * The scene wrapper is opaque paper, so the old page is covered as the new one comes in.
  */
 const PageTurn: React.FC<{ first: boolean; own: number; children: React.ReactNode }> = ({ first, own, children }) => {
@@ -40,30 +45,46 @@ const PageTurn: React.FC<{ first: boolean; own: number; children: React.ReactNod
   );
 };
 
+/** On the take: the QNX logo and "8.0 guest" at the top of the right margin, ink on paper. */
+const MarginBadge: React.FC<{ opacity: number }> = ({ opacity }) => (
+  <div data-audit="chrome" style={{ position: 'absolute', left: MARGIN.x, top: SLOT.badge, width: MARGIN.w, height: 92, boxSizing: 'border-box', padding: '0 16px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 4, borderLeft: `4px solid ${color.ink}`, fontFamily: font.sans, fontSize: type.small, fontWeight: 600, lineHeight: '34px', color: color.ink, whiteSpace: 'nowrap', opacity }}>
+    <QnxLogo height={26} />
+    <span>8.0 guest</span>
+  </div>
+);
+
 export type VideoProps = { captions: 'auto' | 'on' | 'off'; audit?: boolean };
 
 export const Video: React.FC<VideoProps> = ({ captions, audit }) => {
   const frame = useCurrentFrame();
   const current = scenes.find((s) => frame >= sceneFrom(s) && frame < sceneFrom(s) + sceneFrames(s)) ?? scenes[scenes.length - 1];
   const showCaptions = captions === 'on' || (captions === 'auto' && !hasVoiceover);
+  const i = scenes.indexOf(current);
+  const onTake = takeScenes.includes(current.id);
+  const prevTake = i > 0 && takeScenes.includes(scenes[i - 1].id);
+  const enter = i === 0 ? 1 : tw(frame, sceneFrom(current), motion.wipe);
+  // The header comes and goes with the graphic pages; the first page (the sentence) and the close carry none.
+  const headerA = onTake || current.id === 'problem' || current.id === 'close' ? 0 : prevTake ? enter : 1;
+  const badgeA = onTake ? (prevTake ? 1 : enter) : 0;
   return (
     <Backdrop>
       <div id="rulesmith-root" style={{ position: 'absolute', inset: 0 }}>
-        {scenes.map((s, i) => {
+        {scenes.map((s, n) => {
           const C = pictures[s.id];
           if (!C) throw new Error(`no picture for scene "${s.id}"`);
-          const last = i === scenes.length - 1;
-          // The scene before a wipe keeps playing underneath it for the length of the wipe.
+          const last = n === scenes.length - 1;
+          // The scene before a page-turn keeps playing underneath it for the length of the turn.
           const dur = sceneFrames(s) + (last ? 0 : motion.wipe);
           return (
             <Sequence key={s.id} from={sceneFrom(s)} durationInFrames={dur} name={s.id}>
-              <PageTurn first={i === 0} own={sceneFrames(s)}>
+              <PageTurn first={n === 0} own={sceneFrames(s)}>
                 <C />
               </PageTurn>
             </Sequence>
           );
         })}
-        <Header product={product.name} label={current.label} target={product.target} />
+        {headerA > 0 ? <Header product={product.name} label={current.label} target={product.target} opacity={headerA} /> : null}
+        {badgeA > 0 ? <MarginBadge opacity={badgeA} /> : null}
         <SceneRule marks={scenes.map(sceneFrom).slice(1)} total={totalFrames} />
         {showCaptions ? <Captions scenes={scenes} /> : null}
         {audit ? <LayoutAudit rootId="rulesmith-root" /> : null}
