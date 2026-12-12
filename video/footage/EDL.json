@@ -1,0 +1,46 @@
+{
+  "scenes": {
+    "draft": [
+      { "from": "sentence-type", "to": "ai-type", "kind": "action" },
+      { "from": "ai-type", "to": "ai-done", "kind": "wait" },
+      { "from": "ai-done", "to": "ai-done+5", "kind": "action" }
+    ],
+    "approve": [
+      { "from": "ai-done+5", "to": "emit-type", "kind": "action" }
+    ],
+    "build": [
+      { "from": "emit-type", "to": "emit", "kind": "wait" },
+      { "from": "emit", "to": "emit+1.5", "kind": "action" },
+      { "from": "emit+1.5", "to": "state", "kind": "wait" },
+      { "from": "state", "to": "state+3.3", "kind": "action" },
+      { "from": "state+3.3", "to": "zero", "kind": "wait" },
+      { "from": "zero", "to": "zero+2.8", "kind": "action" },
+      { "from": "zero+2.8", "to": "qcc", "kind": "wait" },
+      { "from": "qcc", "to": "qcc+4.3", "kind": "action" }
+    ],
+    "serve": [
+      { "from": "daemon-type", "to": "daemon", "kind": "wait" },
+      { "from": "daemon", "to": "serving+1.5", "kind": "action" },
+      { "from": "serving+1.5", "to": "files", "kind": "wait" },
+      { "from": "files", "to": "files+2.6", "kind": "action" },
+      { "from": "files+2.6", "to": "status", "kind": "wait" },
+      { "from": "status", "to": "status+3.2", "kind": "action" },
+      { "from": "status+3.2", "to": "live", "kind": "wait" },
+      { "from": "live", "to": "live+4", "kind": "action" }
+    ],
+    "pump": [
+      { "from": "pump-type", "to": "fault-start", "kind": "action" },
+      { "from": "fault-start", "to": "viol", "kind": "action", "fixed": true, "freeze": 0.333 },
+      { "from": "viol", "to": "viol+3", "kind": "action" },
+      { "from": "viol+3", "to": "pump-done", "kind": "wait" }
+    ],
+    "log": [
+      { "from": "slog-type", "to": "slog", "kind": "wait" },
+      { "from": "slog", "to": "slog+3.4", "kind": "action" },
+      { "from": "slog+3.4", "to": "healthy-done", "kind": "wait" },
+      { "from": "healthy-done", "to": "healthy-done+3.2", "kind": "action" },
+      { "from": "healthy-done+3.2", "to": "prio", "kind": "wait" },
+      { "from": "prio", "to": "users+3.8", "kind": "action" }
+    ]
+  }
+}

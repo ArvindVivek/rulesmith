@@ -19,6 +19,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # ---------- look (doc 15 section 4.2 and video/src/kit/theme.ts) ----------
 TAKE_FONT="IBM Plex Mono"
 TAKE_FONT_SIZE=31           # 113 x 31 cells of 25 x 50 px on the 2880 x 1620 display (one row is the status line)
+TAKE_SCALE_HEIGHT=0.9       # the installed Plex Mono makes a 55 px row at 1.0; 0.9 gives the 50 px row the layout uses
 TAKE_BG="#161f33"
 TAKE_FG="#eef1f6"
 TAKE_CURSOR="#5fc9c2"
@@ -114,7 +115,7 @@ take_pause 1.0
 
 # ---- 1. A: the requirement ----
 take_mark sentence-type
-take_type "$A" "cat requirement.txt"
+take_type "$A" "fold -s -w 56 requirement.txt"
 take_wait_for "$A" 'Pdo = 10 psi' 10
 take_mark sentence --block "$A" '^A downstream occlusion' 'Pdo = 10 psi'
 take_pause 3.0
@@ -140,9 +141,10 @@ take_mark assumed --line "$A" '^limit .*[(]assumed[)]' --value "$A" '^limit .*[(
 read -r fr fn < <(rows_between "$A" '^formula' '^assumption 1') || take_die "no formula block on screen"
 take_mark formula --box $(take_cellbox "$A" 0 "$fr" "$(tm display -p -t "$A" '#{pane_width}')" "$fn")
 take_mark checks --line "$A" '^checks'
-# The names the draft chose, read from the rule file (the first real signal is the pressure, the first bool the alarm).
-read -r RULE PRES ALARM < <(node -e 'const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); const s = r.signals; console.log(r.name, s.find((x) => x.type === "real").name, s.find((x) => x.type === "bool").name)' "$TAKE_WORK/rule.json") || take_die "cannot read rule.json"
-take_log "rule $RULE, pressure $PRES, alarm $ALARM"
+# The names the draft chose and its stated limit, read from the rule file (the first real signal is the pressure, the first bool the alarm).
+read -r RULE PRES ALARM LIMIT < <(node -e 'const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); const s = r.signals; console.log(r.name, s.find((x) => x.type === "real").name, s.find((x) => x.type === "bool").name, parseFloat(r.params.find((x) => x.source === "stated").value))' "$TAKE_WORK/rule.json") || take_die "cannot read rule.json"
+[ "$LIMIT" = 10 ] || take_die "the draft's stated limit is $LIMIT, not 10"
+take_log "rule $RULE, pressure $PRES, alarm $ALARM, limit $LIMIT"
 take_pause 8.0
 [ "$STOP_AFTER" -le 2 ] && { take_record_stop; exit 0; }
 
@@ -194,9 +196,10 @@ take_pause 2.5
 
 # ---- 5. B: the monitor as a resource manager (hero) ----
 take_mark daemon-type
-take_type "$B" "./rulesmithd-demo -p 30 -u 1000:1000 &"
+take_type "$B" "./rulesmithd-demo -p 30 -u 1000:1000 & sleep 1"
 take_mark daemon
 take_wait_for "$B" 'rulesmithd: serving' 10
+wait_idle "$B" 'qnx#' 10
 take_mark serving --line "$B" 'rulesmithd: serving'
 take_pause 2.0
 take_type "$B" "ls -l /dev/rulesmith"
@@ -216,8 +219,9 @@ take_pause 6.0
 
 # ---- 6. B: the simulated pump; the alarm never sounds (hero) ----
 take_mark watch-type
-take_type "$B" "./rswatch /dev/rulesmith/$RULE &"
+take_type "$B" "./rswatch /dev/rulesmith/$RULE & sleep 1"
 take_wait_for "$B" '^verdict=SAT$' 10
+wait_idle "$B" 'qnx#' 10
 take_mark watch --line "$B" '^verdict=SAT$'
 take_pause 1.5
 take_mark pump-type
@@ -240,13 +244,15 @@ take_pause 2.0
 
 # ---- 7. B: the system log, a pump whose alarm sounds in time, the priority ----
 take_mark slog-type
-take_type "$B" "slog2info -b rulesmithd | grep broken | cut -c61-200"
+take_type "$B" "slog2info -b rulesmithd | grep broken | cut -c81- | cut -d' ' -f1-15"
 take_wait_for "$B" "rule $RULE broken at tick" 10
-take_mark slog --line "$B" "rule $RULE broken at tick"
+wait_idle "$B" 'qnx#' 10
+read -r sr sn < <(rows_between "$B" '^rule [a-z_]+ broken at tick' '^qnx#') || take_die "no log line on screen"
+take_mark slog --box $(take_cellbox "$B" 0 "$sr" "$(tm display -p -t "$B" '#{pane_width}')" "$sn")
 take_pause 4.0
 NV=$(count_in "$B" 'SAT -> VIOL')
 take_mark healthy-type
-take_type "$B" "./pumpsim --rule $RULE --pressure $PRES --alarm $ALARM --fault occlusion --at 2s --for 4s"
+take_type "$B" "./pumpsim --rule $RULE --pressure $PRES --alarm $ALARM --fault occlusion --at 2s --for 4s --limit $LIMIT --hold 0s"
 take_mark healthy-start
 take_wait_for "$B" 'fault occlusion starts at' 15
 take_mark healthy-fault --line "$B" 'fault occlusion starts at'
@@ -258,14 +264,12 @@ take_pause 2.5
 take_type "$B" "clear"
 take_pause 0.5
 take_mark prio-type
-take_type "$B" "pidin -p rulesmithd-demo"
+# One row of the process list: name, priority, user and group (the full pidin table is wider than the pane).
+take_type "$B" 'pidin -p rulesmithd-demo -F "%N %p %U %V"'
 wait_idle "$B" 'qnx#' 10
-take_mark prio --match "$B" ' 30f ' '30f'
-take_pause 3.0
-take_type "$B" "pidin -p rulesmithd-demo users | cut -c1-46"
-wait_idle "$B" 'qnx#' 10
-take_mark users --line "$B" ' 1000 '
-take_pause 3.0
+take_mark prio --match "$B" '^rulesmithd-demo +30f ' '30f'
+take_mark users --line "$B" '^rulesmithd-demo +30f +1000 +1000 *$'
+take_pause 6.0
 
 take_record_stop
 # Off camera: end the guest shells of B and C (and the loop in C), the watcher and the monitor.

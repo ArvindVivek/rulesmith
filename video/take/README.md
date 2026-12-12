@@ -69,13 +69,33 @@ bare files.
 
 ## Deviations from doc 15 section 4.2
 
-- **Grid 113 x 31, not 110 x 34.** IBM Plex Mono's line height is 1.3 em, taller than the font doc 15 assumed.
-  Plex Mono 31 px gives 113 x 31 cells of 25 x 50 px (xterm's `scaleHeight` made no difference at this size),
-  one row of which is the status line. So pane A has 30 rows, and B and C are 50 columns wide (doc 15: 47) with
-  16 and 12 rows (doc 15: 18 and 15). Every line the film steps to is in the top rows of its pane.
-- **Step 10 is two typed lines.** `./rswatch /dev/rulesmith/<rule> &` first, then `./pumpsim ...`. Joined, the
-  line wraps over five rows of a 50-column pane; split, the watcher's `verdict=SAT` is on screen before the pump
-  starts, which is the state the narration describes.
+- **Grid 113 x 31, not 110 x 34.** IBM Plex Mono's line height is 1.3 em, taller than the font doc 15 assumed:
+  at 31 px the installed font gives a 55 px row. `TAKE_SCALE_HEIGHT=0.9` (xterm's `scaleHeight`) brings it to
+  the 50 px row the layout uses, measured on the take, so the grid is 113 x 31 cells of 25 x 50 px, one row of
+  which is the status line. Pane A has 30 rows, and B and C are 50 columns wide (doc 15: 47) with 16 and 12
+  rows (doc 15: 18 and 15). Every line the film steps to is in the top rows of its pane.
+- **Step 1 is `fold -s -w 56 requirement.txt`, not `cat`.** `cat` wraps at the pane edge, in the middle of a
+  word and between `Pdo = 10` and `psi`. Folded at word breaks the sentence takes three rows (doc 15: two) and
+  the stated limit reads as one piece.
+- **Background commands end in `& sleep 1`.** `./rulesmithd-demo ... &` and `./rswatch ... &` print their first
+  line a moment after the shell has drawn its next prompt, so that line landed after `qnx#` and the next
+  command was typed in the middle of it. With `sleep 1` the output comes first and the prompt after it.
+- **Step 10 is two typed lines.** `./rswatch /dev/rulesmith/<rule> & sleep 1` first, then `./pumpsim ...`.
+  Joined, the line wraps over five rows of a 50-column pane; split, the watcher's `verdict=SAT` is on screen
+  before the pump starts, which is the state the narration describes.
+- **The log line is cut to its message.** `slog2info -b rulesmithd | grep broken | cut -c81- | cut -d' '
+  -f1-15`: the first 80 columns are the time stamp, buffer and ids, and the full message (all recent inputs)
+  wraps past the pane's 16 rows. What stays is the rule, the tick, the time, the window and the first inputs.
+- **Step 12 runs the pump with `--limit 10 --hold 0s`.** `pumpsim` models the pump behind the repo's own
+  `occlusion_alarm` rule: its alarm rings once the pressure has been above 15 for 2 s, plus 200 ms. The drafted
+  rule has a 10 psi limit, no hold and a 1 s deadline, so that pump is late for it by design: the first
+  rehearsal of step 12 reported `SAT -> VIOL`. `pumpsim` now takes the pump's alarm limit and hold
+  (`--limit`, `--hold`; defaults 15 and 2 s, so every earlier run is unchanged), and step 12 sets them to the
+  drafted rule's 10 psi (read from `rule.json`) and no hold. The alarm then rings 200 ms after the crossing and
+  stays on while the pressure is high (`test_limit_and_hold` in `tests/c/test_pumpsim.c`), and the verdict
+  stays `SAT`.
+- **Step 13 is one `pidin` line.** `pidin -p rulesmithd-demo -F "%N %p %U %V"` prints the name, priority, user
+  and group in 45 columns; the default `pidin` table and its `users` view are wider than the pane and wrap.
 - **`slay -f rswatch` is not typed.** The watcher keeps running through step 12 (it reports nothing because the
   healthy run never breaks the rule) and is stopped off camera after recording.
 
@@ -87,7 +107,14 @@ isolated keys and finds the frame where each lands, then prints frame time minus
 
 ## The committed take
 
-TAKE_RECORD_NOTE
+Recorded 2026-12-11 on the QNX 8.0 guest (QEMU/KVM, 4 vCPUs, 2304 MB), on the first full attempt, after three
+rehearsals that stopped after step 2 (`TAKE_STOP_AFTER=2`): 210.1 s, 6303 frames, 53 MB at CRF 16. Step 2 made
+one live model call; it took 23.6 s (`ai-start` 15.10 s to `ai-done` 38.67 s into the take), and the draft
+assumed that the alarm must follow within `1s`. The three rehearsals took 23.1, 22.4 and 23.9 s and assumed
+`1s`, `500ms` and `1s`; each produced six timelines that ran as expected. Four live calls in all. The mutation
+check caught 12 of 13 changes. In step 10 the verdict went from SAT to VIOL at tick 4856, 1.07 s after the
+fault began (`fault-start` 153.15 s, `viol` 154.22 s); in step 12 it stayed SAT. The guest ran commit
+`3576d36` (the pump's `--limit` and `--hold`).
 
 ## take.events.json
 
