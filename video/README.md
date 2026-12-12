@@ -186,6 +186,18 @@ The paragraphs and what each shows: `../docs/video-script.md`.
   forward in take time.
 - **Speed badge.** Any stretch faster than 1.05x carries a badge with its rate (doc 15 requires one above
   1.15x; the kit is stricter).
+- **One pane per shot.** Every camera shot frames one terminal pane (`pane-a`, `pane-b`, `pane-bc`): pane A
+  shots are centred on the pane at 1.8x, so lines start at column 0 and the pane fills the stage; outside the
+  framed pane the take is masked in its own background colour (a band under a third of the view is covered, a
+  wider one dimmed), so no sliver of a neighbouring pane or of the tmux status line shows. A text row cut by the
+  top or bottom edge of the view is covered too, so the stage shows whole rows only. The 2 px seam under each pane is
+  covered as well: the font's descenders reach 1 to 2 px below a 50 px cell, and the terminal never redraws the
+  row under a pane's last row, so ink from scrolled lines stays there (measured at y 1574 and 924). Mark boxes are drawn
+  trimmed to the ink of their rows (rows are 50 px, measured on the take, with no drift down the screen), so an
+  outline or sweep never touches the row above.
+- **No false values on the way in.** Numbers on the graphic paragraphs appear at their final value; the bars in
+  paragraph 9 appear at full length. The only number that changes is the timer, which shows the real elapsed
+  take time at every frame.
 - **Margin notes.** Five words at most (the build stops otherwise); placed by mark and joined to their line; the
   rule drops when later output scrolls the line away (`lineUntil`), so it never points at the wrong row.
 - **Numbers from the take.** `src/data.ts` reads `1s`, `12 of 13` and `116 bytes` from the marks and stops the

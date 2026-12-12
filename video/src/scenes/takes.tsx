@@ -21,11 +21,11 @@ function useMarkY(id: string, edge: 'top' | 'bottom'): number | null {
 export const Draft: React.FC = () => (
   <DemoTake scene="draft">
     <Camera
-      start={{ at: 0, box: 'sentence', s: 1.6 }}
+      start={{ at: 0, box: 'sentence', s: 1.8 }}
       shots={[
-        { at: 'ai-type', box: 'ai-start', s: 1.6 },
+        { at: 'ai-type', box: 'ai-start', s: 1.8 },
         { at: 'assumed', box: 'assumed', s: 1.8 },
-        { at: 'formula+0.2', box: 'formula', s: 1.6 },
+        { at: 'formula+0.2', box: 'formula', s: 1.8 },
       ]}
     />
     <TakeChip at="sentence-type" dur={4.5} text={captions.target} />
@@ -79,7 +79,7 @@ const LateNote: React.FC = () => {
 };
 export const Approve: React.FC = () => (
   <DemoTake scene="approve">
-    <Camera start={{ at: 0, box: 'six', s: 1.6 }} shots={[{ at: 'six', box: 'six', s: 1.6 }, { at: 'mutate-type', box: 'mutate', s: 1.6 }]} />
+    <Camera start={{ at: 0, box: 'six', s: 1.8 }} shots={[{ at: 'six', box: 'six', s: 1.8 }, { at: 'mutate-type', box: 'mutate', s: 1.8 }]} />
     <SixLines rows={takeFacts.six} from="six" to="mutate-type" />
     <LateNote />
     <MarginNote at="mutate+0.2" line="mutate" text={`${takeFacts.mutate} changes caught`} hold={3.5} />
@@ -89,7 +89,7 @@ export const Approve: React.FC = () => (
 // ---------- P4: the C code ----------
 export const Build: React.FC = () => (
   <DemoTake scene="build">
-    <Camera start={{ at: 0, box: 'emit', s: 1.6 }} shots={[{ at: 'state', box: 'state', s: 1.8 }, { at: 'zero', box: 'zero', s: 1.6 }, { at: 'qcc-type', box: 'qcc', s: 1.6 }]} />
+    <Camera start={{ at: 0, box: 'emit', s: 1.8 }} shots={[{ at: 'state', box: 'state', s: 1.8 }, { at: 'zero', box: 'zero', s: 1.8 }, { at: 'qcc-type', box: 'qcc', s: 1.8 }]} />
     <MarginNote at="state+0.2" line="state" text={`${takeFacts.state}, fixed`} hold={3} />
     <MarginNote at="zero+0.2" line="zero" text="no allocation" hold={2.6} />
     <SpeedBadge />
@@ -118,7 +118,7 @@ export const Serve: React.FC = () => (
 /** The ruler: real time from the fault to the violation, 1.0x footage; the violated line is swept red. */
 export const Pump: React.FC = () => (
   <DemoTake scene="pump">
-    <Camera start={{ at: 0, box: 'pane-bc', s: 1.5 }} shots={[{ at: 'fault-start', box: 'fault-start', s: 1.5, dx: 0 }]} />
+    <Camera start={{ at: 0, box: 'pane-bc', s: 1.5 }} shots={[{ at: 'fault-start', box: 'fault-start', s: 1.5, pane: 'pane-bc' }]} />
     <LatencyTimer from="fault-start" to="viol" label="since the fault" ruler={1} hide="viol+2.5" />
     <Sweep at="viol" box="viol" tone={color.fail} hold={2.5} />
     <SpeedBadge />

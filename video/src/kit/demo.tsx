@@ -35,7 +35,7 @@ const stepOn = (t: number, start: number, end: number) => {
 const stepGrow = (t: number, start: number, steps = 4) => clamp(Math.floor(((t - start) * FPS) / motion.step + 1) / steps, 0, 1);
 
 type Rect = { x: number; y: number; w: number; h: number };
-type Cam = { cx: number; cy: number; s: number };
+type Cam = { cx: number; cy: number; s: number; crop?: Rect };
 type Box = [number, number, number, number];
 
 // ---------- layout (doc 15 section 4.2) ----------
@@ -65,8 +65,12 @@ export function sceneOf(pieces: Piece[], t: number): number | null {
  * A shot: from take time or mark `at`, frame `box` (a mark id whose box is used, or take pixels; default the
  * box of the `at` mark) at scale `s` (default: the box fills about 90 % of the stage width, at most 1.8), or the
  * whole take with `full`. Each shot holds until the next one.
+ * A shot frames one terminal pane: `pane` (a pane mark), else the pane mark the box names, else the smallest pane
+ * mark (`pane-*`) that holds the box's centre. When the pane fits in the view, the view is centred on it, so its
+ * lines start at column 0; otherwise the view starts at its left edge and the tail of long lines is cropped.
+ * Outside the pane the take is masked (see `paneMask`), so no sliver of a neighbouring pane shows.
  */
-export type Shot = { at: number | string; box?: string | Box; s?: number; full?: boolean; dx?: number };
+export type Shot = { at: number | string; box?: string | Box; s?: number; full?: boolean; dx?: number; pane?: string };
 export type CameraProps = { shots?: Shot[]; start?: Shot };
 /** Renders nothing itself: <DemoTake> reads its props (keep it a direct child). */
 export const Camera: React.FC<CameraProps> = () => null;
@@ -80,15 +84,41 @@ function clampCam(c: Cam, tw: number, th: number): Cam {
   const s = Math.max(1, c.s);
   const hw = tw / (2 * s);
   const hh = th / (2 * s);
-  return { s, cx: clamp(c.cx, hw, tw - hw), cy: clamp(c.cy, hh, th - hh) };
+  return { ...c, s, cx: clamp(c.cx, hw, tw - hw), cy: clamp(c.cy, hh, th - hh) };
 }
+/** The pane a shot frames (see Shot). */
+function shotPane(sh: Shot, box: Box, ev: TakeEvents): Box | undefined {
+  if (sh.pane) return markBox(ev, sh.pane);
+  if (typeof sh.box === 'string' && sh.box.startsWith('pane-')) return markBox(ev, sh.box);
+  const cx = box[0] + box[2] / 2;
+  const cy = box[1] + box[3] / 2;
+  let best: Box | undefined;
+  for (const e of ev.events) {
+    if (e.kind !== 'mark' || !e.id.startsWith('pane-') || !e.box) continue;
+    const b = e.box as Box;
+    if (cx >= b[0] && cx <= b[0] + b[2] && cy >= b[1] && cy <= b[1] + b[3] && (!best || b[2] * b[3] < best[2] * best[3])) best = b;
+  }
+  return best;
+}
+/** The take area a pane keeps visible: its cells and its title row above them (the border line), not the divider. */
+const PANE_TITLE = 50; // one terminal row (video/take/lib.sh: 50 px rows)
+const paneCrop = (p: Box): Rect => ({ x: p[0] - 5, y: p[1] - PANE_TITLE, w: p[2] + 10, h: p[3] + PANE_TITLE });
 function shotCam(sh: Shot, ev: TakeEvents): Cam {
   const full: Cam = { cx: ev.width / 2, cy: ev.height / 2, s: 1 };
   if (sh.full) return full;
   const box = typeof sh.box === 'string' ? markBox(ev, sh.box) : sh.box ?? (typeof sh.at === 'string' ? markBox(ev, sh.at) : undefined);
   if (!box) return { ...full, s: sh.s ?? 1 };
   const s = sh.s ?? clamp(Math.min((0.9 * ev.width) / box[2], (0.8 * ev.height) / box[3]), 1, 1.8);
-  return clampCam({ cx: box[0] + box[2] / 2 + (sh.dx ?? 0), cy: box[1] + box[3] / 2, s }, ev.width, ev.height);
+  const pane = shotPane(sh, box, ev);
+  const hw = ev.width / (2 * s);
+  let cx = box[0] + box[2] / 2;
+  if (pane) {
+    const c = paneCrop(pane);
+    // Fits: centre on the pane. Wider than the view: start at its left edge, and move right only as far as the box needs.
+    cx = c.w <= 2 * hw ? c.x + c.w / 2 : Math.max(c.x + hw, Math.min(box[0] + box[2] + 25 - hw, c.x + c.w - hw));
+  }
+  const cam = clampCam({ cx: cx + (sh.dx ?? 0), cy: box[1] + box[3] / 2, s }, ev.width, ev.height);
+  return pane ? { ...cam, crop: paneCrop(pane) } : cam;
 }
 type Key = { at: number; cam: Cam };
 function cameraKeys(props: CameraProps | null, pieces: Piece[], ev: TakeEvents): Key[] {
@@ -108,7 +138,69 @@ function camAt(keys: Key[], t: number): Cam {
   const b = keys[k].cam;
   // Where the previous move had got to when this one started (moves are short, so this is nearly always `a`).
   const p = stepGrow(t, keys[k].at);
-  return { cx: a.cx + (b.cx - a.cx) * p, cy: a.cy + (b.cy - a.cy) * p, s: a.s * Math.pow(b.s / a.s, p) };
+  // While the camera moves between panes both stay visible; the new pane's crop applies once it has arrived.
+  const crop = p >= 1 ? b.crop : a.crop && b.crop ? unionRect(a.crop, b.crop) : undefined;
+  return { cx: a.cx + (b.cx - a.cx) * p, cy: a.cy + (b.cy - a.cy) * p, s: a.s * Math.pow(b.s / a.s, p), crop };
+}
+function unionRect(a: Rect, b: Rect): Rect {
+  const x = Math.min(a.x, b.x);
+  const y = Math.min(a.y, b.y);
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+}
+
+// ---------- the pane mask ----------
+/** The take's terminal background, measured on the take (the mask matches it, so a masked area reads as empty terminal). */
+const TAKE_BG = 'rgb(20, 30, 50)';
+/**
+ * Bands of the view outside the framed pane, in take px: a band narrower than a third of the view is a sliver
+ * and is covered; a wider one is a neighbouring pane in view and is dimmed, so it reads as context.
+ */
+function paneMask(cam: Cam, tw: number, th: number): { r: Rect; o: number }[] {
+  const c = cam.crop;
+  if (!c) return [];
+  const vw = tw / cam.s;
+  const vh = th / cam.s;
+  const v: Rect = { x: cam.cx - vw / 2, y: cam.cy - vh / 2, w: vw, h: vh };
+  const pad = 40;
+  const x0 = v.x - pad, x1 = v.x + v.w + pad, y0 = v.y - pad, y1 = v.y + v.h + pad;
+  const op = (inView: number, of: number) => (inView < of / 3 ? 1 : 0.8);
+  const bands: { r: Rect; o: number }[] = [];
+  const cl = Math.max(c.x, x0), cr = Math.min(c.x + c.w, x1);
+  if (c.x > x0) bands.push({ r: { x: x0, y: y0, w: c.x - x0, h: y1 - y0 }, o: op(c.x - v.x, v.w) });
+  if (c.x + c.w < x1) bands.push({ r: { x: c.x + c.w, y: y0, w: x1 - c.x - c.w, h: y1 - y0 }, o: op(v.x + v.w - c.x - c.w, v.w) });
+  if (c.y > y0) bands.push({ r: { x: cl, y: y0, w: cr - cl, h: c.y - y0 }, o: op(c.y - v.y, v.h) });
+  if (c.y + c.h < y1) bands.push({ r: { x: cl, y: c.y + c.h, w: cr - cl, h: y1 - c.y - c.h }, o: op(v.y + v.h - c.y - c.h, v.h) });
+  // A text row cut by the top or bottom edge of the view is covered, so the stage shows whole rows only.
+  const ct = Math.max(c.y, y0), cb = Math.min(c.y + c.h, y1);
+  const topIn = v.y - ROW_GRID;
+  const topOff = ((topIn % ROW_PITCH) + ROW_PITCH) % ROW_PITCH; // how far the view's top edge is into a row
+  if (v.y > c.y && topOff > ROW_EDGE_OK) bands.push({ r: { x: cl, y: ct, w: cr - cl, h: v.y - topOff + ROW_PITCH + ROW_SPILL - ct }, o: 1 });
+  const vb = v.y + v.h;
+  const botIn = ((vb - ROW_GRID) % ROW_PITCH + ROW_PITCH) % ROW_PITCH; // how much of the bottom row is in view
+  if (vb < c.y + c.h && botIn > 0 && botIn < ROW_PITCH - 3) bands.push({ r: { x: cl, y: vb - botIn, w: cr - cl, h: cb - (vb - botIn) }, o: 1 });
+  return bands;
+}
+
+/**
+ * The take's text grid, measured on the take: rows are 50 px from y 24 (every pane's rows sit on it), glyph ink
+ * from +10 to +49. A view edge at most ROW_EDGE_OK px into a row cuts no ink.
+ */
+const ROW_GRID = 24;
+const ROW_PITCH = 50;
+const ROW_EDGE_OK = 8;
+/** Descender ink spills up to 2 px into the next row; masks at a row boundary reach this far past it (the video is scaled, so 2 px blur into 3). */
+const ROW_SPILL = 3;
+
+/**
+ * Seams under each pane: the font's descenders reach 1 to 2 px below a 50 px cell, and the terminal never redraws
+ * the row under a pane's last row (the unused strip under pane A, the title row under pane B), so ink from lines
+ * that have since scrolled stays there. Measured on the take at y 1574-1575 under pane A and 924-925 under pane B.
+ */
+function paneSeams(ev: TakeEvents): Rect[] {
+  return ['pane-a', 'pane-b', 'pane-c'].flatMap((id) => {
+    const b = markBox(ev, id);
+    return b ? [{ x: b[0], y: b[1] + b[3] - ROW_SPILL / 2, w: b[2], h: ROW_SPILL * 2 }] : [];
+  });
 }
 
 // ---------- context ----------
@@ -185,6 +277,12 @@ export const DemoTake: React.FC<{ scene?: string; fit?: Fit; children?: React.Re
                 {still(last.takeTo)}
               </Sequence>
             ) : null}
+            {paneSeams(ev).map((r, i) => (
+              <div key={`s${i}`} style={{ position: 'absolute', left: r.x * px, top: r.y * px, width: r.w * px, height: r.h * px, background: TAKE_BG }} />
+            ))}
+            {paneMask(cam, ev.width, ev.height).map((m, i) => (
+              <div key={`m${i}`} style={{ position: 'absolute', left: m.r.x * px, top: m.r.y * px, width: m.r.w * px, height: m.r.h * px, background: TAKE_BG, opacity: m.o }} />
+            ))}
           </div>
         </div>
         {children}
@@ -200,11 +298,22 @@ const OnStage: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
-/** Screen rect of a mark box (or take-pixel box) at the current camera. */
+/**
+ * A mark box trimmed to the ink of its rows. A box is whole terminal rows (50 px); a row's glyphs sit in its lower
+ * 40 px (measured on the take: ink from 10 px below the row top to its bottom), so a box is drawn from 6 px into
+ * its first row to 2 px past its last: its top edge never touches the descenders of the row above.
+ */
+const ROW_INK_TOP = 6;
+const ROW_INK_BOTTOM = 2;
+/** Take px from a trimmed box's bottom (row top + 52) up to its margin-note underline (row top + 44). */
+const UNDERLINE_RISE = 8;
+const trimRows = (b: Box): Box => [b[0], b[1] + ROW_INK_TOP, b[2], b[3] - ROW_INK_TOP + ROW_INK_BOTTOM];
+/** Screen rect of a mark box (or take-pixel box) at the current camera, trimmed to its rows' ink. */
 function useScreenBox(box: string | Box | undefined, fallbackMark?: string): Rect | null {
   const { events, toScreen, px } = useTake();
-  const b = typeof box === 'string' ? markBox(events, box) : box ?? (fallbackMark ? markBox(events, fallbackMark) : undefined);
-  if (!b) return null;
+  const raw = typeof box === 'string' ? markBox(events, box) : box ?? (fallbackMark ? markBox(events, fallbackMark) : undefined);
+  if (!raw) return null;
+  const b = trimRows(raw);
   const [x, y] = toScreen(b[0], b[1]);
   return { x, y, w: b[2] * px, h: b[3] * px };
 }
@@ -217,7 +326,7 @@ const marginCard: React.CSSProperties = { position: 'absolute', left: MARGIN.x, 
  * underlines the boxed text and runs out to the margin. Shown from `at` for `hold` seconds (at least 1.8).
  */
 export const MarginNote: React.FC<{ at: number | string; text: string; line?: string | Box; lineUntil?: string; hold?: number; tone?: string; y?: number }> = ({ at, text, line, lineUntil, hold = 3, tone = color.accent, y }) => {
-  const { sceneTime } = useTake();
+  const { sceneTime, px } = useTake();
   const s = useAt(at);
   // A mark's box is where its line was printed; once later output scrolls the pane (the mark `lineUntil`), the rule is dropped.
   const until = useAt(lineUntil ?? at);
@@ -227,7 +336,8 @@ export const MarginNote: React.FC<{ at: number | string; text: string; line?: st
   const words = text.split(/\s+/).length;
   if (words > 5) throw new Error(`margin note "${text}" has ${words} words; five at most`);
   const noteH = 72; // up to two lines of 36 px
-  const lineY = b ? b.y + b.h + 3 : null;
+  // The underline sits just under the text's baseline (take row: ink from +10 to +49, baseline at about +38), well clear of the next row's ink.
+  const lineY = b ? b.y + b.h - UNDERLINE_RISE * px : null;
   const top = clamp(y ?? (lineY !== null ? lineY - noteH / 2 : SLOT.notesTop), SLOT.notesTop - 40, NOTES_BOTTOM - noteH);
   const g = stepGrow(sceneTime, s);
   // The rule is drawn only while its line is on the stage: a box the camera has moved off (left, right, above or below) gets the note alone.
@@ -301,7 +411,7 @@ export const Outline: React.FC<{ at: number | string; box?: string | Box; tone?:
   if (s === null || !b || !stepOn(sceneTime, s, s + hold)) return null;
   return (
     <OnStage>
-      <div style={{ position: 'absolute', left: b.x - 8, top: b.y - 6, width: b.w + 16, height: b.h + 12, border: `3px solid ${tone}`, borderRadius: 6, boxSizing: 'border-box' }} />
+      <div style={{ position: 'absolute', left: b.x - 8, top: b.y - 3, width: b.w + 16, height: b.h + 6, border: `3px solid ${tone}`, borderRadius: 6, boxSizing: 'border-box' }} />
     </OnStage>
   );
 };
@@ -315,8 +425,8 @@ export const Sweep: React.FC<{ at: number | string; box?: string | Box; tone?: s
   const g = stepGrow(sceneTime, s);
   return (
     <OnStage>
-      <div style={{ position: 'absolute', left: b.x - 8, top: b.y - 4, width: (b.w + 16) * g, height: b.h + 8, background: tone, opacity: 0.28, borderRadius: 4 }} />
-      <div style={{ position: 'absolute', left: b.x - 8, top: b.y - 4, width: b.w + 16, height: b.h + 8, border: `3px solid ${tone}`, borderRadius: 4, boxSizing: 'border-box', opacity: g >= 1 ? 1 : 0 }} />
+      <div style={{ position: 'absolute', left: b.x - 8, top: b.y - 3, width: (b.w + 16) * g, height: b.h + 6, background: tone, opacity: 0.28, borderRadius: 4 }} />
+      <div style={{ position: 'absolute', left: b.x - 8, top: b.y - 3, width: b.w + 16, height: b.h + 6, border: `3px solid ${tone}`, borderRadius: 4, boxSizing: 'border-box', opacity: g >= 1 ? 1 : 0 }} />
     </OnStage>
   );
 };

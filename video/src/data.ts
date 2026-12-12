@@ -109,7 +109,7 @@ const baseScenes: SceneSpec[] = [
     start: 159,
     end: 173,
     narration:
-      'No AI runs on the device, and a person approves every rule before it is built. Rulesmith is open source under the Apache licence, at the address on screen.',
+      'No AI runs on the device, and a person approves every rule before it is built. Rulesmith is open source under the Apache license, at the address on screen.',
   },
 ];
 

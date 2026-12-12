@@ -76,7 +76,7 @@ recording to each scene, and checks the length: see `video/README.md`, "Record a
 ### 10. The close (graphic)
 
 > No AI runs on the device, and a person approves every rule before it is built. Rulesmith is open source
-> under the Apache licence, at the address on screen.
+> under the Apache license, at the address on screen.
 
 If a read runs long, shorten paragraph 6 first ("The ruler in the margin counts real time from the moment the
 fault begins." can go: the ruler is on screen), then the last sentence of paragraph 7.

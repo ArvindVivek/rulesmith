@@ -55,7 +55,7 @@ export const StatCard: React.FC<{
 
 export type BarRow = { label: string; sub?: string; value: number; decimals?: number; suffix?: string; tone?: string; tag?: string; /** Shown instead of the counting value, e.g. "2 of 10". */ text?: string };
 
-export const BarChart: React.FC<{ rows: BarRow[]; max: number; width: number; labelW: number; start: number; stagger?: number; rowH?: number; starts?: number[]; valueW?: number; compact?: boolean }> = ({ rows, max, width, labelW, start, stagger = 14, rowH = 112, starts, valueW = 340, compact }) => {
+export const BarChart: React.FC<{ rows: BarRow[]; max: number; width: number; labelW: number; start: number; stagger?: number; rowH?: number; starts?: number[]; valueW?: number; compact?: boolean; /** Bars at full length from their first frame (no growth through values the data never had). */ instant?: boolean }> = ({ rows, max, width, labelW, start, stagger = 14, rowH = 112, starts, valueW = 340, compact, instant }) => {
   const frame = useCurrentFrame();
   const barMax = width - labelW - valueW;
   return (
@@ -63,7 +63,7 @@ export const BarChart: React.FC<{ rows: BarRow[]; max: number; width: number; la
       {rows.map((r, i) => {
         const s = starts ? starts[i] : start + i * stagger;
         const a = tw(frame, s, 14);
-        const g = tw(frame, s + 4, 30);
+        const g = instant ? 1 : tw(frame, s + 4, 30);
         const tone = r.tone ?? color.accent;
         return (
           <div key={i} style={{ display: 'flex', alignItems: 'center', height: rowH, opacity: a }}>

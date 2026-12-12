@@ -202,6 +202,7 @@ export const Checks: React.FC = () => {
             rowH={170}
             start={B3 + 6}
             starts={[B3 + 6, B3 + 6]}
+            instant
             rows={numbers.translations.map((t, i) => ({ label: t.label, value: t.usable, tone: i === 0 ? color.muted : color.accent, text: `${t.usable} of ${t.of}` }))}
           />
         </div>
@@ -243,7 +244,7 @@ export const Close: React.FC = () => {
   );
 };
 
-/** The end card: name, tagline, repo, licence and category, the QNX logo, "every number comes from a real run". */
+/** The end card: name, tagline, repo, license and category, the QNX logo, "every number comes from a real run". */
 export const EndCard: React.FC<{ start: number }> = ({ start }) => {
   const frame = useCurrentFrame();
   if (frame < start) return null;
