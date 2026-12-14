@@ -188,13 +188,11 @@ Rulesmith's runtime is a QNX 8.0 program, `rulesmithd`, built with qcc from QNX 
   QNX-built monitors match host-built ones at every one of 76,654,000 ticks (`evidence/qnx-equivalence.txt`). The
   drafted Open PCA rule end to end is in `evidence/demo-drafted-rule.txt`.
 
-In the demo video: scene 5 (approx. 1:07) shows `rulesmithd` started on the guest at priority 30 as user 1000
-and the rule as a file, with a second shell reading it twice a second; scene 6 (approx. 1:25) shows the verdict
-flipping from SAT to VIOL about one second after the fault begins, with the watcher notified; scene 7 (approx.
-1:47) shows the slogger2 line and `pidin`; scene 8 (approx. 2:03) walks through what QNX supplies (path namespace,
-timer pulse, ionotify, slogger2) and the clock-tick finding; scene 9 (approx. 2:19) gives the host-against-QNX and
-timer numbers. The scene numbers are the paragraphs of `docs/voiceover-script.md`; the times are from the planned
-scene map in `video/src/data.ts` and shift slightly with the final voice. Paragraphs 2 to 7 are one continuous screen
+In the demo video: scene 5 (1:03) shows `rulesmithd` started on the guest at priority 30 as user 1000
+and the rule as a file, with a second shell reading it twice a second; scene 6 (1:18) shows the verdict
+flipping from SAT to VIOL about one second after the fault begins, with the watcher notified; scene 7 (1:39) shows the slogger2 line and `pidin`; scene 8 (1:55) walks through what QNX supplies (path namespace,
+timer pulse, ionotify, slogger2) and the clock-tick finding; scene 9 (2:12) gives the host-against-QNX and
+timer numbers. The scene numbers are the paragraphs of `docs/voiceover-script.md`; the times are scene starts in the final video. Paragraphs 2 to 7 are one continuous screen
 recording on the build host and the guest (`video/footage/`); paragraphs 1 and 8 to 10 are drawn graphics.
 
 **Upstream project URL**
