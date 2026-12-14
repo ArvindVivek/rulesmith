@@ -3,10 +3,10 @@
     "draft": [
       { "from": "sentence-type+0.16", "to": "ai-type", "kind": "action" },
       { "from": "ai-type", "to": "ai-done", "kind": "wait" },
-      { "from": "ai-done", "to": "ai-done+8.9", "kind": "action" }
+      { "from": "ai-done", "to": "ai-done+7.5", "kind": "action" }
     ],
     "approve": [
-      { "from": "ai-done+8.9", "to": "emit", "kind": "action" }
+      { "from": "ai-done+7.5", "to": "emit", "kind": "action" }
     ],
     "build": [
       { "from": "emit", "to": "emit+1.5", "kind": "action" },
