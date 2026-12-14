@@ -7,7 +7,7 @@ timer rerun (Status, "Still to do").
 
 **Status 2026-12-11: the film is rebuilt on a real take.** `video/footage/take.mp4` is one continuous
 recording of Rulesmith from the sentence to the monitor on the QNX 8.0 guest (210.1 s, one live model call),
-and the film "The margin" (`docs/video-script.md`, 2:54.0 with the placeholder voice, 60.5 % on the take) is
+and the film "The margin" (`docs/video-script.md`, 2:54.0 with the placeholder voice, 60.5 % on the take; 2026-12-14: final film with the recorded voice, 2:48.5, 60.8 % on the take) is
 built from it. For the take, `pumpsim` gained `--limit` and `--hold`, so its alarm model matches the drafted
 rule (10 psi, no hold); C tests 169/169 and 4074/4074 on the host and the guest. The Mac steps are unchanged:
 record `video/voiceover.mp3`, `npm run voice`, `npm run render` (`video/README.md`).

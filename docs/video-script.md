@@ -27,8 +27,8 @@ The film is built by `video/` (Remotion); nothing is edited by hand.
 - **Framing:** each shot frames one pane at 1.8x; the host pane is shown whole from column 0, the device pane is
   centred on the stage, and the rest of the take is masked, so no part of a neighbouring pane is cut through on screen.
 
-Times below are with the placeholder voice (`npm run voice -- --say`); the recorded voice moves them, and
-every picture cue follows its words.
+Times below were measured on the placeholder voice (`npm run voice -- --say`); the final film, built on macOS on
+2026-12-14 with the recorded voice, runs 2:48.5. Every picture cue follows its words.
 
 ## Paragraphs
 
@@ -45,7 +45,8 @@ every picture cue follows its words.
 | 9 Three checks | 2:16 | graphic | Three page turns: 70,400 traces, 76,654,000 ticks, 0 verdicts differ between the host and QNX builds; 64 late steps of 60,372 in one minute, with the same gaps on the host alone, beside the virtual-machine line; usable drafts from 20 real sentences, 3 with the first prompt and 15 with the revised one, always shown together. |
 | 10 Close | 2:40-2:54 | graphic | The sentence returns with its teal limit and orange gap above one stepped timeline whose late alarm is red; page turn to the end card: rulesmith, the tagline, the repo, Apache-2.0, Robotics & Medical, QNX Global Hackathon 2026, the QNX logo. |
 
-Take share: paragraphs 2 to 7 are 105.3 s of 174.0 s, 60.5 % (doc 15: 60 to 71 %).
+Take share: paragraphs 2 to 7 were 105.3 s of 174.0 s, 60.5 %, on the placeholder voice. In the final film with the
+recorded voice the take is 102.5 s of 2:48.5, 60.8 % (doc 15: 60 to 71 %).
 
 ## Rules the build keeps
 
@@ -68,7 +69,7 @@ Take share: paragraphs 2 to 7 are 105.3 s of 174.0 s, 60.5 % (doc 15: 60 to 71 %
 ## Narration and picture
 
 Every value the narration names is on screen, readable at 48 px rows, and boxed or noted when the word is
-spoken (checked with a still at each such word on the placeholder voice). The EDL is cut to make that true:
+spoken (checked with a still at each such word, first on the placeholder voice, then on the recorded voice). The EDL is cut to make that true:
 the draft starts on the first keystroke and ends 8.9 s after the call, so the reply (with `pdo = 10`) lands before "ten psi" and the check rows are up before "six"; the pump scene starts part-way
 through the pump command so the ruler appears as the narration introduces it, the fault begins as the
 sentence ends, and `SAT -> VIOL` arrives as "One second after" is spoken. In paragraph 6 the second shell is
