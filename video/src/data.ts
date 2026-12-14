@@ -45,7 +45,7 @@ const baseScenes: SceneSpec[] = [
     start: 13,
     end: 33,
     narration:
-      'Rulesmith sends the same sentence to a model once, at design time. The model drafts a formal rule with the stated limit of ten psi, and wherever the text is silent it writes an assumption down. Here it assumes that the alarm must follow within one second.',
+      'Rulesmith sends the same sentence to a model once, at design time. The model drafts a formal rule with a stated limit of ten psi, and wherever the text is silent it writes an assumption down. Here it assumes that the alarm must follow within one second.',
   },
   {
     id: 'approve',
@@ -85,7 +85,7 @@ const baseScenes: SceneSpec[] = [
     start: 107,
     end: 123,
     narration:
-      'The system log records the broken rule with its tick and the inputs that led to it. In a second run the alarm sounds in time, and the verdict stays satisfied. The process list confirms that the monitor runs at priority thirty as user one thousand.',
+      'The system log records the broken rule with its tick and the inputs that led to it. In the second run the alarm sounds in time, and the verdict stays satisfied. The process list confirms that the monitor runs at priority thirty as user one thousand.',
   },
   {
     id: 'qnx',
@@ -101,7 +101,7 @@ const baseScenes: SceneSpec[] = [
     start: 139,
     end: 159,
     narration:
-      'Seventy thousand four hundred traces were replayed through the host and QNX builds, and no verdict differed. In one minute on the QNX virtual machine, sixty-four of about sixty thousand steps were late, and the same gaps appear on the host alone. Of twenty real sentences, three drafts were usable at first, fifteen after a revised prompt.',
+      'Seventy thousand four hundred traces were replayed through the host and QNX builds, and no verdict differed. In one minute on the QNX virtual machine, sixty-four of about sixty thousand steps were late, and the same gaps appear on the host alone. Of twenty real sentences, three drafts were usable at first and fifteen after a revised prompt.',
   },
   {
     id: 'close',

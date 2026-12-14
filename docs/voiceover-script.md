@@ -27,7 +27,7 @@ recording to each scene, and checks the length: see `video/README.md`, "Record a
 
 ### 2. The draft (recording)
 
-> Rulesmith sends the same sentence to a model once, at design time. The model drafts a formal rule with the
+> Rulesmith sends the same sentence to a model once, at design time. The model drafts a formal rule with a
 > stated limit of ten psi, and wherever the text is silent it writes an assumption down. Here it assumes that
 > the alarm must follow within one second.
 
@@ -56,7 +56,7 @@ recording to each scene, and checks the length: see `video/README.md`, "Record a
 
 ### 7. The record (recording)
 
-> The system log records the broken rule with its tick and the inputs that led to it. In a second run the
+> The system log records the broken rule with its tick and the inputs that led to it. In the second run the
 > alarm sounds in time, and the verdict stays satisfied. The process list confirms that the monitor runs at
 > priority thirty as user one thousand.
 
@@ -70,7 +70,7 @@ recording to each scene, and checks the length: see `video/README.md`, "Record a
 
 > Seventy thousand four hundred traces were replayed through the host and QNX builds, and no verdict differed.
 > In one minute on the QNX virtual machine, sixty-four of about sixty thousand steps were late, and the same
-> gaps appear on the host alone. Of twenty real sentences, three drafts were usable at first, fifteen after a
+> gaps appear on the host alone. Of twenty real sentences, three drafts were usable at first and fifteen after a
 > revised prompt.
 
 ### 10. The close (graphic)

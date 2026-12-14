@@ -1,1 +1,2452 @@
-{}
+{
+ "mode": "recording",
+ "fps": 30,
+ "tempo": 1,
+ "totalSeconds": 168.533,
+ "scenes": {
+  "problem": {
+   "start": 0,
+   "end": 12.833333333333334,
+   "narration": "This sentence comes from the requirements of an open infusion pump: a downstream occlusion alarm shall be triggered when the pressure exceeds ten psi. It does not say how quickly the alarm must sound.",
+   "lead": 0.7,
+   "take": 11.57,
+   "rec": {
+    "from": 0.72,
+    "to": 12.29
+   },
+   "words": [
+    [
+     0.76,
+     0.92
+    ],
+    [
+     0.92,
+     1.36
+    ],
+    [
+     1.36,
+     1.63
+    ],
+    [
+     1.63,
+     1.85
+    ],
+    [
+     1.85,
+     2.01
+    ],
+    [
+     2.01,
+     2.75
+    ],
+    [
+     2.75,
+     2.97
+    ],
+    [
+     2.97,
+     3.3
+    ],
+    [
+     3.3,
+     3.64
+    ],
+    [
+     3.64,
+     4.1
+    ],
+    [
+     4.1,
+     4.375
+    ],
+    [
+     4.98,
+     5.145
+    ],
+    [
+     5.145,
+     5.56
+    ],
+    [
+     5.56,
+     6.07
+    ],
+    [
+     6.07,
+     6.4
+    ],
+    [
+     6.4,
+     6.63
+    ],
+    [
+     6.63,
+     6.74
+    ],
+    [
+     6.74,
+     7.28
+    ],
+    [
+     7.28,
+     7.61
+    ],
+    [
+     7.61,
+     7.86
+    ],
+    [
+     7.86,
+     8.52
+    ],
+    [
+     8.52,
+     8.909
+    ],
+    [
+     8.909,
+     9.169
+    ],
+    [
+     9.169,
+     9.428
+    ],
+    [
+     9.919,
+     9.97
+    ],
+    [
+     9.97,
+     10.2
+    ],
+    [
+     10.2,
+     10.41
+    ],
+    [
+     10.41,
+     10.53
+    ],
+    [
+     10.53,
+     10.7
+    ],
+    [
+     10.7,
+     11.1
+    ],
+    [
+     11.1,
+     11.32
+    ],
+    [
+     11.32,
+     11.55
+    ],
+    [
+     11.55,
+     11.8
+    ],
+    [
+     11.8,
+     12.15
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "This sentence comes from the requirements of an open infusion pump: a downstream occlusion alarm shall be triggered when the pressure exceeds ten psi.",
+     "start": 0.76,
+     "end": 9.428,
+     "w0": 0,
+     "w1": 24
+    },
+    {
+     "text": "It does not say how quickly the alarm must sound.",
+     "start": 9.919,
+     "end": 12.15,
+     "w0": 24,
+     "w1": 34
+    }
+   ],
+   "cues": [
+    {
+     "start": 0.7666666666666667,
+     "end": 4.966666666666667,
+     "lines": [
+      "This sentence comes from the",
+      "requirements of an open infusion pump:"
+     ]
+    },
+    {
+     "start": 4.966666666666667,
+     "end": 6.733333333333333,
+     "lines": [
+      "a downstream occlusion alarm shall be"
+     ]
+    },
+    {
+     "start": 6.733333333333333,
+     "end": 9.933333333333334,
+     "lines": [
+      "triggered when the",
+      "pressure exceeds ten psi."
+     ]
+    },
+    {
+     "start": 9.933333333333334,
+     "end": 12.466666666666667,
+     "lines": [
+      "It does not say how quickly",
+      "the alarm must sound."
+     ]
+    }
+   ]
+  },
+  "draft": {
+   "start": 12.833333333333334,
+   "end": 29.066666666666666,
+   "narration": "Rulesmith sends the same sentence to a model once, at design time. The model drafts a formal rule with a stated limit of ten psi, and wherever the text is silent it writes an assumption down. Here it assumes that the alarm must follow within one second.",
+   "lead": 0.35,
+   "take": 15.34,
+   "rec": {
+    "from": 14.33,
+    "to": 29.67
+   },
+   "words": [
+    [
+     0.41,
+     0.94
+    ],
+    [
+     0.94,
+     1.29
+    ],
+    [
+     1.29,
+     1.47
+    ],
+    [
+     1.47,
+     1.74
+    ],
+    [
+     1.74,
+     2.26
+    ],
+    [
+     2.26,
+     2.39
+    ],
+    [
+     2.39,
+     2.45
+    ],
+    [
+     2.45,
+     2.78
+    ],
+    [
+     2.78,
+     3.048
+    ],
+    [
+     3.193,
+     3.39
+    ],
+    [
+     3.39,
+     3.8
+    ],
+    [
+     3.8,
+     4.055
+    ],
+    [
+     4.611,
+     4.744
+    ],
+    [
+     4.744,
+     4.91
+    ],
+    [
+     4.91,
+     5.32
+    ],
+    [
+     5.32,
+     5.39
+    ],
+    [
+     5.39,
+     5.79
+    ],
+    [
+     5.79,
+     6.34
+    ],
+    [
+     6.34,
+     6.58
+    ],
+    [
+     6.58,
+     6.76
+    ],
+    [
+     6.76,
+     7.16
+    ],
+    [
+     7.16,
+     7.6
+    ],
+    [
+     7.6,
+     7.894
+    ],
+    [
+     7.894,
+     8.23
+    ],
+    [
+     8.23,
+     8.465
+    ],
+    [
+     8.924,
+     9.064
+    ],
+    [
+     9.064,
+     9.29
+    ],
+    [
+     9.29,
+     9.49
+    ],
+    [
+     9.49,
+     9.92
+    ],
+    [
+     9.92,
+     10.087
+    ],
+    [
+     10.087,
+     10.35
+    ],
+    [
+     10.35,
+     10.54
+    ],
+    [
+     10.54,
+     10.91
+    ],
+    [
+     10.91,
+     11.17
+    ],
+    [
+     11.17,
+     11.77
+    ],
+    [
+     11.77,
+     12.073
+    ],
+    [
+     12.545,
+     12.71
+    ],
+    [
+     12.71,
+     12.75
+    ],
+    [
+     12.75,
+     13.25
+    ],
+    [
+     13.25,
+     13.45
+    ],
+    [
+     13.45,
+     13.65
+    ],
+    [
+     13.65,
+     13.98
+    ],
+    [
+     13.98,
+     14.41
+    ],
+    [
+     14.41,
+     14.65
+    ],
+    [
+     14.65,
+     15.05
+    ],
+    [
+     15.05,
+     15.24
+    ],
+    [
+     15.24,
+     15.57
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "Rulesmith sends the same sentence to a model once, at design time.",
+     "start": 0.41,
+     "end": 4.055,
+     "w0": 0,
+     "w1": 12
+    },
+    {
+     "text": "The model drafts a formal rule with a stated limit of ten psi, and wherever the text is silent it writes an assumption down.",
+     "start": 4.611,
+     "end": 12.073,
+     "w0": 12,
+     "w1": 36
+    },
+    {
+     "text": "Here it assumes that the alarm must follow within one second.",
+     "start": 12.545,
+     "end": 15.57,
+     "w0": 36,
+     "w1": 47
+    }
+   ],
+   "cues": [
+    {
+     "start": 13.233333333333333,
+     "end": 17.433333333333334,
+     "lines": [
+      "Rulesmith sends the same sentence",
+      "to a model once, at design time."
+     ]
+    },
+    {
+     "start": 17.433333333333334,
+     "end": 21.766666666666666,
+     "lines": [
+      "The model drafts a formal rule",
+      "with a stated limit of ten psi,"
+     ]
+    },
+    {
+     "start": 21.766666666666666,
+     "end": 25.366666666666667,
+     "lines": [
+      "and wherever the text is silent",
+      "it writes an assumption down."
+     ]
+    },
+    {
+     "start": 25.366666666666667,
+     "end": 28.7,
+     "lines": [
+      "Here it assumes that the alarm",
+      "must follow within one second."
+     ]
+    }
+   ]
+  },
+  "approve": {
+   "start": 29.066666666666666,
+   "end": 48.233333333333334,
+   "narration": "The engineer does not review the formula. Rulesmith runs six example timelines instead, three that must pass and three that must fail, including an alarm that arrives one step late. A mutation check then alters the formula in small ways, and twelve of thirteen changes are caught by the timelines.",
+   "lead": 0.35,
+   "take": 18.27,
+   "rec": {
+    "from": 31.71,
+    "to": 49.98
+   },
+   "words": [
+    [
+     0.41,
+     0.52
+    ],
+    [
+     0.52,
+     0.99
+    ],
+    [
+     0.99,
+     1.22
+    ],
+    [
+     1.22,
+     1.39
+    ],
+    [
+     1.39,
+     1.83
+    ],
+    [
+     1.83,
+     1.91
+    ],
+    [
+     1.91,
+     2.428
+    ],
+    [
+     2.837,
+     3.47
+    ],
+    [
+     3.47,
+     3.74
+    ],
+    [
+     3.74,
+     3.95
+    ],
+    [
+     3.95,
+     4.43
+    ],
+    [
+     4.43,
+     5.3
+    ],
+    [
+     5.3,
+     5.708
+    ],
+    [
+     6.112,
+     6.35
+    ],
+    [
+     6.35,
+     6.59
+    ],
+    [
+     6.59,
+     6.83
+    ],
+    [
+     6.83,
+     7.07
+    ],
+    [
+     7.07,
+     7.25
+    ],
+    [
+     7.25,
+     7.55
+    ],
+    [
+     7.55,
+     7.81
+    ],
+    [
+     7.81,
+     8.54
+    ],
+    [
+     8.54,
+     8.618
+    ],
+    [
+     8.86,
+     9.51
+    ],
+    [
+     9.51,
+     9.66
+    ],
+    [
+     9.66,
+     10.04
+    ],
+    [
+     10.04,
+     10.34
+    ],
+    [
+     10.34,
+     10.8
+    ],
+    [
+     10.8,
+     10.95
+    ],
+    [
+     10.95,
+     11.118
+    ],
+    [
+     11.118,
+     11.287
+    ],
+    [
+     11.992,
+     12.172
+    ],
+    [
+     12.172,
+     12.56
+    ],
+    [
+     12.56,
+     12.89
+    ],
+    [
+     12.89,
+     13.15
+    ],
+    [
+     13.15,
+     13.54
+    ],
+    [
+     13.54,
+     13.72
+    ],
+    [
+     13.72,
+     14.46
+    ],
+    [
+     14.46,
+     14.748
+    ],
+    [
+     14.748,
+     15.16
+    ],
+    [
+     15.16,
+     15.316
+    ],
+    [
+     15.76,
+     15.954
+    ],
+    [
+     15.954,
+     16.22
+    ],
+    [
+     16.22,
+     16.378
+    ],
+    [
+     16.378,
+     16.67
+    ],
+    [
+     16.67,
+     17.06
+    ],
+    [
+     17.06,
+     17.24
+    ],
+    [
+     17.24,
+     17.57
+    ],
+    [
+     17.57,
+     17.69
+    ],
+    [
+     17.69,
+     18.2
+    ],
+    [
+     18.2,
+     18.5
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "The engineer does not review the formula.",
+     "start": 0.41,
+     "end": 2.428,
+     "w0": 0,
+     "w1": 7
+    },
+    {
+     "text": "Rulesmith runs six example timelines instead, three that must pass and three that must fail, including an alarm that arrives one step late.",
+     "start": 2.837,
+     "end": 11.287,
+     "w0": 7,
+     "w1": 30
+    },
+    {
+     "text": "A mutation check then alters the formula in small ways, and twelve of thirteen changes are caught by the timelines.",
+     "start": 11.992,
+     "end": 18.5,
+     "w0": 30,
+     "w1": 50
+    }
+   ],
+   "cues": [
+    {
+     "start": 29.466666666666665,
+     "end": 31.9,
+     "lines": [
+      "The engineer does not review the formula."
+     ]
+    },
+    {
+     "start": 31.9,
+     "end": 36.333333333333336,
+     "lines": [
+      "Rulesmith runs six example timelines",
+      "instead, three that must pass and"
+     ]
+    },
+    {
+     "start": 36.333333333333336,
+     "end": 40.666666666666664,
+     "lines": [
+      "three that must fail, including an",
+      "alarm that arrives one step late."
+     ]
+    },
+    {
+     "start": 41.06666666666667,
+     "end": 44.833333333333336,
+     "lines": [
+      "A mutation check then alters",
+      "the formula in small ways,"
+     ]
+    },
+    {
+     "start": 44.833333333333336,
+     "end": 47.86666666666667,
+     "lines": [
+      "and twelve of thirteen changes",
+      "are caught by the timelines."
+     ]
+    }
+   ]
+  },
+  "build": {
+   "start": 48.233333333333334,
+   "end": 63.266666666666666,
+   "narration": "A plain generator with no AI writes the monitor in C, with one hundred and sixteen bytes of fixed state and no memory allocation. The QNX compiler builds it for QNX 8.0 with every warning treated as an error.",
+   "lead": 0.35,
+   "take": 14.13,
+   "rec": {
+    "from": 52.31,
+    "to": 66.44
+   },
+   "words": [
+    [
+     0.41,
+     0.579
+    ],
+    [
+     0.579,
+     0.86
+    ],
+    [
+     0.86,
+     1.64
+    ],
+    [
+     1.64,
+     1.98
+    ],
+    [
+     1.98,
+     2.15
+    ],
+    [
+     2.15,
+     2.45
+    ],
+    [
+     2.45,
+     2.81
+    ],
+    [
+     2.81,
+     2.9
+    ],
+    [
+     2.9,
+     3.23
+    ],
+    [
+     3.23,
+     3.54
+    ],
+    [
+     3.54,
+     3.822
+    ],
+    [
+     4.173,
+     4.455
+    ],
+    [
+     4.455,
+     4.706
+    ],
+    [
+     4.706,
+     5.083
+    ],
+    [
+     5.083,
+     5.334
+    ],
+    [
+     5.334,
+     5.71
+    ],
+    [
+     5.71,
+     6.17
+    ],
+    [
+     6.17,
+     6.24
+    ],
+    [
+     6.24,
+     6.67
+    ],
+    [
+     6.67,
+     7.09
+    ],
+    [
+     7.09,
+     7.19
+    ],
+    [
+     7.19,
+     7.31
+    ],
+    [
+     7.31,
+     7.71
+    ],
+    [
+     7.71,
+     8.391
+    ],
+    [
+     9.034,
+     9.168
+    ],
+    [
+     9.168,
+     9.302
+    ],
+    [
+     9.302,
+     9.52
+    ],
+    [
+     9.52,
+     10
+    ],
+    [
+     10,
+     10.23
+    ],
+    [
+     10.23,
+     10.41
+    ],
+    [
+     10.41,
+     10.65
+    ],
+    [
+     10.65,
+     11.53
+    ],
+    [
+     11.53,
+     11.85
+    ],
+    [
+     11.85,
+     12.426
+    ],
+    [
+     12.426,
+     12.83
+    ],
+    [
+     12.83,
+     13.4
+    ],
+    [
+     13.4,
+     13.56
+    ],
+    [
+     13.56,
+     13.72
+    ],
+    [
+     13.72,
+     14.36
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "A plain generator with no AI writes the monitor in C, with one hundred and sixteen bytes of fixed state and no memory allocation.",
+     "start": 0.41,
+     "end": 8.391,
+     "w0": 0,
+     "w1": 24
+    },
+    {
+     "text": "The QNX compiler builds it for QNX 8.0 with every warning treated as an error.",
+     "start": 9.034,
+     "end": 14.36,
+     "w0": 24,
+     "w1": 39
+    }
+   ],
+   "cues": [
+    {
+     "start": 48.63333333333333,
+     "end": 52.4,
+     "lines": [
+      "A plain generator with no",
+      "AI writes the monitor in C,"
+     ]
+    },
+    {
+     "start": 52.4,
+     "end": 57.266666666666666,
+     "lines": [
+      "with one hundred and sixteen bytes of",
+      "fixed state and no memory allocation."
+     ]
+    },
+    {
+     "start": 57.266666666666666,
+     "end": 62.9,
+     "lines": [
+      "The QNX compiler builds it for QNX 8.0",
+      "with every warning treated as an error."
+     ]
+    }
+   ]
+  },
+  "serve": {
+   "start": 63.266666666666666,
+   "end": 78.7,
+   "narration": "On QNX, the monitor runs inside a resource manager, a server that appears as a file. It runs as an ordinary user at real-time priority thirty, each rule is a file, and a second shell reads the verdict from that file twice a second.",
+   "lead": 0.35,
+   "take": 14.52,
+   "rec": {
+    "from": 68.54,
+    "to": 83.06
+   },
+   "words": [
+    [
+     0.41,
+     0.5
+    ],
+    [
+     0.5,
+     0.86
+    ],
+    [
+     0.86,
+     1.24
+    ],
+    [
+     1.24,
+     1.63
+    ],
+    [
+     1.63,
+     1.93
+    ],
+    [
+     1.93,
+     2.47
+    ],
+    [
+     2.47,
+     2.609
+    ],
+    [
+     2.609,
+     2.91
+    ],
+    [
+     2.91,
+     3.466
+    ],
+    [
+     3.613,
+     3.95
+    ],
+    [
+     3.95,
+     4.19
+    ],
+    [
+     4.19,
+     4.43
+    ],
+    [
+     4.43,
+     4.84
+    ],
+    [
+     4.84,
+     4.99
+    ],
+    [
+     4.99,
+     5.191
+    ],
+    [
+     5.191,
+     5.492
+    ],
+    [
+     5.941,
+     6.05
+    ],
+    [
+     6.05,
+     6.156
+    ],
+    [
+     6.156,
+     6.238
+    ],
+    [
+     6.238,
+     6.32
+    ],
+    [
+     6.32,
+     6.94
+    ],
+    [
+     6.94,
+     7.16
+    ],
+    [
+     7.16,
+     7.31
+    ],
+    [
+     7.31,
+     7.99
+    ],
+    [
+     7.99,
+     8.823
+    ],
+    [
+     8.823,
+     9.528
+    ],
+    [
+     10.01,
+     10.093
+    ],
+    [
+     10.093,
+     10.175
+    ],
+    [
+     10.175,
+     10.24
+    ],
+    [
+     10.24,
+     10.488
+    ],
+    [
+     10.488,
+     10.86
+    ],
+    [
+     10.86,
+     11.04
+    ],
+    [
+     11.04,
+     11.12
+    ],
+    [
+     11.12,
+     11.63
+    ],
+    [
+     11.63,
+     12.06
+    ],
+    [
+     12.06,
+     12.49
+    ],
+    [
+     12.49,
+     12.81
+    ],
+    [
+     12.81,
+     13.23
+    ],
+    [
+     13.23,
+     13.37
+    ],
+    [
+     13.37,
+     13.57
+    ],
+    [
+     13.57,
+     13.89
+    ],
+    [
+     13.89,
+     14.37
+    ],
+    [
+     14.37,
+     14.46
+    ],
+    [
+     14.46,
+     14.75
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "On QNX, the monitor runs inside a resource manager, a server that appears as a file.",
+     "start": 0.41,
+     "end": 5.492,
+     "w0": 0,
+     "w1": 16
+    },
+    {
+     "text": "It runs as an ordinary user at real-time priority thirty, each rule is a file, and a second shell reads the verdict from that file twice a second.",
+     "start": 5.941,
+     "end": 14.75,
+     "w0": 16,
+     "w1": 44
+    }
+   ],
+   "cues": [
+    {
+     "start": 63.666666666666664,
+     "end": 66.16666666666667,
+     "lines": [
+      "On QNX, the monitor runs inside a resource"
+     ]
+    },
+    {
+     "start": 66.16666666666667,
+     "end": 69.2,
+     "lines": [
+      "manager, a server that appears as a file."
+     ]
+    },
+    {
+     "start": 69.2,
+     "end": 74.13333333333334,
+     "lines": [
+      "It runs as an ordinary user at real-time",
+      "priority thirty, each rule is a file,"
+     ]
+    },
+    {
+     "start": 74.13333333333334,
+     "end": 78.33333333333333,
+     "lines": [
+      "and a second shell reads the verdict",
+      "from that file twice a second."
+     ]
+    }
+   ]
+  },
+  "pump": {
+   "start": 78.7,
+   "end": 99.56666666666666,
+   "narration": "A simulated pump now blocks its line and never raises the alarm. The ruler in the margin counts real time from the moment the fault begins. One second after the pressure crosses the limit, the verdict changes from satisfied to violated, the second shell shows the violation, and the watcher is notified.",
+   "lead": 0.35,
+   "take": 19.96,
+   "rec": {
+    "from": 85.47,
+    "to": 105.43
+   },
+   "words": [
+    [
+     0.41,
+     0.605
+    ],
+    [
+     0.605,
+     1.06
+    ],
+    [
+     1.06,
+     1.4
+    ],
+    [
+     1.4,
+     1.49
+    ],
+    [
+     1.49,
+     1.9
+    ],
+    [
+     1.9,
+     2.21
+    ],
+    [
+     2.21,
+     2.37
+    ],
+    [
+     2.37,
+     2.62
+    ],
+    [
+     2.62,
+     2.95
+    ],
+    [
+     2.95,
+     3.61
+    ],
+    [
+     3.61,
+     3.94
+    ],
+    [
+     3.94,
+     3.984
+    ],
+    [
+     4.572,
+     4.83
+    ],
+    [
+     4.83,
+     5.23
+    ],
+    [
+     5.23,
+     5.39
+    ],
+    [
+     5.39,
+     5.64
+    ],
+    [
+     5.64,
+     6.22
+    ],
+    [
+     6.22,
+     6.61
+    ],
+    [
+     6.61,
+     6.93
+    ],
+    [
+     6.93,
+     7.25
+    ],
+    [
+     7.25,
+     7.58
+    ],
+    [
+     7.58,
+     7.81
+    ],
+    [
+     7.81,
+     8.29
+    ],
+    [
+     8.29,
+     8.406
+    ],
+    [
+     8.406,
+     8.552
+    ],
+    [
+     8.552,
+     8.712
+    ],
+    [
+     9.421,
+     9.99
+    ],
+    [
+     9.99,
+     10.26
+    ],
+    [
+     10.26,
+     10.54
+    ],
+    [
+     10.54,
+     10.8
+    ],
+    [
+     10.8,
+     11.16
+    ],
+    [
+     11.16,
+     11.61
+    ],
+    [
+     11.61,
+     11.72
+    ],
+    [
+     11.72,
+     11.91
+    ],
+    [
+     12.092,
+     12.39
+    ],
+    [
+     12.39,
+     12.95
+    ],
+    [
+     12.95,
+     13.47
+    ],
+    [
+     13.47,
+     13.98
+    ],
+    [
+     13.98,
+     14.642
+    ],
+    [
+     14.642,
+     14.953
+    ],
+    [
+     14.953,
+     15.532
+    ],
+    [
+     15.999,
+     16.25
+    ],
+    [
+     16.25,
+     16.72
+    ],
+    [
+     16.72,
+     17.06
+    ],
+    [
+     17.06,
+     17.42
+    ],
+    [
+     17.42,
+     17.64
+    ],
+    [
+     17.64,
+     17.872
+    ],
+    [
+     18.255,
+     18.53
+    ],
+    [
+     18.53,
+     18.75
+    ],
+    [
+     18.75,
+     19.27
+    ],
+    [
+     19.27,
+     19.42
+    ],
+    [
+     19.42,
+     20.19
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "A simulated pump now blocks its line and never raises the alarm.",
+     "start": 0.41,
+     "end": 3.984,
+     "w0": 0,
+     "w1": 12
+    },
+    {
+     "text": "The ruler in the margin counts real time from the moment the fault begins.",
+     "start": 4.572,
+     "end": 8.712,
+     "w0": 12,
+     "w1": 26
+    },
+    {
+     "text": "One second after the pressure crosses the limit, the verdict changes from satisfied to violated, the second shell shows the violation, and the watcher is notified.",
+     "start": 9.421,
+     "end": 20.19,
+     "w0": 26,
+     "w1": 52
+    }
+   ],
+   "cues": [
+    {
+     "start": 79.1,
+     "end": 83.26666666666667,
+     "lines": [
+      "A simulated pump now blocks its",
+      "line and never raises the alarm."
+     ]
+    },
+    {
+     "start": 83.26666666666667,
+     "end": 87.7,
+     "lines": [
+      "The ruler in the margin counts real",
+      "time from the moment the fault begins."
+     ]
+    },
+    {
+     "start": 88.13333333333334,
+     "end": 90.8,
+     "lines": [
+      "One second after the",
+      "pressure crosses the limit,"
+     ]
+    },
+    {
+     "start": 90.8,
+     "end": 93.33333333333333,
+     "lines": [
+      "the verdict changes from satisfied"
+     ]
+    },
+    {
+     "start": 93.33333333333333,
+     "end": 96.33333333333333,
+     "lines": [
+      "to violated, the second shell shows the"
+     ]
+    },
+    {
+     "start": 96.33333333333333,
+     "end": 99.2,
+     "lines": [
+      "violation, and the watcher is notified."
+     ]
+    }
+   ]
+  },
+  "log": {
+   "start": 99.56666666666666,
+   "end": 115.36666666666666,
+   "narration": "The system log records the broken rule with its tick and the inputs that led to it. In the second run the alarm sounds in time, and the verdict stays satisfied. The process list confirms that the monitor runs at priority thirty as user one thousand.",
+   "lead": 0.35,
+   "take": 14.91,
+   "rec": {
+    "from": 106.95,
+    "to": 121.86
+   },
+   "words": [
+    [
+     0.41,
+     0.57
+    ],
+    [
+     0.57,
+     0.95
+    ],
+    [
+     0.95,
+     1.14
+    ],
+    [
+     1.14,
+     1.62
+    ],
+    [
+     1.62,
+     1.82
+    ],
+    [
+     1.82,
+     2.22
+    ],
+    [
+     2.22,
+     2.53
+    ],
+    [
+     2.53,
+     2.82
+    ],
+    [
+     2.82,
+     3.06
+    ],
+    [
+     3.06,
+     3.43
+    ],
+    [
+     3.43,
+     3.93
+    ],
+    [
+     3.93,
+     4.01
+    ],
+    [
+     4.01,
+     4.52
+    ],
+    [
+     4.52,
+     4.65
+    ],
+    [
+     4.65,
+     4.85
+    ],
+    [
+     4.85,
+     5.03
+    ],
+    [
+     5.03,
+     5.293
+    ],
+    [
+     5.463,
+     5.69
+    ],
+    [
+     5.69,
+     5.75
+    ],
+    [
+     5.75,
+     6.1
+    ],
+    [
+     6.1,
+     6.53
+    ],
+    [
+     6.53,
+     6.81
+    ],
+    [
+     6.81,
+     7.11
+    ],
+    [
+     7.11,
+     7.48
+    ],
+    [
+     7.48,
+     7.61
+    ],
+    [
+     7.61,
+     7.91
+    ],
+    [
+     7.91,
+     8.1
+    ],
+    [
+     8.1,
+     8.33
+    ],
+    [
+     8.33,
+     8.77
+    ],
+    [
+     8.77,
+     9.28
+    ],
+    [
+     9.28,
+     10.283
+    ],
+    [
+     10.46,
+     10.496
+    ],
+    [
+     10.496,
+     10.55
+    ],
+    [
+     10.55,
+     10.84
+    ],
+    [
+     10.84,
+     11.45
+    ],
+    [
+     11.45,
+     11.68
+    ],
+    [
+     11.68,
+     11.89
+    ],
+    [
+     11.89,
+     12.38
+    ],
+    [
+     12.38,
+     12.65
+    ],
+    [
+     12.65,
+     12.81
+    ],
+    [
+     12.81,
+     13.406
+    ],
+    [
+     13.406,
+     13.91
+    ],
+    [
+     13.91,
+     14.02
+    ],
+    [
+     14.02,
+     14.356
+    ],
+    [
+     14.356,
+     14.655
+    ],
+    [
+     14.655,
+     15.14
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "The system log records the broken rule with its tick and the inputs that led to it.",
+     "start": 0.41,
+     "end": 5.293,
+     "w0": 0,
+     "w1": 17
+    },
+    {
+     "text": "In the second run the alarm sounds in time, and the verdict stays satisfied.",
+     "start": 5.463,
+     "end": 10.283,
+     "w0": 17,
+     "w1": 31
+    },
+    {
+     "text": "The process list confirms that the monitor runs at priority thirty as user one thousand.",
+     "start": 10.46,
+     "end": 15.14,
+     "w0": 31,
+     "w1": 46
+    }
+   ],
+   "cues": [
+    {
+     "start": 99.96666666666667,
+     "end": 102.4,
+     "lines": [
+      "The system log records",
+      "the broken rule with"
+     ]
+    },
+    {
+     "start": 102.4,
+     "end": 105.03333333333333,
+     "lines": [
+      "its tick and the inputs that led to it."
+     ]
+    },
+    {
+     "start": 105.03333333333333,
+     "end": 110.03333333333333,
+     "lines": [
+      "In the second run the alarm sounds in time,",
+      "and the verdict stays satisfied."
+     ]
+    },
+    {
+     "start": 110.03333333333333,
+     "end": 111.93333333333334,
+     "lines": [
+      "The process list confirms that the monitor"
+     ]
+    },
+    {
+     "start": 111.93333333333334,
+     "end": 115,
+     "lines": [
+      "runs at priority thirty",
+      "as user one thousand."
+     ]
+    }
+   ]
+  },
+  "qnx": {
+   "start": 115.36666666666666,
+   "end": 132.16666666666666,
+   "narration": "QNX supplies these pieces: the path namespace for the file, timer pulses at priority thirty, ionotify for the watcher, and slogger2 for the log. Timers fire on the clock tick, so the monitor steps by the clock and counts every late step.",
+   "lead": 0.35,
+   "take": 15.91,
+   "rec": {
+    "from": 124.22,
+    "to": 140.13
+   },
+   "words": [
+    [
+     0.41,
+     0.59
+    ],
+    [
+     0.59,
+     1.24
+    ],
+    [
+     1.24,
+     1.64
+    ],
+    [
+     1.64,
+     2.24
+    ],
+    [
+     2.24,
+     2.45
+    ],
+    [
+     2.45,
+     2.77
+    ],
+    [
+     2.77,
+     3.53
+    ],
+    [
+     3.53,
+     3.81
+    ],
+    [
+     3.81,
+     4.042
+    ],
+    [
+     4.042,
+     4.304
+    ],
+    [
+     4.589,
+     4.66
+    ],
+    [
+     4.66,
+     5.23
+    ],
+    [
+     5.23,
+     5.34
+    ],
+    [
+     5.34,
+     5.965
+    ],
+    [
+     5.965,
+     6.495
+    ],
+    [
+     6.495,
+     7.12
+    ],
+    [
+     7.12,
+     7.42
+    ],
+    [
+     7.42,
+     7.58
+    ],
+    [
+     7.58,
+     8.35
+    ],
+    [
+     8.35,
+     8.61
+    ],
+    [
+     8.61,
+     9.13
+    ],
+    [
+     9.13,
+     9.26
+    ],
+    [
+     9.26,
+     9.47
+    ],
+    [
+     9.47,
+     10.098
+    ],
+    [
+     10.477,
+     10.599
+    ],
+    [
+     10.599,
+     10.7
+    ],
+    [
+     10.7,
+     10.88
+    ],
+    [
+     10.88,
+     11.15
+    ],
+    [
+     11.15,
+     11.64
+    ],
+    [
+     11.64,
+     12.174
+    ],
+    [
+     12.51,
+     12.58
+    ],
+    [
+     12.58,
+     12.66
+    ],
+    [
+     12.66,
+     13.29
+    ],
+    [
+     13.29,
+     13.74
+    ],
+    [
+     13.74,
+     13.92
+    ],
+    [
+     13.92,
+     14.19
+    ],
+    [
+     14.19,
+     14.68
+    ],
+    [
+     14.68,
+     14.86
+    ],
+    [
+     14.86,
+     15.26
+    ],
+    [
+     15.26,
+     15.6
+    ],
+    [
+     15.6,
+     15.8
+    ],
+    [
+     15.8,
+     16.14
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "QNX supplies these pieces: the path namespace for the file, timer pulses at priority thirty, ionotify for the watcher, and slogger2 for the log.",
+     "start": 0.41,
+     "end": 10.098,
+     "w0": 0,
+     "w1": 24
+    },
+    {
+     "text": "Timers fire on the clock tick, so the monitor steps by the clock and counts every late step.",
+     "start": 10.477,
+     "end": 16.14,
+     "w0": 24,
+     "w1": 42
+    }
+   ],
+   "cues": [
+    {
+     "start": 115.76666666666667,
+     "end": 120.6,
+     "lines": [
+      "QNX supplies these pieces:",
+      "the path namespace for the file, timer pulses"
+     ]
+    },
+    {
+     "start": 120.6,
+     "end": 125.83333333333333,
+     "lines": [
+      "at priority thirty, ionotify for the",
+      "watcher, and slogger2 for the log."
+     ]
+    },
+    {
+     "start": 125.83333333333333,
+     "end": 128.66666666666666,
+     "lines": [
+      "Timers fire on the clock tick,",
+      "so the monitor"
+     ]
+    },
+    {
+     "start": 128.66666666666666,
+     "end": 131.8,
+     "lines": [
+      "steps by the clock and",
+      "counts every late step."
+     ]
+    }
+   ]
+  },
+  "checks": {
+   "start": 132.16666666666666,
+   "end": 155.2,
+   "narration": "Seventy thousand four hundred traces were replayed through the host and QNX builds, and no verdict differed. In one minute on the QNX virtual machine, sixty-four of about sixty thousand steps were late, and the same gaps appear on the host alone. Of twenty real sentences, three drafts were usable at first and fifteen after a revised prompt.",
+   "lead": 0.35,
+   "take": 22.14,
+   "rec": {
+    "from": 142.45,
+    "to": 164.59
+   },
+   "words": [
+    [
+     0.41,
+     0.791
+    ],
+    [
+     0.791,
+     1.203
+    ],
+    [
+     1.203,
+     1.489
+    ],
+    [
+     1.489,
+     1.87
+    ],
+    [
+     1.87,
+     2.31
+    ],
+    [
+     2.31,
+     2.65
+    ],
+    [
+     2.65,
+     3.65
+    ],
+    [
+     3.65,
+     3.84
+    ],
+    [
+     3.84,
+     4.05
+    ],
+    [
+     4.05,
+     4.35
+    ],
+    [
+     4.35,
+     4.61
+    ],
+    [
+     4.61,
+     4.75
+    ],
+    [
+     4.75,
+     5.438
+    ],
+    [
+     5.86,
+     5.969
+    ],
+    [
+     5.969,
+     6.065
+    ],
+    [
+     6.065,
+     6.23
+    ],
+    [
+     6.23,
+     7.127
+    ],
+    [
+     7.643,
+     7.726
+    ],
+    [
+     7.726,
+     7.82
+    ],
+    [
+     7.82,
+     7.95
+    ],
+    [
+     7.95,
+     8.09
+    ],
+    [
+     8.09,
+     8.32
+    ],
+    [
+     8.32,
+     8.59
+    ],
+    [
+     8.59,
+     9.31
+    ],
+    [
+     9.31,
+     10.147
+    ],
+    [
+     10.569,
+     11.09
+    ],
+    [
+     11.09,
+     11.351
+    ],
+    [
+     11.351,
+     11.723
+    ],
+    [
+     11.723,
+     12.096
+    ],
+    [
+     12.096,
+     12.58
+    ],
+    [
+     12.58,
+     12.65
+    ],
+    [
+     12.65,
+     12.96
+    ],
+    [
+     12.96,
+     13.642
+    ],
+    [
+     13.813,
+     13.86
+    ],
+    [
+     13.86,
+     14.37
+    ],
+    [
+     14.37,
+     14.44
+    ],
+    [
+     14.44,
+     14.69
+    ],
+    [
+     14.69,
+     15.06
+    ],
+    [
+     15.06,
+     15.18
+    ],
+    [
+     15.18,
+     15.36
+    ],
+    [
+     15.36,
+     15.61
+    ],
+    [
+     15.61,
+     16.261
+    ],
+    [
+     16.901,
+     16.94
+    ],
+    [
+     16.94,
+     17
+    ],
+    [
+     17,
+     17.05
+    ],
+    [
+     17.05,
+     17.674
+    ],
+    [
+     17.674,
+     18.12
+    ],
+    [
+     18.12,
+     18.58
+    ],
+    [
+     18.58,
+     19.07
+    ],
+    [
+     19.07,
+     19.34
+    ],
+    [
+     19.34,
+     19.53
+    ],
+    [
+     19.53,
+     20.16
+    ],
+    [
+     20.16,
+     20.392
+    ],
+    [
+     20.392,
+     20.74
+    ],
+    [
+     20.74,
+     21.12
+    ],
+    [
+     21.12,
+     21.31
+    ],
+    [
+     21.31,
+     21.69
+    ],
+    [
+     21.69,
+     22.37
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "Seventy thousand four hundred traces were replayed through the host and QNX builds, and no verdict differed.",
+     "start": 0.41,
+     "end": 7.127,
+     "w0": 0,
+     "w1": 17
+    },
+    {
+     "text": "In one minute on the QNX virtual machine, sixty-four of about sixty thousand steps were late, and the same gaps appear on the host alone.",
+     "start": 7.643,
+     "end": 16.261,
+     "w0": 17,
+     "w1": 42
+    },
+    {
+     "text": "Of twenty real sentences, three drafts were usable at first and fifteen after a revised prompt.",
+     "start": 16.901,
+     "end": 22.37,
+     "w0": 42,
+     "w1": 58
+    }
+   ],
+   "cues": [
+    {
+     "start": 132.56666666666666,
+     "end": 135.83333333333334,
+     "lines": [
+      "Seventy thousand four",
+      "hundred traces were replayed"
+     ]
+    },
+    {
+     "start": 135.83333333333334,
+     "end": 139.8,
+     "lines": [
+      "through the host and QNX builds,",
+      "and no verdict differed."
+     ]
+    },
+    {
+     "start": 139.8,
+     "end": 144.26666666666668,
+     "lines": [
+      "In one minute on the QNX virtual machine,",
+      "sixty-four of about sixty"
+     ]
+    },
+    {
+     "start": 144.26666666666668,
+     "end": 149.06666666666666,
+     "lines": [
+      "thousand steps were late,",
+      "and the same gaps appear on the host alone."
+     ]
+    },
+    {
+     "start": 149.06666666666666,
+     "end": 151.5,
+     "lines": [
+      "Of twenty real sentences,",
+      "three drafts were usable"
+     ]
+    },
+    {
+     "start": 151.5,
+     "end": 154.83333333333334,
+     "lines": [
+      "at first and fifteen",
+      "after a revised prompt."
+     ]
+    }
+   ]
+  },
+  "close": {
+   "start": 155.2,
+   "end": 168.53333333333333,
+   "narration": "No AI runs on the device, and a person approves every rule before it is built. Rulesmith is open source under the Apache license, at the address on screen.",
+   "lead": 0.35,
+   "take": 9.78,
+   "rec": {
+    "from": 166.88,
+    "to": 176.66
+   },
+   "words": [
+    [
+     0.41,
+     0.56
+    ],
+    [
+     0.56,
+     0.77
+    ],
+    [
+     0.77,
+     1.19
+    ],
+    [
+     1.19,
+     1.4
+    ],
+    [
+     1.4,
+     1.71
+    ],
+    [
+     1.71,
+     2.269
+    ],
+    [
+     2.506,
+     2.55
+    ],
+    [
+     2.55,
+     2.61
+    ],
+    [
+     2.61,
+     3.03
+    ],
+    [
+     3.03,
+     3.69
+    ],
+    [
+     3.69,
+     3.92
+    ],
+    [
+     3.92,
+     4.19
+    ],
+    [
+     4.19,
+     4.63
+    ],
+    [
+     4.63,
+     4.79
+    ],
+    [
+     4.79,
+     4.99
+    ],
+    [
+     4.99,
+     5.186
+    ],
+    [
+     5.99,
+     6.07
+    ],
+    [
+     6.07,
+     6.11
+    ],
+    [
+     6.11,
+     6.43
+    ],
+    [
+     6.43,
+     6.9
+    ],
+    [
+     6.9,
+     7.31
+    ],
+    [
+     7.31,
+     7.55
+    ],
+    [
+     7.55,
+     8.08
+    ],
+    [
+     8.08,
+     8.673
+    ],
+    [
+     8.919,
+     9.013
+    ],
+    [
+     9.013,
+     9.12
+    ],
+    [
+     9.12,
+     9.52
+    ],
+    [
+     9.52,
+     9.66
+    ],
+    [
+     9.66,
+     10.01
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "No AI runs on the device, and a person approves every rule before it is built.",
+     "start": 0.41,
+     "end": 5.186,
+     "w0": 0,
+     "w1": 16
+    },
+    {
+     "text": "Rulesmith is open source under the Apache license, at the address on screen.",
+     "start": 5.99,
+     "end": 10.01,
+     "w0": 16,
+     "w1": 29
+    }
+   ],
+   "cues": [
+    {
+     "start": 155.6,
+     "end": 160.7,
+     "lines": [
+      "No AI runs on the device, and a person",
+      "approves every rule before it is built."
+     ]
+    },
+    {
+     "start": 161.2,
+     "end": 165.5,
+     "lines": [
+      "Rulesmith is open source under the Apache",
+      "license, at the address on screen."
+     ]
+    }
+   ]
+  }
+ }
+}
