@@ -195,7 +195,7 @@ The paragraphs and what each shows: `../docs/video-script.md`.
   device pane is centred on the stage at the same 1.8x (rows 48 px), with the masked take around it running past
   the take's edge where needed, and the violation shot frames its last rows above the whole verdict pane; outside the
   framed pane the take is masked in its own background colour (a band under a third of the view is covered, a
-  wider one dimmed), so no sliver of a neighbouring pane or of the tmux status line shows. A text row cut by the
+  wider one dimmed), so no sliver of a neighboring pane or of the tmux status line shows. A text row cut by the
   top or bottom edge of the view is covered too, so the stage shows whole rows only. The 2 px seam under each pane is
   covered as well: the font's descenders reach 1 to 2 px below a 50 px cell, and the terminal never redraws the
   row under a pane's last row, so ink from scrolled lines stays there (measured at y 1574 and 924). Mark boxes are drawn
