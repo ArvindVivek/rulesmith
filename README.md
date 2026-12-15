@@ -178,7 +178,7 @@ the screen recording made on the build host and the QNX 8.0 guest; the numbers i
 |---|---|
 | ![The requirement sentence, its limit, and the part it leaves out](media/screenshots/01-requirement-sentence.jpg) | ![Six timelines to approve, the one with the alarm a step late in red](media/screenshots/02-six-timelines.jpg) |
 | ![On QNX 8.0 the verdict flips from SAT to VIOL 1.07 s after the fault begins](media/screenshots/03-violation-on-qnx.jpg) | ![What QNX supplies: timer pulse, monitor, watcher, path namespace, slogger2](media/screenshots/04-what-qnx-supplies.jpg) |
-| ![64 late steps of 60,372 in one minute on the QNX virtual machine](media/screenshots/05-late-steps.jpg) | ![Thumbnail](media/thumbnail.png) |
+| ![64 late steps of 60,372 in one minute on the QNX virtual machine](media/screenshots/05-late-steps.jpg) | ![Thumbnail](submission/youtube-thumbnail.png) |
 
 ## Build and run
 
@@ -245,6 +245,7 @@ tests/                 TypeScript, Python and C tests
 probes/                day-1 probe programs for the QNX guest
 scripts/qnx/           deploy, collect evidence, measure, demo scenes, record
 video/                 the demo film (Remotion): footage/ is the take, take/ records it, clips/ holds earlier terminal recordings
+submission/            YouTube and Devpost sheet, captions, thumbnails, gallery
 media/                 chart data (CSV)
 evidence/              results: host checks and the QNX guest runs
 docs/                  research, design, build plan, runbook, probes, video, form

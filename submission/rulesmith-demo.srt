@@ -1,0 +1,205 @@
+1
+00:00:00,767 --> 00:00:04,967
+This sentence comes from the
+requirements of an open infusion pump:
+
+2
+00:00:04,967 --> 00:00:06,733
+a downstream occlusion alarm shall be
+
+3
+00:00:06,733 --> 00:00:09,933
+triggered when the
+pressure exceeds ten psi.
+
+4
+00:00:09,933 --> 00:00:12,467
+It does not say how quickly
+the alarm must sound.
+
+5
+00:00:13,233 --> 00:00:17,433
+Rulesmith sends the same sentence
+to a model once, at design time.
+
+6
+00:00:17,433 --> 00:00:21,767
+The model drafts a formal rule
+with a stated limit of ten psi,
+
+7
+00:00:21,767 --> 00:00:25,367
+and wherever the text is silent
+it writes an assumption down.
+
+8
+00:00:25,367 --> 00:00:28,700
+Here it assumes that the alarm
+must follow within one second.
+
+9
+00:00:29,467 --> 00:00:31,900
+The engineer does not review the formula.
+
+10
+00:00:31,900 --> 00:00:36,333
+Rulesmith runs six example timelines
+instead, three that must pass and
+
+11
+00:00:36,333 --> 00:00:40,667
+three that must fail, including an
+alarm that arrives one step late.
+
+12
+00:00:41,067 --> 00:00:44,833
+A mutation check then alters
+the formula in small ways,
+
+13
+00:00:44,833 --> 00:00:47,867
+and twelve of thirteen changes
+are caught by the timelines.
+
+14
+00:00:48,633 --> 00:00:52,400
+A plain generator with no
+AI writes the monitor in C,
+
+15
+00:00:52,400 --> 00:00:57,267
+with one hundred and sixteen bytes of
+fixed state and no memory allocation.
+
+16
+00:00:57,267 --> 00:01:02,900
+The QNX compiler builds it for QNX 8.0
+with every warning treated as an error.
+
+17
+00:01:03,667 --> 00:01:06,167
+On QNX, the monitor runs inside a resource
+
+18
+00:01:06,167 --> 00:01:09,200
+manager, a server that appears as a file.
+
+19
+00:01:09,200 --> 00:01:14,133
+It runs as an ordinary user at real-time
+priority thirty, each rule is a file,
+
+20
+00:01:14,133 --> 00:01:18,333
+and a second shell reads the verdict
+from that file twice a second.
+
+21
+00:01:19,100 --> 00:01:23,267
+A simulated pump now blocks its
+line and never raises the alarm.
+
+22
+00:01:23,267 --> 00:01:27,700
+The ruler in the margin counts real
+time from the moment the fault begins.
+
+23
+00:01:28,133 --> 00:01:30,800
+One second after the
+pressure crosses the limit,
+
+24
+00:01:30,800 --> 00:01:33,333
+the verdict changes from satisfied
+
+25
+00:01:33,333 --> 00:01:36,333
+to violated, the second shell shows the
+
+26
+00:01:36,333 --> 00:01:39,200
+violation, and the watcher is notified.
+
+27
+00:01:39,967 --> 00:01:42,400
+The system log records
+the broken rule with
+
+28
+00:01:42,400 --> 00:01:45,033
+its tick and the inputs that led to it.
+
+29
+00:01:45,033 --> 00:01:50,033
+In the second run the alarm sounds in time,
+and the verdict stays satisfied.
+
+30
+00:01:50,033 --> 00:01:51,933
+The process list confirms that the monitor
+
+31
+00:01:51,933 --> 00:01:55,000
+runs at priority thirty
+as user one thousand.
+
+32
+00:01:55,767 --> 00:02:00,600
+QNX supplies these pieces:
+the path namespace for the file, timer pulses
+
+33
+00:02:00,600 --> 00:02:05,833
+at priority thirty, ionotify for the
+watcher, and slogger2 for the log.
+
+34
+00:02:05,833 --> 00:02:08,667
+Timers fire on the clock tick,
+so the monitor
+
+35
+00:02:08,667 --> 00:02:11,800
+steps by the clock and
+counts every late step.
+
+36
+00:02:12,567 --> 00:02:15,833
+Seventy thousand four
+hundred traces were replayed
+
+37
+00:02:15,833 --> 00:02:19,800
+through the host and QNX builds,
+and no verdict differed.
+
+38
+00:02:19,800 --> 00:02:24,267
+In one minute on the QNX virtual machine,
+sixty-four of about sixty
+
+39
+00:02:24,267 --> 00:02:29,067
+thousand steps were late,
+and the same gaps appear on the host alone.
+
+40
+00:02:29,067 --> 00:02:31,500
+Of twenty real sentences,
+three drafts were usable
+
+41
+00:02:31,500 --> 00:02:34,833
+at first and fifteen
+after a revised prompt.
+
+42
+00:02:35,600 --> 00:02:40,700
+No AI runs on the device, and a person
+approves every rule before it is built.
+
+43
+00:02:41,200 --> 00:02:45,500
+Rulesmith is open source under the Apache
+license, at the address on screen.

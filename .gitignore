@@ -23,3 +23,6 @@ qnx800/
 
 .DS_Store
 .env
+
+# The video for YouTube: too big for git, rebuilt from video/
+submission/*.mp4

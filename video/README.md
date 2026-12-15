@@ -23,7 +23,7 @@ and ships its own ffmpeg, and the fonts come from npm.
 cd video
 npm ci
 npm run render        # writes out/rulesmith-demo-draft.mp4 (1920x1080, 30 fps, H.264), a few minutes
-npm run thumbnail     # writes ../media/thumbnail.png (1280x720)
+npm run thumbnail     # writes ../submission/youtube-thumbnail.png (1280x720)
 npm run frames        # optional: review frames every 5 s into out/frames/ (or: npm run frames -- 12 47.5)
 npm run audit         # optional: re-renders at quarter size and checks the layout rules in the real DOM
 npm run typecheck     # optional
