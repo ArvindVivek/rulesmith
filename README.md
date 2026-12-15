@@ -6,6 +6,8 @@ example timelines, and a plain generator writes the C.**
 
 An entry in the Robotics & Medical category of the QNX Global Hackathon 2026.
 
+[Demo video](https://youtu.be/TDtupeRh1_s) (under 3 minutes) · [Devpost page](https://devpost.com/software/rulesmith-yom0h9)
+
 ## What it is
 
 Medical devices are full of timing rules like this one:
